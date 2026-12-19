@@ -32,8 +32,9 @@ public class SecurityConfig {
         http.csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/signup","/api/login", "/login", "/signup", "/", "/index.html", "/auth/**").permitAll()
+                        .requestMatchers("/api/signup","/api/login", "/login", "/signup", "/","/auth/**").permitAll()
                         .requestMatchers("/css/**", "/js/**").permitAll()
+                        .requestMatchers("/**").permitAll() // 배포 전 삭제 필수) 개발 중 다른 파트 테스트 시 허용할 수 있도록 임시 작성함
                         .anyRequest().authenticated()
                 ).addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();
