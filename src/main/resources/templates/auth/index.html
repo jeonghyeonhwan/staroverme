@@ -106,7 +106,7 @@
             username: document.getElementById("loginUsername").value,
             password: document.getElementById("loginPassword").value
         };
-        const token = await api("/login", "POST", data);
+        const token = await api("/api/login", "POST", data);
         if (!token) {
             return;
         }

@@ -19,4 +19,9 @@ public class AuthServiceImpl implements AuthService {
     public AuthEntity create(AuthEntity authEntity) {
         return authRepository.save(authEntity);
     }
+
+    @Override
+    public void findByEmail(String email) {
+        authRepository.findByEmail(email);
+    }
 }

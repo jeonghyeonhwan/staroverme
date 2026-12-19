@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import starsoverme.domain.auth.config.JwtUtil;
 import starsoverme.domain.auth.converter.AuthConverter;
+import starsoverme.domain.auth.dto.AuthLoginRequest;
 import starsoverme.domain.auth.dto.AuthRegisterRequest;
 import starsoverme.domain.auth.entity.AuthEntity;
 import starsoverme.domain.auth.service.AuthServiceImpl;
@@ -26,6 +27,15 @@ public class AuthApiController {
         this.authService = authService;
         this.passwordEncoder = passwordEncoder;
         this.jwtUtil = jwtUtil;
+    }
+
+    public String login(@RequestBody AuthLoginRequest reqDto) {
+        // 회원 DB 검증 : 회원 존재 유무 - password 확인
+        authService.findByEmail(reqDto.getEmail());
+
+
+        // Token 발급
+        return jwtUtil.generateToken(reqDto.getEmail(), reqDto.getRole().name());
     }
 
     @PostMapping("/api/signup")
