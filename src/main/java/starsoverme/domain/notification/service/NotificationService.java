@@ -1,0 +1,69 @@
+package starsoverme.domain.notification.service;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import starsoverme.domain.auth.entity.AuthEntity;
+import starsoverme.domain.auth.repository.AuthRepository;
+import starsoverme.domain.notification.converter.NotificationConverter;
+import starsoverme.domain.notification.dto.NotificationPayload;
+import starsoverme.domain.notification.entity.Notification;
+import starsoverme.domain.notification.repository.NotificationRepository;
+
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+public class NotificationService {
+
+    private final NotificationRepository notificationRepository;
+    private final NotificationConverter notificationConverter;
+    private final AuthRepository authRepository;
+
+
+    @Transactional(readOnly = true)
+    public List<NotificationPayload> getNotifications(Long receiverId) {
+        List<Notification> notificationList = notificationRepository
+                .findByReceiverIdOrderByNotificationIdDesc(receiverId);
+
+        return toPayloads(notificationList);
+    }
+
+    @Transactional(readOnly = true)
+    public List<NotificationPayload> getUnreadNotifications(Long receiverId) {
+        List<Notification> notificationList = notificationRepository
+                .findByReceiverIdAndReadFalseOrderByNotificationIdDesc(receiverId);
+
+        return toPayloads(notificationList);
+    }
+
+    @Transactional
+    public void read(Long notificationId) {
+        Notification notification = notificationRepository
+                .findById(notificationId)
+                // TODO : 공통 응답 규격으로 맞추기(에러)
+                .orElseThrow(() -> new IllegalArgumentException("알림이 존재하지 않습니다."));
+
+        notification.read();
+    }
+
+    // TODO : AuthService에 Map<Long, String> getNicknames(List<Long> userIdList) 만들기
+    private List<NotificationPayload> toPayloads(
+            List<Notification> notificationList
+    ) {
+        List<Long> senderIdList = notificationList.stream()
+                .map(Notification::getSenderId)
+                .distinct()
+                .toList();
+
+        Map<Long, String> nicknames = authRepository.findAllById(senderIdList).stream()
+                .collect(Collectors.toMap(AuthEntity::getUserId, AuthEntity::getNickname));
+
+        return notificationList.stream()
+                .map(n -> notificationConverter.toPayload(n,
+                        nicknames.getOrDefault(n.getSenderId(), "알 수 없음")))
+                .toList();
+    }
+}
