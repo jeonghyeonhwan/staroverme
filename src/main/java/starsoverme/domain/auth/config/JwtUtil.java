@@ -1,0 +1,46 @@
+package starsoverme.domain.auth.config;
+
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.security.Keys;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+import javax.crypto.SecretKey;
+import java.nio.charset.StandardCharsets;
+import java.util.Date;
+
+// 토큰 발급/검증 메서드 작성
+@Slf4j
+@Component
+public class JwtUtil {
+    private final SecretKey key;
+    private final long expiration;
+
+    // application.yaml 에서 데이터 주입
+    public JwtUtil(@Value("${jwt.secret}") String secret, @Value("${jwt.expiration}") long expiration) {
+        this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+        this.expiration = expiration;
+    }
+    // 토큰 발급 메서드
+    public String generateToken(String email, String role) {
+        log.info("JWT 토큰 생성 중...");
+        return Jwts.builder()
+                .subject(email)
+                .claim("role", role)
+                .issuedAt(new Date())
+                .expiration(new Date(System.currentTimeMillis() + expiration))
+                .signWith(key)
+                .compact();
+    }
+    // 토큰 검증 메서드
+    public Claims validationToken(String token) {
+        log.info("JWT 토큰 검증 중...");
+        return Jwts.parser()
+                .verifyWith(key)
+                .build()
+                .parseSignedClaims(token)
+                .getPayload();
+    }
+}
