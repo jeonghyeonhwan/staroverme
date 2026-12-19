@@ -38,7 +38,10 @@ public class AuthEntity {
     private LocalDateTime withdrawnAt;
 
     @Builder
-    private AuthEntity(String email, String password, String nickname) {
+    private AuthEntity(
+            String email,
+            String password,
+            String nickname) {
         this.email = email;
         this.password = password;
         this.nickname = nickname;

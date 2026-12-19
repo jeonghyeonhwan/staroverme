@@ -1,5 +1,6 @@
 package starsoverme.domain.auth.converter;
 
+import starsoverme.domain.auth.dto.AuthLoginResponse;
 import starsoverme.domain.auth.dto.AuthRegisterRequest;
 import starsoverme.domain.auth.entity.AuthEntity;
 
@@ -7,7 +8,6 @@ import starsoverme.domain.auth.entity.AuthEntity;
 public final class AuthConverter {
     private AuthConverter() {}
 
-    // [DTO] AuthRegisterRequest -> [Entity] AuthEntity
     public static AuthEntity toEntity(AuthRegisterRequest req) {
         return AuthEntity.builder()
                 .email(req.getEmail())
@@ -16,7 +16,16 @@ public final class AuthConverter {
                 .build();
     }
 
-    //
+    public static AuthLoginResponse toLoginRespDto(AuthEntity entity, String accessToken) {
+        return AuthLoginResponse.builder()
+                .email(entity.getEmail())
+                .nickname(entity.getNickname())
+                .role(entity.getRole())
+                .status(entity.getStatus())
+                .suspendReason(entity.getSuspendReason())
+                .accessToken(accessToken)
+                .build();
+    }
 
 
 }
