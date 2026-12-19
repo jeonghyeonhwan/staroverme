@@ -20,23 +20,29 @@ public class JwtFilter extends OncePerRequestFilter {
     }
 
     @Override
-    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
-                String header = request.getHeader("Authorization");
+    protected void doFilterInternal(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            FilterChain filterChain
+    )
+            throws ServletException, IOException {
+        String header = request.getHeader("Authorization");
 
-                if (header != null && header.startsWith("Bearer ")) {
+        if (header != null && header.startsWith("Bearer ")) {
 
-                    String token = header.substring(7);
-                    var claims = jwtUtil.validationToken(token);
+            String token = header.substring(7);
+            var claims = jwtUtil.validationToken(token);
 
-                    String username = claims.getSubject();
-                    String role = claims.get("role", String.class);
+            String username = claims.getSubject();
+            String role = claims.get("role", String.class);
 
-                    var auth = new UsernamePasswordAuthenticationToken(username, null, List.of(new SimpleGrantedAuthority("ROLE_" + role)));
+            var auth = new UsernamePasswordAuthenticationToken(username,
+                    null,
+                    List.of(new SimpleGrantedAuthority("ROLE_" + role))
+            );
 
-                    SecurityContextHolder.getContext().setAuthentication(auth);
-                }
-
-
+            SecurityContextHolder.getContext().setAuthentication(auth);
+        }
 
 
         filterChain.doFilter(request, response);    // 까먹지 말기!!

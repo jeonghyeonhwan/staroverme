@@ -13,12 +13,16 @@ import starsoverme.domain.auth.service.AuthServiceImpl;
 
 @Slf4j
 @RestController
-public class AuthController {
+public class AuthApiController {
     private final AuthServiceImpl authService;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
 
-    public AuthController(AuthServiceImpl authService, PasswordEncoder passwordEncoder, JwtUtil jwtUtil) {
+    public AuthApiController(
+            AuthServiceImpl authService,
+            PasswordEncoder passwordEncoder,
+            JwtUtil jwtUtil
+    ) {
         this.authService = authService;
         this.passwordEncoder = passwordEncoder;
         this.jwtUtil = jwtUtil;

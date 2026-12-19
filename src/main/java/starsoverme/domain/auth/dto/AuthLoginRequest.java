@@ -1,6 +1,5 @@
 package starsoverme.domain.auth.dto;
 
-import jakarta.persistence.*;
 import lombok.*;
 
 @NoArgsConstructor

@@ -23,6 +23,7 @@ public class JwtUtil {
         this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
         this.expiration = expiration;
     }
+
     // 토큰 발급 메서드
     public String generateToken(String email, String role) {
         log.info("JWT 토큰 생성 중...");
@@ -34,6 +35,7 @@ public class JwtUtil {
                 .signWith(key)
                 .compact();
     }
+
     // 토큰 검증 메서드
     public Claims validationToken(String token) {
         log.info("JWT 토큰 검증 중...");
