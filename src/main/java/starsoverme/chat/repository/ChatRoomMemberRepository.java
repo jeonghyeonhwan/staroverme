@@ -1,0 +1,13 @@
+package starsoverme.chat.repository;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import starsoverme.chat.entity.ChatRoomMember;
+
+import java.util.List;
+
+public interface ChatRoomMemberRepository extends JpaRepository<ChatRoomMember, Long> {
+
+    List<ChatRoomMember> findAllByUserId(Long userId);
+
+    boolean existsByChatRoomIdAndUserId(Long chatRoomId, Long userId);
+}
