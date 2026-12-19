@@ -28,8 +28,8 @@ public class AuthApiController {
         this.jwtUtil = jwtUtil;
     }
 
-    @PostMapping("/api/signup") // 전체 테스트 이후 수정) -> /api/signup
-    public AuthEntity signup(@RequestBody AuthRegisterRequest reqDto) {
+    @PostMapping("/api/signup")
+    public void signup(@RequestBody AuthRegisterRequest reqDto) {
         log.info("[회원가입 요청 확인] email : {}, nickname : {}", reqDto.getEmail(), reqDto.getNickname());
         // dto -> Entity
         AuthEntity entity = AuthConverter.toEntity(reqDto);
@@ -39,7 +39,6 @@ public class AuthApiController {
         AuthEntity resp = authService.create(entity);
         log.info("[회원가입 성공] 회원 id : {}, email : {}, nickname : {}, 생성일 : {}, ",
                 resp.getUserId(), resp.getEmail(), resp.getNickname(), resp.getCreatedAt());
-        return null;
     }
 
 }
