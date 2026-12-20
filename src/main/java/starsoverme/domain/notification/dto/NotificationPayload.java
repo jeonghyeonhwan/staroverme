@@ -20,6 +20,8 @@ public class NotificationPayload {
 
     private String message;
 
+    private Long targetId;
+
     private NotificationType type;
 
     private LocalDateTime createdAt;

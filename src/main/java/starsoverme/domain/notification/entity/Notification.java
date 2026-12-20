@@ -1,6 +1,5 @@
 package starsoverme.domain.notification.entity;
 
-
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.ColumnDefault;
@@ -20,10 +19,12 @@ public class Notification {
 
     private Long receiverId;
 
-    private Long senderId;
+    private Long senderId;      // 시스템 알림이면 null
 
     @Enumerated(EnumType.STRING)
     private NotificationType type;
+
+    private Long targetId;      // type에 따라 게시물/결제/관측지 id, 없으면 null
 
     private LocalDateTime createdAt;
 
@@ -32,14 +33,14 @@ public class Notification {
     private boolean read;
 
     @Builder
-    public Notification(Long receiverId, Long senderId, NotificationType type) {
+    public Notification(Long receiverId, Long senderId, NotificationType type, Long targetId) {
         this.receiverId = receiverId;
         this.senderId = senderId;
         this.type = type;
+        this.targetId = targetId;
         this.createdAt = LocalDateTime.now();
         this.read = false;
     }
-
 
     public void read() {
         this.read = true;

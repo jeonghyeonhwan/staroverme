@@ -1,8 +1,10 @@
 package starsoverme.domain.notification.service;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import starsoverme.common.event.NotificationCreatedEvent;
 import starsoverme.domain.auth.entity.AuthEntity;
 import starsoverme.domain.auth.repository.AuthRepository;
 import starsoverme.domain.notification.converter.NotificationConverter;
@@ -10,6 +12,7 @@ import starsoverme.domain.notification.dto.NotificationPayload;
 import starsoverme.domain.notification.entity.Notification;
 import starsoverme.domain.notification.repository.NotificationRepository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -21,6 +24,27 @@ public class NotificationService {
     private final NotificationRepository notificationRepository;
     private final NotificationConverter notificationConverter;
     private final AuthRepository authRepository;
+    private final ApplicationEventPublisher applicationEventPublisher;
+
+
+    public void create(NotificationCreatedEvent event) {
+        Notification notification = Notification.builder()
+                        .receiverId(event.getReceiverId())
+                        .senderId(event.getSenderId())
+                        .targetId(event.getTargetId())
+                        .type(event.getType())
+                        .build();
+
+        notificationRepository.save(notification);
+
+        // TODO : authService에 닉네임 가져오는 메서드 만들기
+        String senderNickname = authRepository.findById(event.getSenderId()).get().getNickname();
+
+        NotificationPayload payload = notificationConverter
+                .toPayload(notification, senderNickname);
+
+        applicationEventPublisher.publishEvent(payload);
+    }
 
 
     @Transactional(readOnly = true)
@@ -54,11 +78,12 @@ public class NotificationService {
         notificationRepository.readAll(receiverId);
     }
 
-    // TODO : AuthService에 Map<Long, String> getNicknames(List<Long> userIdList) 만들기
+    // TODO : AuthService에 Map<Long, String> getNicknameMap(List<Long> userIdList) 만들기
     private List<NotificationPayload> toPayloads(
             List<Notification> notificationList
     ) {
         List<Long> senderIdList = notificationList.stream()
+                .filter(notification -> notification.getSenderId() != null)
                 .map(Notification::getSenderId)
                 .distinct()
                 .toList();
