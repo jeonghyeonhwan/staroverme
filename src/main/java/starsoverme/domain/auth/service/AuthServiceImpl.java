@@ -6,12 +6,16 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import starsoverme.domain.auth.converter.AuthConverter;
+import starsoverme.domain.auth.dto.AuthLoginRequest;
 import starsoverme.domain.auth.dto.AuthRegisterRequest;
 import starsoverme.domain.auth.dto.AuthRegisterResponse;
 import starsoverme.domain.auth.entity.AuthEntity;
 import starsoverme.domain.auth.repository.AuthRepository;
 import starsoverme.exceptions.BusinessException;
 import starsoverme.exceptions.ErrorCode;
+
+import java.util.Objects;
+import java.util.Optional;
 
 @Slf4j
 @Service
@@ -21,6 +25,35 @@ public class AuthServiceImpl implements AuthService {
     private final AuthRepository authRepository;
     private final PasswordEncoder passwordEncoder;
 
+    @Override
+    public AuthEntity validateUser(AuthLoginRequest reqDto) {
+        Optional<AuthEntity> entity = authRepository.findByEmail(reqDto.getEmail());
+        // 존재하는 회원인지 확인(null)
+        if (entity.isEmpty()) {
+            throw new BusinessException(ErrorCode.NOT_FOUND_USER);
+        }
+        // 비밀번호 유효한지 확인
+        if (!passwordEncoder.matches(reqDto.getPassword(), entity.get().getPassword())) {
+            throw new BusinessException(ErrorCode.BAD_PASSWORD);
+        }
+
+        // 탈퇴 회원인지 확인
+        if (Objects.equals(entity.get().getStatus(), "WITHDRAWN")) {
+            throw new BusinessException(ErrorCode.WITHDRAWN);
+        }
+
+        // 정지 회원인지 확인
+        if (Objects.equals(entity.get().getStatus(), "SUSPENDED")) {
+            throw new BusinessException(ErrorCode.SUSPENDED);
+        }
+
+        // 정상 회원인지 확인
+        if (!Objects.equals(entity.get().getStatus(), "ACTIVE")) {
+            throw new BusinessException(ErrorCode.NOT_ACTIVE);
+        }
+
+        return entity.get();
+    }
 
     @Override
     public AuthRegisterResponse createUser(AuthRegisterRequest reqDto) {

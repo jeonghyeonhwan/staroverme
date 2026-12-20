@@ -9,6 +9,11 @@ public enum ErrorCode {
     // 회원 : 1000 ~ 1999
     INVALID_INPUT(HttpStatus.BAD_REQUEST, 1000, "입력값이 올바르지 않습니다."),
     DUPLICATE_EMAIL(HttpStatus.CONFLICT, 1001, "이미 가입된 이메일입니다."),
+    NOT_FOUND_USER(HttpStatus.NOT_FOUND, 1010, "존재하지 않는 회원입니다."),
+    BAD_PASSWORD(HttpStatus.BAD_REQUEST, 1011, "비밀번호가 틀립니다."),
+    WITHDRAWN(HttpStatus.FORBIDDEN, 1012, "회원은 탈퇴 상태입니다."),
+    SUSPENDED(HttpStatus.FORBIDDEN, 1013, "회원은 정지 상태입니다."),
+    NOT_ACTIVE(HttpStatus.FORBIDDEN, 1014, "회원의 상태가 비정상입니다."),
 
     // 인증 및 인가 : 1100 ~ 1199
 

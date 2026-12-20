@@ -26,20 +26,15 @@ public class AuthApiController {
     private final JwtUtil jwtUtil;
 
     @PostMapping("/api/login")
-    public AuthLoginResponse login(@RequestBody AuthLoginRequest reqDto) {
+    public ResponseEntity<AuthLoginResponse> login(@RequestBody @Valid AuthLoginRequest reqDto) {
         log.info("[로그인 요청 확인] email : {}", reqDto.getEmail());
-        // 유효성 검사
-
-
         // Service 검증
-        AuthEntity entity = authService.isRegister(reqDto);
+        AuthEntity validatedUser = authService.validateUser(reqDto);
 
         // Token 발급
-        String accessToken = jwtUtil.generateToken(entity.getUserId().toString(), entity.getRole());
-
-        AuthLoginResponse resp = AuthConverter.toLoginRespDto(entity, accessToken);
-
-        return resp;
+        String accessToken = jwtUtil.generateToken(validatedUser.getUserId().toString(), validatedUser.getRole());
+        AuthLoginResponse resp = AuthConverter.toLoginRespDto(validatedUser, accessToken);
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body(resp);
     }
 
     @PostMapping("/api/users")
