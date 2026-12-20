@@ -3,13 +3,11 @@ package starsoverme.domain.auth.repository;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import starsoverme.domain.auth.entity.AuthEntity;
+
 import java.util.Optional;
 
-public interface AuthRepository extends JpaRepository<AuthEntity, Long> {
-
-
-public interface AuthRepository1 extends JpaRepository<AuthEntity, Integer> {
-
+public interface AuthRepository extends JpaRepository<AuthEntity, Integer> {
     boolean existsByEmail(String email);
+
     Optional<AuthEntity> findByEmail(String email);
 }
