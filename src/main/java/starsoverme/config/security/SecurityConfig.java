@@ -33,9 +33,13 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/signup","/api/login", "/login", "/signup", "/","/auth/**")
+                        .permitAll()    // 비회원 진입 가능 경로
+                        .requestMatchers("/css/**", "/js/**")
                         .permitAll()
-                        .requestMatchers("/css/**", "/js/**").permitAll()
-                        .requestMatchers("/**").permitAll() // 배포 전 삭제 필수) 개발 중 다른 파트 테스트 시 허용할 수 있도록 임시 작성함
+                        .requestMatchers("/**")
+                        .permitAll() // TODO 배포 전 삭제 필수) 개발 중 다른 파트 테스트 용
+                        .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**")
+                        .permitAll()    // swagger
                         .anyRequest().authenticated()
                 ).addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();
