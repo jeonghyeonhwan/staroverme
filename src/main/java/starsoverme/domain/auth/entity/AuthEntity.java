@@ -1,5 +1,5 @@
 package starsoverme.domain.auth.entity;
-
+// 작성자 : 박도영, 작성일 : 2026-12-19
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -7,7 +7,11 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.ToString;
 
 import java.time.LocalDateTime;
 
@@ -16,7 +20,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @Getter
-@ToString
+@ToString(exclude = "password")
 public class AuthEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -41,13 +45,13 @@ public class AuthEntity {
     private AuthEntity(
             String email,
             String password,
-            String nickname) {
+            String nickname
+    ) {
         this.email = email;
         this.password = password;
         this.nickname = nickname;
     }
 
-    // Setter
     public void changePassword(String newPassword) {
         this.password = newPassword;
     }
