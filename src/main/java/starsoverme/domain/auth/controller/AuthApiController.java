@@ -1,6 +1,7 @@
 package starsoverme.domain.auth.controller;
 
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -11,21 +12,14 @@ import starsoverme.config.security.JwtUtil;
 import starsoverme.domain.auth.dto.AuthRegisterRequest;
 import starsoverme.domain.auth.dto.AuthRegisterResponse;
 import starsoverme.domain.auth.service.AuthService;
-import starsoverme.domain.auth.service.AuthServiceImpl;
 
 @Slf4j
 @RestController
+@RequiredArgsConstructor
 public class AuthApiController {
     private final AuthService authService;
     private final JwtUtil jwtUtil;
 
-    public AuthApiController(
-            AuthServiceImpl authService,
-            JwtUtil jwtUtil
-    ) {
-        this.authService = authService;
-        this.jwtUtil = jwtUtil;
-    }
 
     @PostMapping("/api/signup")
     public ResponseEntity<AuthRegisterResponse> signup(@RequestBody @Valid AuthRegisterRequest reqDto) {

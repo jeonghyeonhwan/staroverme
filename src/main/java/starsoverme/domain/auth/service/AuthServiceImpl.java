@@ -1,6 +1,7 @@
 package starsoverme.domain.auth.service;
 
 import ch.qos.logback.core.spi.ErrorCodes;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -15,19 +16,12 @@ import starsoverme.exceptions.AuthErrorCode;
 
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class AuthServiceImpl implements AuthService {
 
     private final AuthRepository authRepository;
     private final PasswordEncoder passwordEncoder;
 
-    @Autowired
-    public AuthServiceImpl(
-            AuthRepository authRepository,
-            PasswordEncoder passwordEncoder
-    ) {
-        this.authRepository = authRepository;
-        this.passwordEncoder = passwordEncoder;
-    }
 
     @Override
     public AuthRegisterResponse signup(AuthRegisterRequest reqDto) {
@@ -46,6 +40,6 @@ public class AuthServiceImpl implements AuthService {
                 entity.getUserId(), entity.getEmail(), entity.getNickname(), entity.getCreatedAt());
 
         return AuthConverter.toAuthRegisterResp(entity);
-            
+
     }
 }
