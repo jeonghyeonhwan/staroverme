@@ -10,7 +10,7 @@ public class AuthLoginRequest {
     private Long userId;
     private String email;
     private String nickname;
-    private Role role;
+    private String role;
     private String status;
 
 }

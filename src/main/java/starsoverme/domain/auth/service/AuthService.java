@@ -1,9 +1,9 @@
 package starsoverme.domain.auth.service;
 
-import starsoverme.domain.auth.entity.AuthEntity;
+import starsoverme.domain.auth.dto.AuthRegisterRequest;
+import starsoverme.domain.auth.dto.AuthRegisterResponse;
 
 public interface AuthService {
-    AuthEntity create(AuthEntity authEntity);
 
-    String passwordEncode(String rawPassword);
+    AuthRegisterResponse signup(AuthRegisterRequest reqDto);
 }

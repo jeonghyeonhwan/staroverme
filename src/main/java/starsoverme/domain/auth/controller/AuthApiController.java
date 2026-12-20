@@ -1,20 +1,21 @@
 package starsoverme.domain.auth.controller;
 
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import starsoverme.domain.auth.config.JwtUtil;
-import starsoverme.domain.auth.converter.AuthConverter;
 import starsoverme.domain.auth.dto.AuthRegisterRequest;
-import starsoverme.domain.auth.entity.AuthEntity;
+import starsoverme.domain.auth.dto.AuthRegisterResponse;
+import starsoverme.domain.auth.service.AuthService;
 import starsoverme.domain.auth.service.AuthServiceImpl;
 
 @Slf4j
 @RestController
 public class AuthApiController {
-    private final AuthServiceImpl authService;
+    private final AuthService authService;
     private final JwtUtil jwtUtil;
 
     public AuthApiController(
@@ -26,14 +27,13 @@ public class AuthApiController {
     }
 
     @PostMapping("/api/signup")
-    public void signup(@RequestBody AuthRegisterRequest reqDto) {
-        log.info("[회원가입 요청 확인] email : {}, nickname : {}", reqDto.getEmail(), reqDto.getNickname());
-        AuthEntity entity = AuthConverter.toEntity(reqDto);
+    public ResponseEntity<AuthRegisterResponse> signup(@RequestBody AuthRegisterRequest reqDto) {
+        // 입력값 검증
 
-        entity.changePassword(authService.passwordEncode(entity.getPassword()));
-        AuthEntity resp = authService.create(entity);
-        log.info("[회원가입 성공] 회원 id : {}, email : {}, nickname : {}, 생성일 : {}, ",
-                resp.getUserId(), resp.getEmail(), resp.getNickname(), resp.getCreatedAt());
+
+        log.info("[회원가입 요청 확인] email : {}, nickname : {}", reqDto.getEmail(), reqDto.getNickname());
+        AuthRegisterResponse resp = authService.signup(reqDto);
+        return ResponseEntity.status(HttpStatus.CREATED).body(resp);
     }
 
 }
