@@ -6,4 +6,5 @@ import starsoverme.domain.auth.entity.AuthEntity;
 
 public interface AuthRepository extends JpaRepository<AuthEntity, Long> {
 
+    boolean existsByEmail(String email);
 }
