@@ -1,0 +1,150 @@
+package starsoverme.chat.service;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import starsoverme.chat.converter.ChatConverter;
+import starsoverme.chat.dto.ChatMessageResponse;
+import starsoverme.chat.dto.ChatMessageSendRequest;
+import starsoverme.chat.dto.ChatRoomCreateRequest;
+import starsoverme.chat.dto.ChatRoomResponse;
+import starsoverme.chat.entity.ChatMessage;
+import starsoverme.chat.entity.ChatRoom;
+import starsoverme.chat.entity.ChatRoomMember;
+import starsoverme.chat.repository.ChatMessageRepository;
+import starsoverme.chat.repository.ChatRoomMemberRepository;
+import starsoverme.chat.repository.ChatRoomRepository;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class ChatService {
+
+    private final ChatRoomRepository chatRoomRepository;
+    private final ChatRoomMemberRepository chatRoomMemberRepository;
+    private final ChatMessageRepository chatMessageRepository;
+    private final ChatConverter chatConverter;
+
+    @Transactional
+    public ChatRoomResponse createChatRoom(Long userId, ChatRoomCreateRequest request) {
+        Long targetUserId = request.targetUserId();
+        if (targetUserId == null) {
+            throw new IllegalArgumentException("상대방이 없습니다");
+        }
+
+        if (targetUserId.equals(userId)) {
+            throw new IllegalArgumentException("자기와의 채팅은할 수 없습니다");
+        }
+
+        for (ChatRoomMember member : chatRoomMemberRepository.findAllByUserId(userId)) {
+            Long chatRoomId = member.getChatRoom().getId();
+            if (chatRoomMemberRepository.existsByChatRoomIdAndUserId(chatRoomId, targetUserId)) {
+                return ChatRoomResponse.builder()
+                        .chatRoomId(chatRoomId)
+                        .targetUserId(targetUserId)
+                        .lastMessageAt(member.getChatRoom().getLastMessageAt())
+                        .build();
+            }
+        }
+
+        ChatRoom chatRoom = chatRoomRepository.save(
+                ChatRoom.builder()
+                        .createdAt(LocalDateTime.now())
+                        .build()
+        );
+        chatRoomMemberRepository.save(
+                ChatRoomMember.builder()
+                        .chatRoom(chatRoom)
+                        .userId(userId)
+                        .build()
+        );
+        chatRoomMemberRepository.save(
+                ChatRoomMember.builder()
+                        .chatRoom(chatRoom)
+                        .userId(targetUserId)
+                        .build()
+        );
+        return ChatRoomResponse.builder()
+                .chatRoomId(chatRoom.getId())
+                .targetUserId(targetUserId)
+                .lastMessageAt(null)
+                .build();
+    }
+
+    public List<ChatRoomResponse> getChatRoomList(Long userId) {
+        List<ChatRoomResponse> chatRoomResponseList = new ArrayList<>();
+
+        for (ChatRoomMember member : chatRoomMemberRepository.findAllByUserId(userId)) {
+            ChatRoom chatRoom = member.getChatRoom();
+
+            Long targetUserId = null;
+            for (ChatRoomMember roomMember : chatRoomMemberRepository.findAllByChatRoomId(chatRoom.getId())) {
+                if (!roomMember.getUserId().equals(userId)) {
+                    targetUserId = roomMember.getUserId();
+                }
+            }
+
+            chatRoomResponseList.add(ChatRoomResponse.builder()
+                    .chatRoomId(chatRoom.getId())
+                    .targetUserId(targetUserId)
+                    .lastMessageAt(chatRoom.getLastMessageAt())
+                    .build());
+        }
+
+        return chatRoomResponseList;
+    }
+
+    @Transactional
+    public List<ChatMessageResponse> getChatMessageList(Long userId, Long chatRoomId) {
+        if (!chatRoomMemberRepository.existsByChatRoomIdAndUserId(chatRoomId, userId)) {
+            throw new IllegalArgumentException("채팅 참여자가 아닙니다");
+        }
+
+        List<ChatMessage> chatMessageList =
+                chatMessageRepository.findAllByChatRoomIdOrderBySentAtAsc(chatRoomId);
+
+        for (ChatMessage chatMessage : chatMessageList) {
+            if (!chatMessage.getSenderId().equals(userId) && !chatMessage.isRead()) {
+                chatMessage.markAsRead();
+            }
+        }
+
+        List<ChatMessageResponse> chatMessageResponseList = new ArrayList<>();
+        for (ChatMessage chatMessage : chatMessageList) {
+            chatMessageResponseList.add(chatConverter.toChatMessageResponse(chatMessage));
+        }
+
+        return chatMessageResponseList;
+    }
+
+    @Transactional
+    public ChatMessageResponse saveChatMessage(Long userId, ChatMessageSendRequest request) {
+        Long chatRoomId = request.chatRoomId();
+
+        if (!chatRoomMemberRepository.existsByChatRoomIdAndUserId(chatRoomId, userId)) {
+            throw new IllegalArgumentException("채팅 참여자가 아닙니다");
+        }
+
+        ChatRoom chatRoom = chatRoomRepository.findById(chatRoomId)
+                .orElseThrow(() -> new IllegalArgumentException("채팅방이 없습니다"));
+
+        LocalDateTime now = LocalDateTime.now();
+
+        ChatMessage chatMessage = chatMessageRepository.save(
+                ChatMessage.builder()
+                        .chatRoom(chatRoom)
+                        .senderId(userId)
+                        .content(request.content())
+                        .sentAt(now)
+                        .build()
+        );
+
+        chatRoom.updateLastMessageAt(now);
+
+        return chatConverter.toChatMessageResponse(chatMessage);
+    }
+}
