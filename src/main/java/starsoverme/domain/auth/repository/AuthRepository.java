@@ -4,7 +4,7 @@ package starsoverme.domain.auth.repository;
 import org.springframework.data.jpa.repository.JpaRepository;
 import starsoverme.domain.auth.entity.AuthEntity;
 
-public interface AuthRepository extends JpaRepository<AuthEntity, Integer> {
+public interface AuthRepository extends JpaRepository<AuthEntity, Long> {
 
 
 }
