@@ -1,4 +1,4 @@
-package starsoverme.domain.auth.config;
+package starsoverme.config.security;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;

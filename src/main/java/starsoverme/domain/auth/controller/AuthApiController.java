@@ -1,11 +1,10 @@
 package starsoverme.domain.auth.controller;
 
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
-import starsoverme.domain.auth.config.JwtUtil;
+import starsoverme.config.security.JwtUtil;
 import starsoverme.domain.auth.converter.AuthConverter;
 import starsoverme.domain.auth.dto.AuthRegisterRequest;
 import starsoverme.domain.auth.entity.AuthEntity;
