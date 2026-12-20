@@ -12,7 +12,6 @@ import starsoverme.domain.notification.dto.NotificationPayload;
 import starsoverme.domain.notification.entity.Notification;
 import starsoverme.domain.notification.repository.NotificationRepository;
 
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -38,7 +37,13 @@ public class NotificationService {
         notificationRepository.save(notification);
 
         // TODO : authService에 닉네임 가져오는 메서드 만들기
-        String senderNickname = authRepository.findById(event.getSenderId()).get().getNickname();
+        String senderNickname = null;
+        if (event.getSenderId() != null) {
+            senderNickname = authRepository.findById(event.getSenderId())
+                    // TODO : authService에 getNickname
+                    .map(AuthEntity::getNickname)
+                    .orElse("알 수 없음");
+        }
 
         NotificationPayload payload = notificationConverter
                 .toPayload(notification, senderNickname);

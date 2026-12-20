@@ -7,6 +7,9 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import starsoverme.config.sse.SseConfig;
 import starsoverme.domain.sse.repository.SseEmitterRepository;
 
+import java.io.IOException;
+import java.util.Optional;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -36,11 +39,31 @@ public class SseEmitterService {
 
         sseEmitterRepository.createEmitter(userId, emitter);
 
-        return null;
+        try {
+            emitter.send(SseEmitter.event().name("connect").data("connected"));
+        } catch (IOException e) {
+            emitter.completeWithError(e);
+        }
+
+        return emitter;
 
     }
 
-    public SseEmitter send(Long userId, Long lastEventId, SseEmitter emitter) {
-        return null;
+    public void send(Long receiverId,
+                           Long eventId,
+                           String eventName,
+                           Object data
+    ) {
+        Optional<SseEmitter> emitter = sseEmitterRepository.getEmitter(receiverId);
+        if (emitter.isPresent()) {
+            try {
+                emitter.get().send(SseEmitter.event()
+                        .id(String.valueOf(eventId))
+                        .name(eventName)
+                        .data(data));
+            } catch (IOException e) {
+                emitter.get().completeWithError(e);
+            }
+        }
     }
 }

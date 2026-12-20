@@ -13,6 +13,7 @@ public class NotificationConverter {
                 .receiverId(notification.getReceiverId())
                 .senderId(notification.getSenderId())
                 .message(notification.getType().toMessage(senderName))
+                .targetId(notification.getTargetId())
                 .createdAt(notification.getCreatedAt())
                 .type(notification.getType())
                 .read(notification.isRead())
