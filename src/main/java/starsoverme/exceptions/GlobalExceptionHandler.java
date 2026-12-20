@@ -29,7 +29,7 @@ public class GlobalExceptionHandler {
 
     // 서비스에서 throw 한 비즈니스 예외 → ErrorCode 에 적힌 상태/코드/메시지
     @ExceptionHandler(BusinessException.class)
-    public ResponseEntity<ErrorResponse> handleAuthBusiness(BusinessException e) {
+    public ResponseEntity<ErrorResponse> handleBusiness(BusinessException e) {
         ErrorCode errorCode = e.getErrorCode();
         log.warn("[비즈니스 예외] code : {}, message : {}", errorCode.getCode(), errorCode.getMessage());
         return ResponseEntity.status(errorCode.getStatus())

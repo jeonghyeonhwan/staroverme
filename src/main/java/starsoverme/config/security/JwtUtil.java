@@ -37,7 +37,7 @@ public class JwtUtil {
     }
 
     // 토큰 검증 메서드
-    public Claims validationToken(String token) {
+    public Claims validateToken(String token) {
         log.info("JWT 토큰 검증 중...");
         return Jwts.parser()
                 .verifyWith(key)

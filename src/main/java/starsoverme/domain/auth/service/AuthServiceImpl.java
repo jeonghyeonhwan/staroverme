@@ -29,13 +29,13 @@ public class AuthServiceImpl implements AuthService {
             throw new BusinessException(ErrorCode.DUPLICATE_EMAIL);
         }
 
-        // 비빌번호 해싱 및 Entity변환
+        // 비밀번호 해싱 및 Entity변환
         String hashPassword = passwordEncoder.encode(reqDto.getPassword());
         AuthEntity entity = AuthConverter.toEntity(reqDto);
         entity.changePassword(hashPassword);
 
         authRepository.save(entity);
-        log.info("[회원가입 성공] 회원 id : {}, email : {}, nickname : {}, 생성일 : {}, ",
+        log.info("[회원가입 성공] 회원 id : {}, email : {}, nickname : {}, 생성일 : {}",
                 entity.getUserId(), entity.getEmail(), entity.getNickname(), entity.getCreatedAt());
 
         return AuthConverter.toAuthRegisterResp(entity);

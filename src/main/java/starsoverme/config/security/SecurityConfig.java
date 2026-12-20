@@ -34,11 +34,11 @@ public class SecurityConfig {
                         .requestMatchers("/api/users","/api/login", "/login", "/signup", "/","/auth/**")
                         .permitAll()    // 비회원 진입 가능 경로
                         .requestMatchers("/css/**", "/js/**")
-                        .permitAll()
-                        .requestMatchers("/**")
-                        .permitAll() // TODO 배포 전 삭제 필수) 개발 중 다른 파트 테스트 용
+                        .permitAll()    // css, js 파일 허용
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**")
                         .permitAll()    // swagger
+                        .requestMatchers("/**")
+                        .permitAll() // TODO 배포 전 삭제 필수) 개발 중 다른 파트 테스트 용
                         .anyRequest().authenticated()
                 ).addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();

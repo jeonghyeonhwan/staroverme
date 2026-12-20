@@ -27,7 +27,7 @@ public class AuthApiController {
         // 규칙 위반 시 이 메서드에 들어오기 전에 MethodArgumentNotValidException(400) 발생
         log.info("[회원가입 요청 확인] email : {}, nickname : {}", reqDto.getEmail(), reqDto.getNickname());
 
-        // Biz 로직
+        // 회원가입 처리
         AuthRegisterResponse resp = authService.signup(reqDto);
         return ResponseEntity.status(HttpStatus.CREATED).body(resp);
     }

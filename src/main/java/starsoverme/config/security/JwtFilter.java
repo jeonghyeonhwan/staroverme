@@ -30,7 +30,7 @@ public class JwtFilter extends OncePerRequestFilter {
         if (header != null && header.startsWith("Bearer ")) {
 
             String token = header.substring(7);
-            var claims = jwtUtil.validationToken(token);
+            var claims = jwtUtil.validateToken(token);
 
             String username = claims.getSubject();
             String role = claims.get("role", String.class);
@@ -44,6 +44,6 @@ public class JwtFilter extends OncePerRequestFilter {
         }
 
 
-        filterChain.doFilter(request, response);    // 까먹지 말기!!
+        filterChain.doFilter(request, response);
     }
 }
