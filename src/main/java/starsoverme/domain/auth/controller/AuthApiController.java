@@ -21,7 +21,7 @@ public class AuthApiController {
     private final JwtUtil jwtUtil;
 
 
-    @PostMapping("/api/signup")
+    @PostMapping("/api/users")
     public ResponseEntity<AuthRegisterResponse> signup(@RequestBody @Valid AuthRegisterRequest reqDto) {
         // 입력값 검증 : @Valid 가 AuthRegisterRequest 의 규칙(이메일 형식, 비밀번호 8자 이상, 닉네임 2~12자)을 검사
         // 규칙 위반 시 이 메서드에 들어오기 전에 MethodArgumentNotValidException(400) 발생

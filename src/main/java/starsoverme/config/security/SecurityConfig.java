@@ -31,7 +31,7 @@ public class SecurityConfig {
         http.csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/signup","/api/login", "/login", "/signup", "/","/auth/**")
+                        .requestMatchers("/api/users","/api/login", "/login", "/signup", "/","/auth/**")
                         .permitAll()    // 비회원 진입 가능 경로
                         .requestMatchers("/css/**", "/js/**")
                         .permitAll()

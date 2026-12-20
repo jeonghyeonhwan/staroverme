@@ -122,7 +122,7 @@
             return alert("이메일, 닉네임, 비밀번호를 모두 입력해주세요.");
         }
 
-        const result = await api("/api/signup", "POST", data);
+        const result = await api("/api/users", "POST", data);
         if (result === undefined) {
             return; // 요청 실패 시 api()에서 이미 알림을 띄움
         }
