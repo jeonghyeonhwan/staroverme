@@ -34,4 +34,11 @@ public class NotificationController {
     ) {
         return notificationService.getUnreadNotifications(receiverId);
     }
+
+    @PatchMapping("/{receiverId}/read-all")
+    public void readAll(
+            @PathVariable Long receiverId
+    ) {
+        notificationService.readAll(receiverId);
+    }
 }

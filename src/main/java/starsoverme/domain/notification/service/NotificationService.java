@@ -49,6 +49,11 @@ public class NotificationService {
         notification.read();
     }
 
+    @Transactional
+    public void readAll(Long receiverId) {
+        notificationRepository.readAll(receiverId);
+    }
+
     // TODO : AuthService에 Map<Long, String> getNicknames(List<Long> userIdList) 만들기
     private List<NotificationPayload> toPayloads(
             List<Notification> notificationList
