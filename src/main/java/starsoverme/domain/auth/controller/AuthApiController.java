@@ -6,7 +6,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
-import starsoverme.domain.auth.config.JwtUtil;
+import starsoverme.config.security.JwtUtil;
 import starsoverme.domain.auth.dto.AuthRegisterRequest;
 import starsoverme.domain.auth.dto.AuthRegisterResponse;
 import starsoverme.domain.auth.service.AuthService;
