@@ -3,10 +3,10 @@ package starsoverme.exceptions;
 import lombok.Getter;
 
 @Getter
-public class AuthBusinessException extends RuntimeException {
-    private final AuthErrorCode errorCode;
+public class BusinessException extends RuntimeException {
+    private final ErrorCode errorCode;
 
-    public AuthBusinessException(AuthErrorCode errorCode) {
+    public BusinessException(ErrorCode errorCode) {
         super(errorCode.getMessage());
         this.errorCode = errorCode;
     }

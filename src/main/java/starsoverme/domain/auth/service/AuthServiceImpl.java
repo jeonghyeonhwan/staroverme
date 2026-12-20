@@ -10,8 +10,8 @@ import starsoverme.domain.auth.dto.AuthRegisterRequest;
 import starsoverme.domain.auth.dto.AuthRegisterResponse;
 import starsoverme.domain.auth.entity.AuthEntity;
 import starsoverme.domain.auth.repository.AuthRepository;
-import starsoverme.exceptions.AuthBusinessException;
-import starsoverme.exceptions.AuthErrorCode;
+import starsoverme.exceptions.BusinessException;
+import starsoverme.exceptions.ErrorCode;
 
 @Slf4j
 @Service
@@ -26,7 +26,7 @@ public class AuthServiceImpl implements AuthService {
     public AuthRegisterResponse signup(AuthRegisterRequest reqDto) {
         // email 중복 여부 확인
         if (authRepository.existsByEmail(reqDto.getEmail())) {
-            throw new AuthBusinessException(AuthErrorCode.DUPLICATE_EMAIL);
+            throw new BusinessException(ErrorCode.DUPLICATE_EMAIL);
         }
 
         // 비빌번호 해싱 및 Entity변환
