@@ -36,10 +36,11 @@ public class SseEmitterService {
 
         sseEmitterRepository.createEmitter(userId, emitter);
 
+        return null;
 
     }
 
     public SseEmitter send(Long userId, Long lastEventId, SseEmitter emitter) {
-
+        return null;
     }
 }
