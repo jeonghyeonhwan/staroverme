@@ -1,4 +1,4 @@
-package starsoverme.domain.auth.config;
+package starsoverme.config.security;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
