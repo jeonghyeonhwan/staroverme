@@ -20,7 +20,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @Getter
-@ToString
+@ToString(exclude = "password")
 public class AuthEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -52,7 +52,6 @@ public class AuthEntity {
         this.nickname = nickname;
     }
 
-    // Setter
     public void changePassword(String newPassword) {
         this.password = newPassword;
     }

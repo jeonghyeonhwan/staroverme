@@ -23,7 +23,7 @@ public class AuthServiceImpl implements AuthService {
 
 
     @Override
-    public AuthRegisterResponse signup(AuthRegisterRequest reqDto) {
+    public AuthRegisterResponse createUser(AuthRegisterRequest reqDto) {
         // email 중복 여부 확인
         if (authRepository.existsByEmail(reqDto.getEmail())) {
             throw new BusinessException(ErrorCode.DUPLICATE_EMAIL);
@@ -38,7 +38,7 @@ public class AuthServiceImpl implements AuthService {
         log.info("[회원가입 성공] 회원 id : {}, email : {}, nickname : {}, 생성일 : {}",
                 entity.getUserId(), entity.getEmail(), entity.getNickname(), entity.getCreatedAt());
 
-        return AuthConverter.toAuthRegisterResp(entity);
+        return AuthConverter.toAuthRegisterResponse(entity);
 
     }
 }

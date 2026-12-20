@@ -1,5 +1,6 @@
 package starsoverme.domain.auth.dto;
 // 작성자 : 박도영, 작성일 : 2026-12-20
+
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -9,9 +10,9 @@ import lombok.ToString;
 @Getter
 @ToString
 public class AuthRegisterResponse {
-    Long userId;
-    String email;
-    String nickname;
+    private Long userId;
+    private String email;
+    private String nickname;
 
     @Builder
     private AuthRegisterResponse(

@@ -1,5 +1,6 @@
 package starsoverme.domain.auth.controller;
 // 작성자 : 박도영, 작성일 : 2026-12-19, 수정일 : 2026-12-20
+
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -28,7 +29,7 @@ public class AuthApiController {
         log.info("[회원가입 요청 확인] email : {}, nickname : {}", reqDto.getEmail(), reqDto.getNickname());
 
         // 회원가입 처리
-        AuthRegisterResponse resp = authService.signup(reqDto);
+        AuthRegisterResponse resp = authService.createUser(reqDto);
         return ResponseEntity.status(HttpStatus.CREATED).body(resp);
     }
 
