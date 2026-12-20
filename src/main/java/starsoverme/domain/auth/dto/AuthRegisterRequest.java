@@ -1,5 +1,5 @@
 package starsoverme.domain.auth.dto;
-
+// 작성자 : 박도영, 작성일 : 2026-12-19, 수정일 : 2026-12-20
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -9,7 +9,6 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
 
-// 작성자 : 박도영
 @NoArgsConstructor
 @AllArgsConstructor
 @Getter
