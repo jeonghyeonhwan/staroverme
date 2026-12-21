@@ -1,14 +1,17 @@
 package starsoverme.domain.post.converter;
 
+import org.springframework.data.domain.Slice;
+import starsoverme.domain.auth.entity.AuthEntity;
+import starsoverme.domain.post.dto.PostCreateRequest;
+import starsoverme.domain.post.dto.PostCreateResponse;
 import starsoverme.domain.post.dto.PostDetailResponse;
+import starsoverme.domain.post.dto.PostListResponse;
+import starsoverme.domain.post.dto.PostSummaryResponse;
 import starsoverme.domain.post.dto.ShootingSettingResponse;
 import starsoverme.domain.post.entity.PostEntity;
 import starsoverme.domain.post.entity.PostHashtagEntity;
 import starsoverme.domain.post.entity.PostPhotoEntity;
 import starsoverme.domain.post.entity.ShootingSettingEntity;
-import org.springframework.data.domain.Slice;
-import starsoverme.domain.post.dto.PostListResponse;
-import starsoverme.domain.post.dto.PostSummaryResponse;
 
 import java.util.List;
 import java.util.Map;
@@ -73,6 +76,7 @@ public final class PostConverter {
                 .focalLength(setting.getFocalLength())
                 .build();
     }
+
     // [Entity] 게시글 + 썸네일 경로 -> DTO
     public static PostSummaryResponse toSummaryResponse(PostEntity post, String thumbnailUrl) {
         return PostSummaryResponse.builder()
@@ -97,6 +101,49 @@ public final class PostConverter {
                 .postList(postList)
                 .page(postSlice.getNumber())
                 .hasNext(postSlice.hasNext())
+                .build();
+    }
+
+    // [DTO] 작성 요청 + 작성자 -> [Entity] 게시글
+    public static PostEntity toEntity(PostCreateRequest request, AuthEntity user) {
+        return PostEntity.builder()
+                .user(user)
+                .title(request.getTitle())
+                .content(request.getContent())
+                .visibility(request.getVisibility())
+                .shootingLocationAddress(request.getShootingLocationAddress())
+                .latitude(request.getLatitude())
+                .longitude(request.getLongitude())
+                .shootingDate(request.getShootingDate())
+                .build();
+    }
+
+    // [DTO] 작성 요청 -> [Entity] 촬영 설정값 (하나도 입력 안 했으면 null)
+    public static ShootingSettingEntity toShootingSettingEntity(Long postId, PostCreateRequest request) {
+        boolean empty = request.getCamera() == null
+                && request.getLens() == null
+                && request.getIso() == null
+                && request.getAperture() == null
+                && request.getShutterSpeed() == null
+                && request.getFocalLength() == null;
+        if (empty) {
+            return null;
+        }
+        return ShootingSettingEntity.builder()
+                .postId(postId)
+                .camera(request.getCamera())
+                .lens(request.getLens())
+                .iso(request.getIso())
+                .aperture(request.getAperture())
+                .shutterSpeed(request.getShutterSpeed())
+                .focalLength(request.getFocalLength())
+                .build();
+    }
+
+    // [Entity] 게시글 -> [DTO] 작성 결과
+    public static PostCreateResponse toCreateResponse(PostEntity post) {
+        return PostCreateResponse.builder()
+                .postId(post.getPostId())
                 .build();
     }
 }

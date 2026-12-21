@@ -1,32 +1,40 @@
 package starsoverme.domain.post.service;
 
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
-import starsoverme.domain.auth.dto.Role;
-import starsoverme.domain.auth.repository.AuthRepository;
-import starsoverme.domain.post.converter.PostConverter;
-import starsoverme.domain.post.dto.PostDetailResponse;
-import starsoverme.domain.post.entity.PostEntity;
-import starsoverme.domain.post.entity.PostHashtagEntity;
-import starsoverme.domain.post.entity.PostPhotoEntity;
-import starsoverme.domain.post.entity.PostStatus;
-import starsoverme.domain.post.entity.ShootingSettingEntity;
-import starsoverme.domain.post.repository.PostHashtagRepository;
-import starsoverme.domain.post.repository.PostPhotoRepository;
-import starsoverme.domain.post.repository.PostRepository;
-import starsoverme.domain.post.repository.ShootingSettingRepository;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
+import starsoverme.domain.auth.dto.Role;
+import starsoverme.domain.auth.entity.AuthEntity;
+import starsoverme.domain.auth.repository.AuthRepository;
+import starsoverme.domain.post.converter.PostConverter;
+import starsoverme.domain.post.dto.PostCreateRequest;
+import starsoverme.domain.post.dto.PostCreateResponse;
+import starsoverme.domain.post.dto.PostDetailResponse;
 import starsoverme.domain.post.dto.PostListResponse;
+import starsoverme.domain.post.entity.HashtagEntity;
+import starsoverme.domain.post.entity.PostEntity;
+import starsoverme.domain.post.entity.PostHashtagEntity;
+import starsoverme.domain.post.entity.PostPhotoEntity;
+import starsoverme.domain.post.entity.PostStatus;
 import starsoverme.domain.post.entity.PostVisibility;
+import starsoverme.domain.post.entity.ShootingSettingEntity;
+import starsoverme.domain.post.repository.HashtagRepository;
+import starsoverme.domain.post.repository.PostHashtagRepository;
+import starsoverme.domain.post.repository.PostPhotoRepository;
+import starsoverme.domain.post.repository.PostRepository;
+import starsoverme.domain.post.repository.ShootingSettingRepository;
 
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -38,6 +46,8 @@ public class PostService {
     private final PostHashtagRepository postHashtagRepository;
     private final ShootingSettingRepository shootingSettingRepository;
     private final AuthRepository authRepository;
+    private final HashtagRepository hashtagRepository;
+    private final PostPhotoStorage postPhotoStorage;
 
     // 게시글 상세 조회
     @Transactional
@@ -113,6 +123,96 @@ public class PostService {
 
         // 5. 엔티티 -> 응답 DTO
         return PostConverter.toListResponse(postSlice, thumbnailMap);
+    }
+
+    // 게시글 작성 (대표 사진 1장 필수, 추가 사진 선택)
+    @Transactional
+    public PostCreateResponse createPost(
+            PostCreateRequest request,
+            MultipartFile representativePhoto,
+            List<MultipartFile> photoList,
+            Long loginUserId
+    ) {
+        // 1. 작성자 확인
+        AuthEntity user = authRepository.findById(loginUserId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.UNAUTHORIZED,
+                        "로그인이 필요합니다."
+                ));
+
+        // 2. 대표 사진 필수
+        if (representativePhoto == null || representativePhoto.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "대표 사진을 올려 주세요.");
+        }
+
+        // 3. 게시글 저장 (저장 후 postId가 생김)
+        PostEntity post = postRepository.save(PostConverter.toEntity(request, user));
+
+        // 4. 사진 저장: 대표 사진 먼저 → 추가 사진 순서 (photoId 순서 = 등록 순서)
+        savePhoto(post, user, representativePhoto, true);
+        if (photoList != null) {
+            for (MultipartFile photo : photoList) {
+                if (!photo.isEmpty()) {
+                    savePhoto(post, user, photo, false);
+                }
+            }
+        }
+
+        // 5. 해시태그 저장
+        saveHashtagList(post, request.getHashtagList());
+
+        // 6. 촬영 설정값 저장 (입력한 값이 있을 때만)
+        ShootingSettingEntity shootingSetting =
+                PostConverter.toShootingSettingEntity(post.getPostId(), request);
+        if (shootingSetting != null) {
+            shootingSettingRepository.save(shootingSetting);
+        }
+
+        return PostConverter.toCreateResponse(post);
+    }
+
+    // 사진 파일 저장 + 사진 정보 DB 저장
+    private void savePhoto(
+            PostEntity post,
+            AuthEntity user,
+            MultipartFile file,
+            boolean representative
+    ) {
+        String filePath = postPhotoStorage.store(file);
+        postPhotoRepository.save(PostPhotoEntity.builder()
+                .post(post)
+                .user(user)
+                .filePath(filePath)
+                .representative(representative)
+                .build());
+    }
+
+    // 해시태그 저장: '#' 제거, 공백 정리, 중복 제외, 이미 있는 태그 재사용
+    private void saveHashtagList(PostEntity post, List<String> hashtagList) {
+        if (hashtagList == null) {
+            return;
+        }
+        Set<String> tagNameSet = new LinkedHashSet<>();
+        for (String hashtag : hashtagList) {
+            if (hashtag == null) {
+                continue;
+            }
+            String tagName = hashtag.replace("#", "").trim();
+            if (!tagName.isEmpty()) {
+                tagNameSet.add(tagName);
+            }
+        }
+
+        for (String tagName : tagNameSet) {
+            HashtagEntity hashtag = hashtagRepository.findByTagName(tagName)
+                    .orElseGet(() -> hashtagRepository.save(HashtagEntity.builder()
+                            .tagName(tagName)
+                            .build()));
+            postHashtagRepository.save(PostHashtagEntity.builder()
+                    .post(post)
+                    .hashtag(hashtag)
+                    .build());
+        }
     }
 
     // 정렬 -> 같은 값이면 최신 글이 먼저

@@ -1,15 +1,25 @@
 package starsoverme.domain.post.controller;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+import starsoverme.domain.post.dto.PostCreateRequest;
+import starsoverme.domain.post.dto.PostCreateResponse;
 import starsoverme.domain.post.dto.PostDetailResponse;
-import starsoverme.domain.post.service.PostService;
 import starsoverme.domain.post.dto.PostListResponse;
+import starsoverme.domain.post.service.PostService;
+
+import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
@@ -27,6 +37,7 @@ public class PostController {
     ) {
         return ResponseEntity.ok(postService.getPostDetail(postId, loginUserId));
     }
+
     // 게시글 목록 조회
     @GetMapping
     public ResponseEntity<PostListResponse> getPostList(
@@ -36,5 +47,23 @@ public class PostController {
             @RequestParam(defaultValue = "0") int page
     ) {
         return ResponseEntity.ok(postService.getPostList(keyword, regionId, sort, page));
+    }
+
+    // 게시글 작성
+    // 로그인 기능 머지 후 loginUserId는 JWT에서 꺼내도록 교체!! 까먹지 말기!!
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<PostCreateResponse> createPost(
+            @RequestPart("request") @Valid PostCreateRequest request,
+            @RequestPart("representativePhoto") MultipartFile representativePhoto,
+            @RequestPart(value = "photoList", required = false) List<MultipartFile> photoList,
+            @RequestParam Long loginUserId
+    ) {
+        PostCreateResponse response = postService.createPost(
+                request,
+                representativePhoto,
+                photoList,
+                loginUserId
+        );
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 }
