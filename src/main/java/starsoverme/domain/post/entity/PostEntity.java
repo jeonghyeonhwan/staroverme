@@ -77,6 +77,25 @@ public class PostEntity {
         this.createdAt = LocalDateTime.now();
     }
 
+    // 게시글 수정
+    public void update(
+            String title,
+            String content,
+            PostVisibility visibility,
+            String shootingLocationAddress,
+            BigDecimal latitude,
+            BigDecimal longitude,
+            LocalDateTime shootingDate
+    ) {
+        this.title = title;
+        this.content = content;
+        this.visibility = visibility;
+        this.shootingLocationAddress = shootingLocationAddress;
+        this.latitude = latitude;
+        this.longitude = longitude;
+        this.shootingDate = shootingDate;
+    }
+
     public void increaseViewCount() {
         this.viewCount++;
     }

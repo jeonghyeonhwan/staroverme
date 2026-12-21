@@ -12,6 +12,7 @@ import starsoverme.domain.post.entity.PostEntity;
 import starsoverme.domain.post.entity.PostHashtagEntity;
 import starsoverme.domain.post.entity.PostPhotoEntity;
 import starsoverme.domain.post.entity.ShootingSettingEntity;
+import starsoverme.domain.post.dto.PostUpdateRequest;
 
 import java.util.List;
 import java.util.Map;
@@ -146,4 +147,19 @@ public final class PostConverter {
                 .postId(post.getPostId())
                 .build();
     }
+
+    // [DTO] 수정 요청 -> [Entity] 촬영 설정값 (수정 때 처음 입력한 경우)
+    public static ShootingSettingEntity toShootingSettingEntity(Long postId, PostUpdateRequest request) {
+        return ShootingSettingEntity.builder()
+                .postId(postId)
+                .camera(request.getCamera())
+                .lens(request.getLens())
+                .iso(request.getIso())
+                .aperture(request.getAperture())
+                .shutterSpeed(request.getShutterSpeed())
+                .focalLength(request.getFocalLength())
+                .build();
+    }
+
+
 }

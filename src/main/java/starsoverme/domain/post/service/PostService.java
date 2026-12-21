@@ -36,6 +36,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import starsoverme.domain.post.dto.PostUpdateRequest;
 
 @Service
 @RequiredArgsConstructor
@@ -234,5 +235,76 @@ public class PostService {
         return authRepository.findById(userId)
                 .map(user -> Role.PREMIUM.name().equals(user.getRole()))
                 .orElse(false);
+    }
+
+    // 게시글 수정 (작성자 본인만)
+    @Transactional
+    public void updatePost(Long postId, PostUpdateRequest request, Long loginUserId) {
+        // 1. 수정할 게시글 조회 + 작성자 확인
+        PostEntity post = getOwnedPost(postId, loginUserId);
+
+        // 2. 게시글 내용 수정 (변경 감지로 자동 UPDATE)
+        post.update(
+                request.getTitle(),
+                request.getContent(),
+                request.getVisibility(),
+                request.getShootingLocationAddress(),
+                request.getLatitude(),
+                request.getLongitude(),
+                request.getShootingDate()
+        );
+
+        // 3. 해시태그: 기존 연결을 모두 지우고 새로 저장
+        postHashtagRepository.deleteAllByPostId(postId);
+        saveHashtagList(post, request.getHashtagList());
+
+        // 4. 촬영 설정값 수정
+        updateShootingSetting(postId, request);
+    }
+
+    // 게시글 삭제 (작성자 본인만, 소프트 삭제)
+    @Transactional
+    public void deletePost(Long postId, Long loginUserId) {
+        PostEntity post = getOwnedPost(postId, loginUserId);
+        post.delete();
+    }
+
+    // 삭제되지 않은 게시글을 찾고, 로그인 사용자가 작성자인지 확인
+    private PostEntity getOwnedPost(Long postId, Long loginUserId) {
+        PostEntity post = postRepository.findByPostIdAndStatus(postId, PostStatus.NORMAL)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "존재하지 않거나 삭제된 게시글입니다."
+                ));
+        if (!post.isOwner(loginUserId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "작성자만 수정·삭제할 수 있습니다.");
+        }
+        return post;
+    }
+
+    // 촬영 설정값: 없던 걸 입력하면 새로 저장, 있던 걸 비우면 삭제, 그 외엔 수정
+    private void updateShootingSetting(Long postId, PostUpdateRequest request) {
+        ShootingSettingEntity shootingSetting = shootingSettingRepository.findById(postId).orElse(null);
+
+        if (request.isShootingSettingEmpty()) {
+            if (shootingSetting != null) {
+                shootingSettingRepository.delete(shootingSetting);
+            }
+            return;
+        }
+
+        if (shootingSetting == null) {
+            shootingSettingRepository.save(PostConverter.toShootingSettingEntity(postId, request));
+            return;
+        }
+
+        shootingSetting.update(
+                request.getCamera(),
+                request.getLens(),
+                request.getIso(),
+                request.getAperture(),
+                request.getShutterSpeed(),
+                request.getFocalLength()
+        );
     }
 }

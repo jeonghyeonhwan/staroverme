@@ -5,9 +5,12 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
@@ -17,6 +20,7 @@ import starsoverme.domain.post.dto.PostCreateRequest;
 import starsoverme.domain.post.dto.PostCreateResponse;
 import starsoverme.domain.post.dto.PostDetailResponse;
 import starsoverme.domain.post.dto.PostListResponse;
+import starsoverme.domain.post.dto.PostUpdateRequest;
 import starsoverme.domain.post.service.PostService;
 
 import java.util.List;
@@ -65,5 +69,28 @@ public class PostController {
                 loginUserId
         );
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    // 게시글 수정
+    // TODO 로그인 기능 머지 후 loginUserId는 JWT에서 꺼내도록 교체
+    @PutMapping("/{postId}")
+    public ResponseEntity<Void> updatePost(
+            @PathVariable Long postId,
+            @RequestBody @Valid PostUpdateRequest request,
+            @RequestParam Long loginUserId
+    ) {
+        postService.updatePost(postId, request, loginUserId);
+        return ResponseEntity.ok().build();
+    }
+
+    // 게시글 삭제
+    // TODO 로그인 기능 머지 후 loginUserId는 JWT에서 꺼내도록 교체
+    @DeleteMapping("/{postId}")
+    public ResponseEntity<Void> deletePost(
+            @PathVariable Long postId,
+            @RequestParam Long loginUserId
+    ) {
+        postService.deletePost(postId, loginUserId);
+        return ResponseEntity.noContent().build();
     }
 }

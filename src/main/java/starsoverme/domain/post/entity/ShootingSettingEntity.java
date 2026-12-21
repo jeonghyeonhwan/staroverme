@@ -41,4 +41,21 @@ public class ShootingSettingEntity {
         this.shutterSpeed = shutterSpeed;
         this.focalLength = focalLength;
     }
+
+    // 촬영 설정값 수정
+    public void update(
+            String camera,
+            String lens,
+            Integer iso,
+            String aperture,
+            String shutterSpeed,
+            String focalLength
+    ) {
+        this.camera = camera;
+        this.lens = lens;
+        this.iso = iso;
+        this.aperture = aperture;
+        this.shutterSpeed = shutterSpeed;
+        this.focalLength = focalLength;
+    }
 }
