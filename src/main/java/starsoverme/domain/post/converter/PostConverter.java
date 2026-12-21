@@ -6,17 +6,19 @@ import starsoverme.domain.post.entity.PostEntity;
 import starsoverme.domain.post.entity.PostHashtagEntity;
 import starsoverme.domain.post.entity.PostPhotoEntity;
 import starsoverme.domain.post.entity.ShootingSettingEntity;
+import org.springframework.data.domain.Slice;
+import starsoverme.domain.post.dto.PostListResponse;
+import starsoverme.domain.post.dto.PostSummaryResponse;
 
 import java.util.List;
+import java.util.Map;
 
 // 게시글 Entity <-> DTO 변환
 public final class PostConverter {
-
-    // 객체로 만들 일 없는 도구 클래스라 생성자를 막음 (AuthConverter와 같은 방식)
     private PostConverter() {
     }
 
-    // [Entity] 게시글 + 사진 + 해시태그 + 설정값 -> [DTO]
+    // [Entity] 게시글 + 사진 + 해시태그 + 설정값 -> DTO
     public static PostDetailResponse toDetailResponse(
             PostEntity post,
             List<PostPhotoEntity> photoList,
@@ -57,7 +59,7 @@ public final class PostConverter {
                 .build();
     }
 
-    // [Entity] 촬영 설정값 -> [DTO] 설정값 응답 (없거나 잠금이면 null)
+    // [Entity] 촬영 설정값 -> DTO
     public static ShootingSettingResponse toShootingSettingResponse(ShootingSettingEntity setting) {
         if (setting == null) {
             return null;
@@ -69,6 +71,32 @@ public final class PostConverter {
                 .aperture(setting.getAperture())
                 .shutterSpeed(setting.getShutterSpeed())
                 .focalLength(setting.getFocalLength())
+                .build();
+    }
+    // [Entity] 게시글 + 썸네일 경로 -> DTO
+    public static PostSummaryResponse toSummaryResponse(PostEntity post, String thumbnailUrl) {
+        return PostSummaryResponse.builder()
+                .postId(post.getPostId())
+                .title(post.getTitle())
+                .writerNickname(post.getUser().getNickname())
+                .thumbnailUrl(thumbnailUrl)
+                .shootingLocationAddress(post.getShootingLocationAddress())
+                .likeCount(post.getLikeCount())
+                .viewCount(post.getViewCount())
+                .createdAt(post.getCreatedAt())
+                .build();
+    }
+
+    // [Entity] 게시글 목록(Slice) + 썸네일 맵 -> DTO
+    public static PostListResponse toListResponse(Slice<PostEntity> postSlice, Map<Long, String> thumbnailMap) {
+        List<PostSummaryResponse> postList = postSlice.getContent().stream()
+                .map(post -> toSummaryResponse(post, thumbnailMap.get(post.getPostId())))
+                .toList();
+
+        return PostListResponse.builder()
+                .postList(postList)
+                .page(postSlice.getNumber())
+                .hasNext(postSlice.hasNext())
                 .build();
     }
 }

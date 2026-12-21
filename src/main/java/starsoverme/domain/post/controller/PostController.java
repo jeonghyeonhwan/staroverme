@@ -9,8 +9,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import starsoverme.domain.post.dto.PostDetailResponse;
 import starsoverme.domain.post.service.PostService;
+import starsoverme.domain.post.dto.PostListResponse;
 
-// 게시글 REST API
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/posts")
@@ -26,5 +26,15 @@ public class PostController {
             @RequestParam(required = false) Long loginUserId
     ) {
         return ResponseEntity.ok(postService.getPostDetail(postId, loginUserId));
+    }
+    // 게시글 목록 조회
+    @GetMapping
+    public ResponseEntity<PostListResponse> getPostList(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) Long regionId,
+            @RequestParam(defaultValue = "latest") String sort,
+            @RequestParam(defaultValue = "0") int page
+    ) {
+        return ResponseEntity.ok(postService.getPostList(keyword, regionId, sort, page));
     }
 }
