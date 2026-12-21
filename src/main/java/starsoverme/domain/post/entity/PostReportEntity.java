@@ -23,7 +23,6 @@ import java.time.LocalDateTime;
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class PostReportEntity {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long reportId;

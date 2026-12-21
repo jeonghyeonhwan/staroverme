@@ -77,6 +77,10 @@ public class PostEntity {
         this.createdAt = LocalDateTime.now();
     }
 
+    public void increaseViewCount() {
+        this.viewCount++;
+    }
+
     public void delete() {
         this.status = PostStatus.DELETED;
     }

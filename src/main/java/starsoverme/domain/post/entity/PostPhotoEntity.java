@@ -20,7 +20,6 @@ import starsoverme.domain.auth.entity.AuthEntity;
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class PostPhotoEntity {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long photoId;
