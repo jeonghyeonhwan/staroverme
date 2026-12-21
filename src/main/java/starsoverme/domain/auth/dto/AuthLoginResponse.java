@@ -23,20 +23,17 @@ public class AuthLoginResponse {
     private boolean subscriptionAlarm = true;
     private boolean spotAlarm = true;
     private LocalDateTime withdrawnAt;
-    private String accessToken;
 
     @Builder
     private AuthLoginResponse(String email,
                               String nickname,
                               String role,
                               String status,
-                              String suspendReason,
-                              String accessToken) {
+                              String suspendReason) {
         this.email = email;
         this.nickname = nickname;
         this.role = role;
         this.status = status;
         this.suspendReason = suspendReason;
-        this.accessToken = accessToken;
     }
 }
