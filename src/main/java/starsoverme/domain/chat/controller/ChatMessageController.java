@@ -5,11 +5,13 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import starsoverme.domain.chat.dto.ChatMessageResponse;
 import starsoverme.domain.chat.dto.ChatMessageSendRequest;
 import starsoverme.domain.chat.service.ChatService;
+
+import java.security.Principal;
 
 @Controller
 @RequiredArgsConstructor
@@ -20,17 +22,19 @@ public class ChatMessageController {
 
     @MessageMapping("/chat.send")
     public void sendMessage(
-            @AuthenticationPrincipal Long userID,
+            Principal principal,
             @Valid @Payload ChatMessageSendRequest request
     ) {
-        if (userID == null) {
+        if (principal == null) {
             throw new IllegalArgumentException("로그인이 필요합니다");
         }
 
-        ChatMessageResponse response = chatService.saveChatMessage(userID, request);
+        Long userId = (Long) ((Authentication) principal).getPrincipal();
+
+        ChatMessageResponse response = chatService.saveChatMessage(userId, request);
 
         messagingTemplate.convertAndSend(
-                "topic/chat-rooms" + request.chatRoomId(),
+                "/topic/chat-rooms." + request.chatRoomId(),
                 response
         );
     }
