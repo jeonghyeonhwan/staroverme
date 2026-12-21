@@ -25,10 +25,10 @@ public class JwtUtil {
     }
 
     // 토큰 발급 메서드
-    public String generateToken(String email, String role) {
+    public String generateToken(Long userId, String role) {
         log.info("JWT 토큰 생성 중...");
         return Jwts.builder()
-                .subject(email)
+                .subject(userId.toString())
                 .claim("role", role)
                 .issuedAt(new Date())
                 .expiration(new Date(System.currentTimeMillis() + expiration))
