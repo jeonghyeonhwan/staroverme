@@ -41,7 +41,7 @@ public class MailEntity {
         this.receiver = receiver;
         this.subject = subject;
         this.content = content;
-        this.status = MailStatus.SENDING;
+        this.status = MailStatus.PENDING;
         this.createdAt = LocalDateTime.now();
     }
 
