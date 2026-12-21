@@ -1,6 +1,7 @@
 package starsoverme.domain.notification.controller;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import starsoverme.domain.notification.dto.NotificationPayload;
 import starsoverme.domain.notification.service.NotificationService;
@@ -14,9 +15,9 @@ public class NotificationController {
 
     private final NotificationService notificationService;
 
-    @GetMapping
+    @GetMapping("/all")
     public List<NotificationPayload> getNotifications(
-            @RequestParam Long receiverId
+            @AuthenticationPrincipal Long receiverId
     ) {
         return notificationService.getNotifications(receiverId);
     }
@@ -30,14 +31,14 @@ public class NotificationController {
 
     @GetMapping("/unread")
     public List<NotificationPayload> getUnreadNotifications(
-            @RequestParam Long receiverId
+            @AuthenticationPrincipal Long receiverId
     ) {
         return notificationService.getUnreadNotifications(receiverId);
     }
 
-    @PatchMapping("/{receiverId}/read-all")
+    @PatchMapping("/read-all")
     public void readAll(
-            @PathVariable Long receiverId
+            @AuthenticationPrincipal Long receiverId
     ) {
         notificationService.readAll(receiverId);
     }
