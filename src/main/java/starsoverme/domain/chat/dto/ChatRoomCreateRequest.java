@@ -1,4 +1,4 @@
-package starsoverme.chat.dto;
+package starsoverme.domain.chat.dto;
 
 public record ChatRoomCreateRequest(
         Long targetUserId

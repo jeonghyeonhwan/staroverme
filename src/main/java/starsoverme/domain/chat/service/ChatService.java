@@ -1,19 +1,19 @@
-package starsoverme.chat.service;
+package starsoverme.domain.chat.service;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import starsoverme.chat.converter.ChatConverter;
-import starsoverme.chat.dto.ChatMessageResponse;
-import starsoverme.chat.dto.ChatMessageSendRequest;
-import starsoverme.chat.dto.ChatRoomCreateRequest;
-import starsoverme.chat.dto.ChatRoomResponse;
-import starsoverme.chat.entity.ChatMessage;
-import starsoverme.chat.entity.ChatRoom;
-import starsoverme.chat.entity.ChatRoomMember;
-import starsoverme.chat.repository.ChatMessageRepository;
-import starsoverme.chat.repository.ChatRoomMemberRepository;
-import starsoverme.chat.repository.ChatRoomRepository;
+import starsoverme.domain.chat.converter.ChatConverter;
+import starsoverme.domain.chat.dto.ChatMessageResponse;
+import starsoverme.domain.chat.dto.ChatMessageSendRequest;
+import starsoverme.domain.chat.dto.ChatRoomCreateRequest;
+import starsoverme.domain.chat.dto.ChatRoomResponse;
+import starsoverme.domain.chat.entity.ChatMessage;
+import starsoverme.domain.chat.entity.ChatRoom;
+import starsoverme.domain.chat.entity.ChatRoomMember;
+import starsoverme.domain.chat.repository.ChatMessageRepository;
+import starsoverme.domain.chat.repository.ChatRoomMemberRepository;
+import starsoverme.domain.chat.repository.ChatRoomRepository;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;

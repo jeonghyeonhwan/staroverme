@@ -1,7 +1,7 @@
-package starsoverme.chat.repository;
+package starsoverme.domain.chat.repository;
 
 import org.springframework.data.jpa.repository.JpaRepository;
-import starsoverme.chat.entity.ChatRoomMember;
+import starsoverme.domain.chat.entity.ChatRoomMember;
 
 import java.util.List;
 

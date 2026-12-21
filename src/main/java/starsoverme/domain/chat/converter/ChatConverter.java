@@ -1,13 +1,10 @@
-package starsoverme.chat.converter;
+package starsoverme.domain.chat.converter;
 
-import lombok.Builder;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
-import starsoverme.chat.dto.ChatMessageResponse;
-import starsoverme.chat.entity.ChatMessage;
+import starsoverme.domain.chat.dto.ChatMessageResponse;
+import starsoverme.domain.chat.entity.ChatMessage;
 
 @Component
-@RequiredArgsConstructor
 public class ChatConverter {
 
     public ChatMessageResponse toChatMessageResponse(ChatMessage chatMessage) {
