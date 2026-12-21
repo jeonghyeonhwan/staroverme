@@ -96,6 +96,18 @@ public class PostEntity {
         this.shootingDate = shootingDate;
     }
 
+    // 좋아요 증가
+    public void increaseLikeCount() {
+        this.likeCount++;
+    }
+
+    // 좋아요 감소
+    public void decreaseLikeCount() {
+        if (this.likeCount > 0) {
+            this.likeCount--;
+        }
+    }
+
     public void increaseViewCount() {
         this.viewCount++;
     }

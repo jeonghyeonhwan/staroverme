@@ -5,14 +5,15 @@ import starsoverme.domain.auth.entity.AuthEntity;
 import starsoverme.domain.post.dto.PostCreateRequest;
 import starsoverme.domain.post.dto.PostCreateResponse;
 import starsoverme.domain.post.dto.PostDetailResponse;
+import starsoverme.domain.post.dto.PostLikeResponse;
 import starsoverme.domain.post.dto.PostListResponse;
 import starsoverme.domain.post.dto.PostSummaryResponse;
+import starsoverme.domain.post.dto.PostUpdateRequest;
 import starsoverme.domain.post.dto.ShootingSettingResponse;
 import starsoverme.domain.post.entity.PostEntity;
 import starsoverme.domain.post.entity.PostHashtagEntity;
 import starsoverme.domain.post.entity.PostPhotoEntity;
 import starsoverme.domain.post.entity.ShootingSettingEntity;
-import starsoverme.domain.post.dto.PostUpdateRequest;
 
 import java.util.List;
 import java.util.Map;
@@ -29,6 +30,7 @@ public final class PostConverter {
             List<PostHashtagEntity> postHashtagList,
             ShootingSettingEntity shootingSetting,
             boolean owner,
+            boolean liked,
             boolean shootingSettingLocked
     ) {
         // 사진 엔티티 목록 -> 파일 경로 문자열 목록
@@ -58,6 +60,7 @@ public final class PostConverter {
                 .photoUrlList(photoUrlList)
                 .hashtagList(hashtagList)
                 .owner(owner)
+                .liked(liked)
                 .shootingSettingLocked(shootingSettingLocked)
                 .shootingSetting(toShootingSettingResponse(shootingSetting))
                 .build();
@@ -161,5 +164,12 @@ public final class PostConverter {
                 .build();
     }
 
-
+    // [Entity] 게시글 + 좋아요 -> [DTO] 좋아요
+    public static PostLikeResponse toLikeResponse(PostEntity post, boolean liked) {
+        return PostLikeResponse.builder()
+                .postId(post.getPostId())
+                .liked(liked)
+                .likeCount(post.getLikeCount())
+                .build();
+    }
 }

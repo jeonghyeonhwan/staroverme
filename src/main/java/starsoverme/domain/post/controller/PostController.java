@@ -20,6 +20,7 @@ import org.springframework.web.multipart.MultipartFile;
 import starsoverme.domain.post.dto.PostCreateRequest;
 import starsoverme.domain.post.dto.PostCreateResponse;
 import starsoverme.domain.post.dto.PostDetailResponse;
+import starsoverme.domain.post.dto.PostLikeResponse;
 import starsoverme.domain.post.dto.PostListResponse;
 import starsoverme.domain.post.dto.PostUpdateRequest;
 import starsoverme.domain.post.service.PostService;
@@ -89,6 +90,25 @@ public class PostController {
     ) {
         postService.deletePost(postId, getLoginUserId(authentication));
         return ResponseEntity.noContent().build();
+    }
+
+    // 좋아요 등록
+    @PostMapping("/{postId}/likes")
+    public ResponseEntity<PostLikeResponse> likePost(
+            @PathVariable Long postId,
+            Authentication authentication
+    ) {
+        PostLikeResponse response = postService.likePost(postId, getLoginUserId(authentication));
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    // 좋아요 취소
+    @DeleteMapping("/{postId}/likes")
+    public ResponseEntity<PostLikeResponse> unlikePost(
+            @PathVariable Long postId,
+            Authentication authentication
+    ) {
+        return ResponseEntity.ok(postService.unlikePost(postId, getLoginUserId(authentication)));
     }
 
     // JWT 토큰에서 회원 번호 꺼내기

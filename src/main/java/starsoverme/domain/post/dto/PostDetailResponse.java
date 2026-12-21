@@ -28,6 +28,8 @@ public class PostDetailResponse {
     private List<String> hashtagList;
     // 로그인 사용자가 작성자인지
     private boolean owner;
+    // 좋아요 누른 여부
+    private boolean liked;
     // 촬영 설정값 잠금 여부
     private boolean shootingSettingLocked;
     // 잠금이면 null

@@ -16,16 +16,20 @@ import starsoverme.domain.post.converter.PostConverter;
 import starsoverme.domain.post.dto.PostCreateRequest;
 import starsoverme.domain.post.dto.PostCreateResponse;
 import starsoverme.domain.post.dto.PostDetailResponse;
+import starsoverme.domain.post.dto.PostLikeResponse;
 import starsoverme.domain.post.dto.PostListResponse;
+import starsoverme.domain.post.dto.PostUpdateRequest;
 import starsoverme.domain.post.entity.HashtagEntity;
 import starsoverme.domain.post.entity.PostEntity;
 import starsoverme.domain.post.entity.PostHashtagEntity;
+import starsoverme.domain.post.entity.PostLikeEntity;
 import starsoverme.domain.post.entity.PostPhotoEntity;
 import starsoverme.domain.post.entity.PostStatus;
 import starsoverme.domain.post.entity.PostVisibility;
 import starsoverme.domain.post.entity.ShootingSettingEntity;
 import starsoverme.domain.post.repository.HashtagRepository;
 import starsoverme.domain.post.repository.PostHashtagRepository;
+import starsoverme.domain.post.repository.PostLikeRepository;
 import starsoverme.domain.post.repository.PostPhotoRepository;
 import starsoverme.domain.post.repository.PostRepository;
 import starsoverme.domain.post.repository.ShootingSettingRepository;
@@ -35,7 +39,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
-import starsoverme.domain.post.dto.PostUpdateRequest;
 
 @Service
 @RequiredArgsConstructor
@@ -49,6 +52,7 @@ public class PostService {
     private final AuthRepository authRepository;
     private final HashtagRepository hashtagRepository;
     private final PostPhotoStorage postPhotoStorage;
+    private final PostLikeRepository postLikeRepository;
 
     // 게시글 상세 조회
     @Transactional
@@ -70,6 +74,8 @@ public class PostService {
         // 4. 촬영 설정값: 권한이 있을 때만 조회
         boolean owner = loginUserId != null && post.isOwner(loginUserId);
         boolean canViewSetting = owner || isPremiumUser(loginUserId);
+        boolean liked = loginUserId != null
+                && postLikeRepository.existsByPost_PostIdAndUser_UserId(postId, loginUserId);
         ShootingSettingEntity shootingSetting = null;
         if (canViewSetting) {
             shootingSetting = shootingSettingRepository.findById(postId).orElse(null);
@@ -82,6 +88,7 @@ public class PostService {
                 postHashtagList,
                 shootingSetting,
                 owner,
+                liked,
                 !canViewSetting
         );
     }
@@ -268,6 +275,59 @@ public class PostService {
     public void deletePost(Long postId, Long loginUserId) {
         PostEntity post = getOwnedPost(postId, loginUserId);
         post.delete();
+    }
+
+    // 좋아요 등록
+    @Transactional
+    public PostLikeResponse likePost(Long postId, Long loginUserId) {
+        // 1. 로그인 확인 + 삭제되지 않은 게시글 조회
+        requireLogin(loginUserId);
+        PostEntity post = getNormalPost(postId);
+
+        // 2. 이미 눌렀으면 거절 (같은 회원·게시글 중복 방지)
+        if (postLikeRepository.existsByPost_PostIdAndUser_UserId(postId, loginUserId)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 좋아요를 누른 게시글입니다.");
+        }
+
+        // 3. 좋아요 저장 + 게시글 좋아요 수 증가
+        AuthEntity user = authRepository.getReferenceById(loginUserId);
+        postLikeRepository.save(PostLikeEntity.builder()
+                .post(post)
+                .user(user)
+                .build());
+        post.increaseLikeCount();
+        
+        return PostConverter.toLikeResponse(post, true);
+    }
+
+    // 좋아요 취소
+    @Transactional
+    public PostLikeResponse unlikePost(Long postId, Long loginUserId) {
+        // 1. 로그인 확인 + 삭제되지 않은 게시글 조회
+        requireLogin(loginUserId);
+        PostEntity post = getNormalPost(postId);
+
+        // 2. 누른 적 없으면 거절
+        PostLikeEntity postLike = postLikeRepository.findByPost_PostIdAndUser_UserId(postId, loginUserId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "좋아요를 누르지 않은 게시글입니다."
+                ));
+
+        // 3. 좋아요 삭제 + 게시글 좋아요 수 감소
+        postLikeRepository.delete(postLike);
+        post.decreaseLikeCount();
+
+        return PostConverter.toLikeResponse(post, false);
+    }
+
+    // 삭제되지 않은 게시글 조회
+    private PostEntity getNormalPost(Long postId) {
+        return postRepository.findByPostIdAndStatus(postId, PostStatus.NORMAL)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "존재하지 않거나 삭제된 게시글입니다."
+                ));
     }
 
     // 삭제되지 않은 게시글을 찾고, 로그인 사용자가 작성자인지 확인

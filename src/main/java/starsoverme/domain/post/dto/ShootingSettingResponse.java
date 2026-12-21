@@ -3,6 +3,7 @@ package starsoverme.domain.post.dto;
 import lombok.Builder;
 import lombok.Getter;
 
+// 촬영값 설정
 @Getter
 @Builder
 public class ShootingSettingResponse {
