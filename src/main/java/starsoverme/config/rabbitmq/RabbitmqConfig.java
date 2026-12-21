@@ -9,24 +9,24 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class RabbitmqConfig {
 
-    public static final String EXCHANGE_NAME = "mail_exchange";
-    public static final String QUEUE_NAME = "mail_queue";
-    public static final String ROUTING_KEY = "mail_routing_key";
+    public static final String MAIL_EXCHANGE = "mail_exchange";
+    public static final String MAIL_QUEUE = "mail_queue";
+    public static final String MAIL_ROUTING_KEY = "mail_routing_key";
 
     public static final String DLX = "mail_dlx";
     public static final String DLQ = "mail_dlq";
 
     @Bean
     public DirectExchange mainExchange() {
-        return new DirectExchange(EXCHANGE_NAME);
+        return new DirectExchange(MAIL_EXCHANGE);
     }
 
     @Bean
     public Queue mailQueue() {
         return QueueBuilder
-                .durable(QUEUE_NAME)
+                .durable(MAIL_QUEUE)
                 .deadLetterExchange(DLX)
-                .deadLetterRoutingKey(ROUTING_KEY)
+                .deadLetterRoutingKey(MAIL_ROUTING_KEY)
                 .build();
     }
 
@@ -35,7 +35,7 @@ public class RabbitmqConfig {
         return BindingBuilder
                 .bind(mailQueue())
                 .to(mainExchange())
-                .with(ROUTING_KEY);
+                .with(MAIL_ROUTING_KEY);
     }
 
 
@@ -56,7 +56,7 @@ public class RabbitmqConfig {
         return BindingBuilder
                 .bind(deadLetterQueue())
                 .to(deadLetterExchange())
-                .with(ROUTING_KEY);
+                .with(MAIL_ROUTING_KEY);
     }
 
     @Bean
