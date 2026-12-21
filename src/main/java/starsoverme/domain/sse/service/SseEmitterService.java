@@ -8,7 +8,7 @@ import starsoverme.config.sse.SseConfig;
 import starsoverme.domain.auth.entity.AuthEntity;
 import starsoverme.domain.auth.repository.AuthRepository;
 import starsoverme.domain.notification.converter.NotificationConverter;
-import starsoverme.domain.notification.dto.NotificationPayload;
+import starsoverme.domain.notification.dto.NotificationResponse;
 import starsoverme.domain.notification.entity.Notification;
 import starsoverme.domain.notification.repository.NotificationRepository;
 import starsoverme.domain.sse.repository.SseEmitterRepository;
@@ -71,8 +71,8 @@ public class SseEmitterService {
                             .orElse("알 수 없음");
                 }
 
-                NotificationPayload unReadPayload = notificationConverter
-                        .toPayload(n, senderNickname);
+                NotificationResponse unReadPayload = notificationConverter
+                        .toResponse(n, senderNickname);
 
                 send(receiverId, n.getNotificationId(), "unread", unReadPayload);
             }

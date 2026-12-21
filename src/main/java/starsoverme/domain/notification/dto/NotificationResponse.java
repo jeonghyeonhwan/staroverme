@@ -14,7 +14,7 @@ import java.time.LocalDateTime;
 @Getter
 @Setter
 @Builder
-public class NotificationPayload {
+public class NotificationResponse {
 
     private Long notificationId;
 

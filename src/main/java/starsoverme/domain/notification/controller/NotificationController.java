@@ -7,7 +7,7 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import starsoverme.domain.notification.dto.NotificationPayload;
+import starsoverme.domain.notification.dto.NotificationResponse;
 import starsoverme.domain.notification.service.NotificationService;
 
 import java.util.List;
@@ -20,7 +20,7 @@ public class NotificationController {
     private final NotificationService notificationService;
 
     @GetMapping("/all")
-    public List<NotificationPayload> getNotifications(
+    public List<NotificationResponse> getNotifications(
             @AuthenticationPrincipal Long receiverId
     ) {
         return notificationService.getNotifications(receiverId);
@@ -34,7 +34,7 @@ public class NotificationController {
     }
 
     @GetMapping("/unread")
-    public List<NotificationPayload> getUnreadNotifications(
+    public List<NotificationResponse> getUnreadNotifications(
             @AuthenticationPrincipal Long receiverId
     ) {
         return notificationService.getUnreadNotifications(receiverId);
