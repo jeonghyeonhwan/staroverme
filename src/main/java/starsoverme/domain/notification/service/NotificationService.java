@@ -8,11 +8,10 @@ import starsoverme.common.event.NotificationCreatedEvent;
 import starsoverme.domain.auth.entity.AuthEntity;
 import starsoverme.domain.auth.repository.AuthRepository;
 import starsoverme.domain.notification.converter.NotificationConverter;
-import starsoverme.domain.notification.dto.NotificationPayload;
+import starsoverme.domain.notification.dto.NotificationResponse;
 import starsoverme.domain.notification.entity.Notification;
 import starsoverme.domain.notification.repository.NotificationRepository;
 
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -38,29 +37,35 @@ public class NotificationService {
         notificationRepository.save(notification);
 
         // TODO : authService에 닉네임 가져오는 메서드 만들기
-        String senderNickname = authRepository.findById(event.getSenderId()).get().getNickname();
+        String senderNickname = null;
+        if (event.getSenderId() != null) {
+            senderNickname = authRepository.findById(event.getSenderId())
+                    // TODO : authService에 getNickname
+                    .map(AuthEntity::getNickname)
+                    .orElse("알 수 없음");
+        }
 
-        NotificationPayload payload = notificationConverter
-                .toPayload(notification, senderNickname);
+        NotificationResponse response = notificationConverter
+                .toResponse(notification, senderNickname);
 
-        applicationEventPublisher.publishEvent(payload);
+        applicationEventPublisher.publishEvent(response);
     }
 
 
     @Transactional(readOnly = true)
-    public List<NotificationPayload> getNotifications(Long receiverId) {
+    public List<NotificationResponse> getNotifications(Long receiverId) {
         List<Notification> notificationList = notificationRepository
                 .findByReceiverIdOrderByNotificationIdDesc(receiverId);
 
-        return toPayloads(notificationList);
+        return toResponses(notificationList);
     }
 
     @Transactional(readOnly = true)
-    public List<NotificationPayload> getUnreadNotifications(Long receiverId) {
+    public List<NotificationResponse> getUnreadNotifications(Long receiverId) {
         List<Notification> notificationList = notificationRepository
                 .findByReceiverIdAndReadFalseOrderByNotificationIdDesc(receiverId);
 
-        return toPayloads(notificationList);
+        return toResponses(notificationList);
     }
 
     @Transactional
@@ -79,7 +84,7 @@ public class NotificationService {
     }
 
     // TODO : AuthService에 Map<Long, String> getNicknameMap(List<Long> userIdList) 만들기
-    private List<NotificationPayload> toPayloads(
+    private List<NotificationResponse> toResponses(
             List<Notification> notificationList
     ) {
         List<Long> senderIdList = notificationList.stream()
@@ -92,7 +97,7 @@ public class NotificationService {
                 .collect(Collectors.toMap(AuthEntity::getUserId, AuthEntity::getNickname));
 
         return notificationList.stream()
-                .map(n -> notificationConverter.toPayload(n,
+                .map(n -> notificationConverter.toResponse(n,
                         nicknames.getOrDefault(n.getSenderId(), "알 수 없음")))
                 .toList();
     }

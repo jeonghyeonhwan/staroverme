@@ -1,8 +1,13 @@
 package starsoverme.domain.notification.controller;
 
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.*;
-import starsoverme.domain.notification.dto.NotificationPayload;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import starsoverme.domain.notification.dto.NotificationResponse;
 import starsoverme.domain.notification.service.NotificationService;
 
 import java.util.List;
@@ -14,9 +19,9 @@ public class NotificationController {
 
     private final NotificationService notificationService;
 
-    @GetMapping
-    public List<NotificationPayload> getNotifications(
-            @RequestParam Long receiverId
+    @GetMapping("/all")
+    public List<NotificationResponse> getNotifications(
+            @AuthenticationPrincipal Long receiverId
     ) {
         return notificationService.getNotifications(receiverId);
     }
@@ -29,15 +34,15 @@ public class NotificationController {
     }
 
     @GetMapping("/unread")
-    public List<NotificationPayload> getUnreadNotifications(
-            @RequestParam Long receiverId
+    public List<NotificationResponse> getUnreadNotifications(
+            @AuthenticationPrincipal Long receiverId
     ) {
         return notificationService.getUnreadNotifications(receiverId);
     }
 
-    @PatchMapping("/{receiverId}/read-all")
+    @PatchMapping("/read-all")
     public void readAll(
-            @PathVariable Long receiverId
+            @AuthenticationPrincipal Long receiverId
     ) {
         notificationService.readAll(receiverId);
     }

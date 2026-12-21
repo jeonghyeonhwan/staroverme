@@ -1,6 +1,10 @@
 package starsoverme.domain.notification.dto;
 
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 import starsoverme.domain.notification.type.NotificationType;
 
 import java.time.LocalDateTime;
@@ -8,9 +12,8 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @Getter
-@Setter
 @Builder
-public class NotificationPayload {
+public class NotificationResponse {
 
     private Long notificationId;
 
