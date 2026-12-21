@@ -3,6 +3,8 @@ package starsoverme.domain.chat.service;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import starsoverme.domain.auth.entity.AuthEntity;
+import starsoverme.domain.auth.repository.AuthRepository;
 import starsoverme.domain.chat.converter.ChatConverter;
 import starsoverme.domain.chat.dto.ChatMessageResponse;
 import starsoverme.domain.chat.dto.ChatMessageSendRequest;
@@ -24,6 +26,7 @@ import java.util.List;
 @Transactional(readOnly = true)
 public class ChatService {
 
+    private final AuthRepository authRepository;
     private final ChatRoomRepository chatRoomRepository;
     private final ChatRoomMemberRepository chatRoomMemberRepository;
     private final ChatMessageRepository chatMessageRepository;
@@ -40,14 +43,14 @@ public class ChatService {
             throw new IllegalArgumentException("자기와의 채팅은할 수 없습니다");
         }
 
+        if (!authRepository.existsById(targetUserId)) {
+            throw new IllegalArgumentException("상대방 회원이 없습니다");
+        }
+
         for (ChatRoomMember member : chatRoomMemberRepository.findAllByUserId(userId)) {
             Long chatRoomId = member.getChatRoom().getId();
             if (chatRoomMemberRepository.existsByChatRoomIdAndUserId(chatRoomId, targetUserId)) {
-                return ChatRoomResponse.builder()
-                        .chatRoomId(chatRoomId)
-                        .targetUserId(targetUserId)
-                        .lastMessageAt(member.getChatRoom().getLastMessageAt())
-                        .build();
+                return toChatRoomResponse(member.getChatRoom(), targetUserId);
             }
         }
 
@@ -68,11 +71,7 @@ public class ChatService {
                         .userId(targetUserId)
                         .build()
         );
-        return ChatRoomResponse.builder()
-                .chatRoomId(chatRoom.getId())
-                .targetUserId(targetUserId)
-                .lastMessageAt(null)
-                .build();
+        return toChatRoomResponse(chatRoom, targetUserId);
     }
 
     public List<ChatRoomResponse> getChatRoomList(Long userId) {
@@ -88,11 +87,7 @@ public class ChatService {
                 }
             }
 
-            chatRoomResponseList.add(ChatRoomResponse.builder()
-                    .chatRoomId(chatRoom.getId())
-                    .targetUserId(targetUserId)
-                    .lastMessageAt(chatRoom.getLastMessageAt())
-                    .build());
+            chatRoomResponseList.add(toChatRoomResponse(chatRoom, targetUserId));
         }
 
         return chatRoomResponseList;
@@ -147,4 +142,28 @@ public class ChatService {
 
         return chatConverter.toChatMessageResponse(chatMessage);
     }
+
+    private ChatRoomResponse toChatRoomResponse(
+            ChatRoom chatRoom,
+            Long targetUserId
+    ) {
+        String targetNickname = authRepository.findById(targetUserId)
+                .map(AuthEntity::getNickname)
+                .orElse("알수없음");
+
+        String lastMessageContent = chatMessageRepository
+                .findTopByChatRoomIdOrderBySentAtDesc(chatRoom.getId())
+                .map(ChatMessage::getContent)
+                .orElse(null);
+
+        return ChatRoomResponse.builder()
+                .chatRoomId(chatRoom.getId())
+                .targetUserId(targetUserId)
+                .targetNickname(targetNickname)
+                .lastMessageContent(lastMessageContent)
+                .lastMessageAt(chatRoom.getLastMessageAt())
+                .build();
+    }
+
+
 }

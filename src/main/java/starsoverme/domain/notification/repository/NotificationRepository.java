@@ -12,6 +12,11 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
 
     List<Notification> findByReceiverIdAndReadFalseOrderByNotificationIdDesc(Long receiverId);
 
+    List<Notification> findByReceiverIdAndNotificationIdGreaterThanOrderByNotificationIdAsc
+            (Long receiverId,
+             Long notificationId
+            );
+
     @Modifying
     @Query("update Notification n set n.read = true " +
             "where n.receiverId = :receiverId and n.read = false")
