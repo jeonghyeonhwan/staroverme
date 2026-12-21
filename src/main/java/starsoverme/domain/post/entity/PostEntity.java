@@ -1,0 +1,122 @@
+package starsoverme.domain.post.entity;
+
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import starsoverme.domain.auth.entity.AuthEntity;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+@Entity
+@Table(name = "post")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class PostEntity {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long postId;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id")
+    private AuthEntity user;
+
+    private Long regionId;
+    private String title;
+    private String content;
+
+    @Enumerated(EnumType.STRING)
+    private PostVisibility visibility;
+
+    @Enumerated(EnumType.STRING)
+    private PostStatus status;
+
+    private String shootingLocationAddress;
+    private BigDecimal latitude;
+    private BigDecimal longitude;
+    private LocalDateTime shootingDate;
+    private int viewCount;
+    private int likeCount;
+    private LocalDateTime createdAt;
+
+    @Builder
+    private PostEntity(
+            AuthEntity user,
+            Long regionId,
+            String title,
+            String content,
+            PostVisibility visibility,
+            String shootingLocationAddress,
+            BigDecimal latitude,
+            BigDecimal longitude,
+            LocalDateTime shootingDate
+    ) {
+        this.user = user;
+        this.regionId = regionId;
+        this.title = title;
+        this.content = content;
+        this.visibility = visibility;
+        this.shootingLocationAddress = shootingLocationAddress;
+        this.latitude = latitude;
+        this.longitude = longitude;
+        this.shootingDate = shootingDate;
+        this.status = PostStatus.NORMAL;
+        this.viewCount = 0;
+        this.likeCount = 0;
+        this.createdAt = LocalDateTime.now();
+    }
+
+    // 게시글 수정
+    public void update(
+            String title,
+            String content,
+            PostVisibility visibility,
+            String shootingLocationAddress,
+            BigDecimal latitude,
+            BigDecimal longitude,
+            LocalDateTime shootingDate
+    ) {
+        this.title = title;
+        this.content = content;
+        this.visibility = visibility;
+        this.shootingLocationAddress = shootingLocationAddress;
+        this.latitude = latitude;
+        this.longitude = longitude;
+        this.shootingDate = shootingDate;
+    }
+
+    // 좋아요 증가
+    public void increaseLikeCount() {
+        this.likeCount++;
+    }
+
+    // 좋아요 감소
+    public void decreaseLikeCount() {
+        if (this.likeCount > 0) {
+            this.likeCount--;
+        }
+    }
+
+    public void increaseViewCount() {
+        this.viewCount++;
+    }
+
+    public void delete() {
+        this.status = PostStatus.DELETED;
+    }
+
+    public boolean isOwner(Long userId) {
+        return this.user.getUserId().equals(userId);
+    }
+}

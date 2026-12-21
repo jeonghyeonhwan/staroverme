@@ -33,3 +33,6 @@ build/
 ### VS Code ###
 .vscode/
 /.env
+
+### 게시글 테스트 업로드 파일 ###
+uploads/
