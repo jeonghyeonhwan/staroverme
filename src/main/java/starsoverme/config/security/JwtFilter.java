@@ -1,7 +1,9 @@
 package starsoverme.config.security;
 // 작성자 : 박도영, 작성일 : 2026-12-19, 수정일 : 2026-12-20
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
+import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -25,22 +27,28 @@ public class JwtFilter extends OncePerRequestFilter {
             FilterChain filterChain
     )
             throws ServletException, IOException {
-        String header = request.getHeader("Authorization");
+        // 1. 쿠키에서 accessToken 찾기
+        String token = null;
+        if (request.getCookies() != null) {
+            for (Cookie c : request.getCookies()) {
+                if ("accessToken".equals(c.getName())) token = c.getValue();
+            }
+        }
 
-        if (header != null && header.startsWith("Bearer ")) {
+        if (token != null) {
+            try {
+                var claims = jwtUtil.validateToken(token);
+                Long userId = Long.valueOf(claims.getSubject());   // 2. 35줄: username → userId
+                String role = claims.get("role", String.class);
 
-            String token = header.substring(7);
-            var claims = jwtUtil.validateToken(token);
-
-            String username = claims.getSubject();
-            String role = claims.get("role", String.class);
-
-            var auth = new UsernamePasswordAuthenticationToken(username,
-                    null,
-                    List.of(new SimpleGrantedAuthority("ROLE_" + role))
-            );
-
-            SecurityContextHolder.getContext().setAuthentication(auth);
+                var auth = new UsernamePasswordAuthenticationToken(userId,
+                        null,   // 3. principal = userId
+                        List.of(new SimpleGrantedAuthority("ROLE_" + role)));
+                SecurityContextHolder.getContext().setAuthentication(auth);
+            } catch (JwtException e) {
+                // 4. 만료·위조 토큰 → 인증 없이 통과 (비로그인 취급)
+                SecurityContextHolder.clearContext();
+            }
         }
 
 

@@ -27,14 +27,13 @@ public final class AuthConverter {
                 .build();
     }
 
-    public static AuthLoginResponse toLoginRespDto(AuthEntity entity, String accessToken) {
+    public static AuthLoginResponse toLoginRespDto(AuthEntity entity) {
         return AuthLoginResponse.builder()
                 .email(entity.getEmail())
                 .nickname(entity.getNickname())
                 .role(entity.getRole())
                 .status(entity.getStatus())
                 .suspendReason(entity.getSuspendReason())
-                .accessToken(accessToken)
                 .build();
     }
 

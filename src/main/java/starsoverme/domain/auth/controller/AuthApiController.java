@@ -4,7 +4,9 @@ package starsoverme.domain.auth.controller;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -31,10 +33,15 @@ public class AuthApiController {
         // Service 검증
         AuthEntity validatedUser = authService.validateUser(reqDto);
 
+        // TODO 서비스로 이동
         // Token 발급
         String accessToken = jwtUtil.generateToken(validatedUser.getUserId(), validatedUser.getRole());
-        AuthLoginResponse resp = AuthConverter.toLoginRespDto(validatedUser, accessToken);
-        return ResponseEntity.status(HttpStatus.ACCEPTED).body(resp);
+        log.info("[JWT 토큰 발급 완료] token : {}", accessToken);
+        AuthLoginResponse resp = AuthConverter.toLoginRespDto(validatedUser);
+        ResponseCookie cookie = jwtUtil.createAccessTokenCookie(accessToken);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, cookie.toString())
+                .body(resp);
     }
 
     @PostMapping("/api/users")
