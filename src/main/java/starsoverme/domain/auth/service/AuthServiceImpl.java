@@ -83,6 +83,11 @@ public class AuthServiceImpl implements AuthService {
             throw new BusinessException(ErrorCode.DUPLICATE_EMAIL);
         }
 
+        // nickname 중복 여부 확인 (작성자 : 박도영, 2026-12-21)
+        if (authRepository.existsByNickname(reqDto.getNickname())) {
+            throw new BusinessException(ErrorCode.DUPLICATE_NICKNAME);
+        }
+
         // 비밀번호 해싱 및 Entity변환
         String hashPassword = passwordEncoder.encode(reqDto.getPassword());
         AuthEntity entity = AuthConverter.toEntity(reqDto);

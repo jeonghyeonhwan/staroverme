@@ -49,6 +49,17 @@ public class JwtUtil {
                 .build();
     }
 
+    // 로그아웃용 : 같은 이름의 쿠키를 maxAge 0 으로 덮어써 브라우저에서 삭제 (작성자 : 박도영, 2026-12-21)
+    public ResponseCookie deleteAccessTokenCookie() {
+        return ResponseCookie.from("accessToken", "")
+                .httpOnly(true)
+                .secure(false)        // 배포(HTTPS) 시 true
+                .sameSite("Lax")
+                .path("/")
+                .maxAge(0)
+                .build();
+    }
+
     // 토큰 검증 메서드
     public Claims validateToken(String token) {
         log.info("[JWT] 액세스 토큰 검증 중...");

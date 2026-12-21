@@ -45,6 +45,16 @@ public class AuthApiController {
                 .body(resp);
     }
 
+    // 로그아웃 : accessToken 쿠키 삭제 (작성자 : 박도영, 2026-12-21)
+    // TODO Refresh Token 구현 후 DB 에 저장된 토큰도 삭제
+    @PostMapping("/api/logout")
+    public ResponseEntity<Void> logout() {
+        log.info("[로그아웃] accessToken 쿠키 삭제");
+        return ResponseEntity.noContent()
+                .header(HttpHeaders.SET_COOKIE, jwtUtil.deleteAccessTokenCookie().toString())
+                .build();
+    }
+
     @PostMapping("/api/users")
     public ResponseEntity<AuthRegisterResponse> signup(@RequestBody @Valid AuthRegisterRequest reqDto) {
         // 입력값 검증 : @Valid 가 AuthRegisterRequest 의 규칙(이메일 형식, 비밀번호 8자 이상, 닉네임 2~12자)을 검사
