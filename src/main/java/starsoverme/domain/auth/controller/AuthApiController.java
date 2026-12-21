@@ -32,7 +32,7 @@ public class AuthApiController {
         AuthEntity validatedUser = authService.validateUser(reqDto);
 
         // Token 발급
-        String accessToken = jwtUtil.generateToken(validatedUser.getUserId().toString(), validatedUser.getRole());
+        String accessToken = jwtUtil.generateToken(validatedUser.getUserId(), validatedUser.getRole());
         AuthLoginResponse resp = AuthConverter.toLoginRespDto(validatedUser, accessToken);
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(resp);
     }
