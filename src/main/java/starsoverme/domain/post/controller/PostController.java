@@ -22,6 +22,7 @@ import starsoverme.domain.post.dto.PostCreateResponse;
 import starsoverme.domain.post.dto.PostDetailResponse;
 import starsoverme.domain.post.dto.PostLikeResponse;
 import starsoverme.domain.post.dto.PostListResponse;
+import starsoverme.domain.post.dto.PostReportRequest;
 import starsoverme.domain.post.dto.PostUpdateRequest;
 import starsoverme.domain.post.service.PostService;
 
@@ -109,6 +110,17 @@ public class PostController {
             Authentication authentication
     ) {
         return ResponseEntity.ok(postService.unlikePost(postId, getLoginUserId(authentication)));
+    }
+
+    // 게시글 신고
+    @PostMapping("/{postId}/reports")
+    public ResponseEntity<Void> reportPost(
+            @PathVariable Long postId,
+            @RequestBody @Valid PostReportRequest request,
+            Authentication authentication
+    ) {
+        postService.reportPost(postId, request, getLoginUserId(authentication));
+        return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
     // JWT 토큰에서 회원 번호 꺼내기

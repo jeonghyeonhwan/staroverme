@@ -5,11 +5,9 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.domain.Sort;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.server.ResponseStatusException;
 import starsoverme.domain.auth.entity.AuthEntity;
 import starsoverme.domain.auth.repository.AuthRepository;
 import starsoverme.domain.post.converter.PostConverter;
@@ -18,6 +16,7 @@ import starsoverme.domain.post.dto.PostCreateResponse;
 import starsoverme.domain.post.dto.PostDetailResponse;
 import starsoverme.domain.post.dto.PostLikeResponse;
 import starsoverme.domain.post.dto.PostListResponse;
+import starsoverme.domain.post.dto.PostReportRequest;
 import starsoverme.domain.post.dto.PostUpdateRequest;
 import starsoverme.domain.post.entity.HashtagEntity;
 import starsoverme.domain.post.entity.PostEntity;
@@ -31,8 +30,11 @@ import starsoverme.domain.post.repository.HashtagRepository;
 import starsoverme.domain.post.repository.PostHashtagRepository;
 import starsoverme.domain.post.repository.PostLikeRepository;
 import starsoverme.domain.post.repository.PostPhotoRepository;
+import starsoverme.domain.post.repository.PostReportRepository;
 import starsoverme.domain.post.repository.PostRepository;
 import starsoverme.domain.post.repository.ShootingSettingRepository;
+import starsoverme.exceptions.BusinessException;
+import starsoverme.exceptions.ErrorCode;
 
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -53,16 +55,13 @@ public class PostService {
     private final HashtagRepository hashtagRepository;
     private final PostPhotoStorage postPhotoStorage;
     private final PostLikeRepository postLikeRepository;
+    private final PostReportRepository postReportRepository;
 
     // 게시글 상세 조회
     @Transactional
     public PostDetailResponse getPostDetail(Long postId, Long loginUserId) {
         // 1. 삭제되지 않은 게시글 조회
-        PostEntity post = postRepository.findByPostIdAndStatus(postId, PostStatus.NORMAL)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "존재하지 않거나 삭제된 게시글입니다."
-                ));
+        PostEntity post = getNormalPost(postId);
 
         // 2. 조회수 증가
         post.increaseViewCount();
@@ -94,7 +93,7 @@ public class PostService {
     }
 
     // 게시글 목록 조회 (전체 공개 + 삭제 안 된 글만)
-    // 팔로우 기능 머지 후 팔로우 공개 글, 팔로우 글만 보기 추가!!! 까먹지말기!!!
+    // TODO 팔로우 기능 머지 후 팔로우 공개 글, 팔로우 글만 보기 추가
     @Transactional(readOnly = true)
     public PostListResponse getPostList(
             String keyword,
@@ -144,14 +143,11 @@ public class PostService {
         // 1. 작성자 확인
         requireLogin(loginUserId);
         AuthEntity user = authRepository.findById(loginUserId)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.UNAUTHORIZED,
-                        "로그인이 필요합니다."
-                ));
+                .orElseThrow(() -> new BusinessException(ErrorCode.LOGIN_REQUIRED));
 
         // 2. 대표 사진 필수
         if (representativePhoto == null || representativePhoto.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "대표 사진을 올려 주세요.");
+            throw new BusinessException(ErrorCode.REQUIRED_REPRESENTATIVE_PHOTO);
         }
 
         // 3. 게시글 저장
@@ -286,7 +282,7 @@ public class PostService {
 
         // 2. 이미 눌렀으면 거절 (같은 회원·게시글 중복 방지)
         if (postLikeRepository.existsByPost_PostIdAndUser_UserId(postId, loginUserId)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 좋아요를 누른 게시글입니다.");
+            throw new BusinessException(ErrorCode.DUPLICATE_LIKE);
         }
 
         // 3. 좋아요 저장 + 게시글 좋아요 수 증가
@@ -296,7 +292,7 @@ public class PostService {
                 .user(user)
                 .build());
         post.increaseLikeCount();
-        
+
         return PostConverter.toLikeResponse(post, true);
     }
 
@@ -309,10 +305,7 @@ public class PostService {
 
         // 2. 누른 적 없으면 거절
         PostLikeEntity postLike = postLikeRepository.findByPost_PostIdAndUser_UserId(postId, loginUserId)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "좋아요를 누르지 않은 게시글입니다."
-                ));
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_LIKE));
 
         // 3. 좋아요 삭제 + 게시글 좋아요 수 감소
         postLikeRepository.delete(postLike);
@@ -321,25 +314,39 @@ public class PostService {
         return PostConverter.toLikeResponse(post, false);
     }
 
+    // 게시글 신고
+    @Transactional
+    public void reportPost(
+            Long postId,
+            PostReportRequest request,
+            Long loginUserId
+    ) {
+        // 1. 로그인 확인 + 게시글 조회
+        requireLogin(loginUserId);
+        PostEntity post = getNormalPost(postId);
+
+        // 2. 신고 2번 거절
+        if (postReportRepository.existsByPost_PostIdAndReporter_UserId(postId, loginUserId)) {
+            throw new BusinessException(ErrorCode.DUPLICATE_REPORT);
+        }
+
+        // 3. 신고 저장
+        AuthEntity reporter = authRepository.getReferenceById(loginUserId);
+        postReportRepository.save(PostConverter.toReportEntity(request, post, reporter));
+    }
+
     // 삭제되지 않은 게시글 조회
     private PostEntity getNormalPost(Long postId) {
         return postRepository.findByPostIdAndStatus(postId, PostStatus.NORMAL)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "존재하지 않거나 삭제된 게시글입니다."
-                ));
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_POST));
     }
 
     // 삭제되지 않은 게시글을 찾고, 로그인 사용자가 작성자인지 확인
     private PostEntity getOwnedPost(Long postId, Long loginUserId) {
         requireLogin(loginUserId);
-        PostEntity post = postRepository.findByPostIdAndStatus(postId, PostStatus.NORMAL)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "존재하지 않거나 삭제된 게시글입니다."
-                ));
+        PostEntity post = getNormalPost(postId);
         if (!post.isOwner(loginUserId)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "작성자만 수정·삭제할 수 있습니다.");
+            throw new BusinessException(ErrorCode.NOT_POST_OWNER);
         }
         return post;
     }
@@ -370,9 +377,10 @@ public class PostService {
         );
     }
 
+    // 로그인하지 않았으면 401 (토큰이 없으면 loginUserId가 null)
     private void requireLogin(Long loginUserId) {
         if (loginUserId == null) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다.");
+            throw new BusinessException(ErrorCode.LOGIN_REQUIRED);
         }
     }
 }

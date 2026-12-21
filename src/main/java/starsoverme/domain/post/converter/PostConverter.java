@@ -7,12 +7,14 @@ import starsoverme.domain.post.dto.PostCreateResponse;
 import starsoverme.domain.post.dto.PostDetailResponse;
 import starsoverme.domain.post.dto.PostLikeResponse;
 import starsoverme.domain.post.dto.PostListResponse;
+import starsoverme.domain.post.dto.PostReportRequest;
 import starsoverme.domain.post.dto.PostSummaryResponse;
 import starsoverme.domain.post.dto.PostUpdateRequest;
 import starsoverme.domain.post.dto.ShootingSettingResponse;
 import starsoverme.domain.post.entity.PostEntity;
 import starsoverme.domain.post.entity.PostHashtagEntity;
 import starsoverme.domain.post.entity.PostPhotoEntity;
+import starsoverme.domain.post.entity.PostReportEntity;
 import starsoverme.domain.post.entity.ShootingSettingEntity;
 
 import java.util.List;
@@ -170,6 +172,19 @@ public final class PostConverter {
                 .postId(post.getPostId())
                 .liked(liked)
                 .likeCount(post.getLikeCount())
+                .build();
+    }
+
+    // [DTO] 신고 요청 + 게시글 + 신고자 -> [Entity] 신고
+    public static PostReportEntity toReportEntity(
+            PostReportRequest request,
+            PostEntity post,
+            AuthEntity reporter
+    ) {
+        return PostReportEntity.builder()
+                .post(post)
+                .reporter(reporter)
+                .reason(request.getReason().trim())
                 .build();
     }
 }
