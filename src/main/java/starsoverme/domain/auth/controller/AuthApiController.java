@@ -45,7 +45,7 @@ public class AuthApiController {
                 .body(resp);
     }
 
-    // 로그아웃 : accessToken 쿠키 삭제 (작성자 : 박도영, 2026-12-21)
+    // 로그아웃 : accessToken 쿠키 삭제
     // TODO Refresh Token 구현 후 DB 에 저장된 토큰도 삭제
     @PostMapping("/api/logout")
     public ResponseEntity<Void> logout() {
