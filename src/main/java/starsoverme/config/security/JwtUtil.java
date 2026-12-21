@@ -28,7 +28,7 @@ public class JwtUtil {
 
     // 토큰 발급 메서드
     public String generateToken(Long userId, String role) {
-        log.info("JWT 토큰 생성 중...");
+        log.info("[JWT] 액세스 토큰 생성 중...");
         return Jwts.builder()
                 .subject(userId.toString())
                 .claim("role", role)
@@ -51,7 +51,7 @@ public class JwtUtil {
 
     // 토큰 검증 메서드
     public Claims validateToken(String token) {
-        log.info("JWT 토큰 검증 중...");
+        log.info("[JWT] 액세스 토큰 검증 중...");
         return Jwts.parser()
                 .verifyWith(key)
                 .build()

@@ -29,16 +29,17 @@ public class AuthApiController {
 
     @PostMapping("/api/login")
     public ResponseEntity<AuthLoginResponse> login(@RequestBody @Valid AuthLoginRequest reqDto) {
-        log.info("[로그인 요청 확인] email : {}", reqDto.getEmail());
+        log.info("[로그인] 요청 확인 | email : {}", reqDto.getEmail());
         // Service 검증
         AuthEntity validatedUser = authService.validateUser(reqDto);
 
         // TODO 서비스로 이동
         // Token 발급
         String accessToken = jwtUtil.generateToken(validatedUser.getUserId(), validatedUser.getRole());
-        log.info("[JWT 토큰 발급 완료] token : {}", accessToken);
+        log.info("[JWT] 액세스 토큰 발급 완료");
         AuthLoginResponse resp = AuthConverter.toLoginRespDto(validatedUser);
         ResponseCookie cookie = jwtUtil.createAccessTokenCookie(accessToken);
+        log.info("[로그인] 로그인 처리 완료. 현재 토큰은 Cookie 에 저장되어있습니다.");
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, cookie.toString())
                 .body(resp);
@@ -48,7 +49,7 @@ public class AuthApiController {
     public ResponseEntity<AuthRegisterResponse> signup(@RequestBody @Valid AuthRegisterRequest reqDto) {
         // 입력값 검증 : @Valid 가 AuthRegisterRequest 의 규칙(이메일 형식, 비밀번호 8자 이상, 닉네임 2~12자)을 검사
         // 규칙 위반 시 이 메서드에 들어오기 전에 MethodArgumentNotValidException(400) 발생
-        log.info("[회원가입 요청 확인] email : {}, nickname : {}", reqDto.getEmail(), reqDto.getNickname());
+        log.info("[회원가입] 요청 확인 | email : {}, nickname : {}", reqDto.getEmail(), reqDto.getNickname());
 
         // 회원가입 처리
         AuthRegisterResponse resp = authService.createUser(reqDto);
