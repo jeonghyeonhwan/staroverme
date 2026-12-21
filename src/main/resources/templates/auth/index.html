@@ -132,23 +132,28 @@
     }
 
     async function handleLogin() {
+        // BE AuthLoginRequest 규격: { email, password }
         const data = {
-            username: document.getElementById("loginUsername").value,
+            email: document.getElementById("loginEmail").value.trim(),
             password: document.getElementById("loginPassword").value
         };
-        const token = await api("/login", "POST", data);
-        if (!token) {
-            return;
+        if (!data.email || !data.password) {
+            return alert("이메일과 비밀번호를 모두 입력해주세요.");
         }
 
-        state.token = token;
-        const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
-        state.role = payload.role;
-        state.username = payload.sub;
+        // BE AuthLoginResponse(JSON): { accessToken, email, nickname, role, ... }
+        const result = await api("/api/login", "POST", data);
+        if (!result || !result.accessToken) {
+            return; // 요청 실패 시 api()에서 이미 알림을 띄움
+        }
+
+        state.token = result.accessToken;
+        state.role = result.role;
+        state.username = result.nickname;
 
         resetInputs();
         updateUI();
-        loadMembers();
+        // loadMembers(); // TODO: BE에 /api/member 구현 후 활성화
     }
 
     function handleLogout() {

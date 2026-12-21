@@ -10,8 +10,12 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import starsoverme.config.security.JwtUtil;
+import starsoverme.domain.auth.converter.AuthConverter;
+import starsoverme.domain.auth.dto.AuthLoginRequest;
+import starsoverme.domain.auth.dto.AuthLoginResponse;
 import starsoverme.domain.auth.dto.AuthRegisterRequest;
 import starsoverme.domain.auth.dto.AuthRegisterResponse;
+import starsoverme.domain.auth.entity.AuthEntity;
 import starsoverme.domain.auth.service.AuthService;
 
 @Slf4j
@@ -21,6 +25,17 @@ public class AuthApiController {
     private final AuthService authService;
     private final JwtUtil jwtUtil;
 
+    @PostMapping("/api/login")
+    public ResponseEntity<AuthLoginResponse> login(@RequestBody @Valid AuthLoginRequest reqDto) {
+        log.info("[로그인 요청 확인] email : {}", reqDto.getEmail());
+        // Service 검증
+        AuthEntity validatedUser = authService.validateUser(reqDto);
+
+        // Token 발급
+        String accessToken = jwtUtil.generateToken(validatedUser.getUserId(), validatedUser.getRole());
+        AuthLoginResponse resp = AuthConverter.toLoginRespDto(validatedUser, accessToken);
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body(resp);
+    }
 
     @PostMapping("/api/users")
     public ResponseEntity<AuthRegisterResponse> signup(@RequestBody @Valid AuthRegisterRequest reqDto) {
