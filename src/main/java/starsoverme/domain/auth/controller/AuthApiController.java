@@ -33,7 +33,6 @@ public class AuthApiController {
         // Service 검증
         AuthEntity validatedUser = authService.validateUser(reqDto);
 
-        // TODO 서비스로 이동
         // Token 발급
         String accessToken = jwtUtil.generateToken(validatedUser.getUserId(), validatedUser.getRole());
         log.info("[JWT] 액세스 토큰 발급 완료");
