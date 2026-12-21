@@ -28,6 +28,8 @@ public enum ErrorCode {
     DUPLICATE_REPORT(HttpStatus.CONFLICT, 1206, "이미 신고한 게시글입니다."),
 
     // 댓글 : 1300 ~ 1399
+    NOT_FOUND_COMMENT(HttpStatus.NOT_FOUND, 1300, "존재하지 않는 댓글입니다."),
+    FORBIDDEN_COMMENT(HttpStatus.FORBIDDEN, 1301, "댓글 권한이 없습니다."),
 
     // 좋아요 : 1400 ~ 1499
     DUPLICATE_LIKE(HttpStatus.CONFLICT, 1400, "이미 좋아요를 누른 게시글입니다."),
