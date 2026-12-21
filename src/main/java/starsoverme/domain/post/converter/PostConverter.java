@@ -119,7 +119,7 @@ public final class PostConverter {
                 .build();
     }
 
-    // [DTO] 작성 요청 -> [Entity] 촬영 설정값 (하나도 입력 안 했으면 null)
+    // [DTO] 작성 요청 -> [Entity] 촬영 설정값
     public static ShootingSettingEntity toShootingSettingEntity(Long postId, PostCreateRequest request) {
         boolean empty = request.getCamera() == null
                 && request.getLens() == null
@@ -148,7 +148,7 @@ public final class PostConverter {
                 .build();
     }
 
-    // [DTO] 수정 요청 -> [Entity] 촬영 설정값 (수정 때 처음 입력한 경우)
+    // [DTO] 수정 요청 -> [Entity] 촬영 설정값
     public static ShootingSettingEntity toShootingSettingEntity(Long postId, PostUpdateRequest request) {
         return ShootingSettingEntity.builder()
                 .postId(postId)

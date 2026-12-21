@@ -10,7 +10,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
-import starsoverme.domain.auth.dto.Role;
 import starsoverme.domain.auth.entity.AuthEntity;
 import starsoverme.domain.auth.repository.AuthRepository;
 import starsoverme.domain.post.converter.PostConverter;
@@ -42,6 +41,7 @@ import starsoverme.domain.post.dto.PostUpdateRequest;
 @RequiredArgsConstructor
 public class PostService {
     private static final int PAGE_SIZE = 12;
+    private static final String PREMIUM_ROLE = "PREMIUM";
     private final PostRepository postRepository;
     private final PostPhotoRepository postPhotoRepository;
     private final PostHashtagRepository postHashtagRepository;
@@ -135,6 +135,7 @@ public class PostService {
             Long loginUserId
     ) {
         // 1. 작성자 확인
+        requireLogin(loginUserId);
         AuthEntity user = authRepository.findById(loginUserId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.UNAUTHORIZED,
@@ -146,10 +147,10 @@ public class PostService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "대표 사진을 올려 주세요.");
         }
 
-        // 3. 게시글 저장 (저장 후 postId가 생김)
+        // 3. 게시글 저장
         PostEntity post = postRepository.save(PostConverter.toEntity(request, user));
 
-        // 4. 사진 저장: 대표 사진 먼저 → 추가 사진 순서 (photoId 순서 = 등록 순서)
+        // 4. 사진 저장: 대표 사진 먼저 → 추가 사진 순서
         savePhoto(post, user, representativePhoto, true);
         if (photoList != null) {
             for (MultipartFile photo : photoList) {
@@ -233,7 +234,7 @@ public class PostService {
             return false;
         }
         return authRepository.findById(userId)
-                .map(user -> Role.PREMIUM.name().equals(user.getRole()))
+                .map(user -> PREMIUM_ROLE.equals(user.getRole()))
                 .orElse(false);
     }
 
@@ -243,7 +244,7 @@ public class PostService {
         // 1. 수정할 게시글 조회 + 작성자 확인
         PostEntity post = getOwnedPost(postId, loginUserId);
 
-        // 2. 게시글 내용 수정 (변경 감지로 자동 UPDATE)
+        // 2. 게시글 내용 수정
         post.update(
                 request.getTitle(),
                 request.getContent(),
@@ -262,7 +263,7 @@ public class PostService {
         updateShootingSetting(postId, request);
     }
 
-    // 게시글 삭제 (작성자 본인만, 소프트 삭제)
+    // 게시글 삭제
     @Transactional
     public void deletePost(Long postId, Long loginUserId) {
         PostEntity post = getOwnedPost(postId, loginUserId);
@@ -271,6 +272,7 @@ public class PostService {
 
     // 삭제되지 않은 게시글을 찾고, 로그인 사용자가 작성자인지 확인
     private PostEntity getOwnedPost(Long postId, Long loginUserId) {
+        requireLogin(loginUserId);
         PostEntity post = postRepository.findByPostIdAndStatus(postId, PostStatus.NORMAL)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
@@ -306,5 +308,11 @@ public class PostService {
                 request.getShutterSpeed(),
                 request.getFocalLength()
         );
+    }
+
+    private void requireLogin(Long loginUserId) {
+        if (loginUserId == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다.");
+        }
     }
 }

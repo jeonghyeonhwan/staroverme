@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -33,13 +34,12 @@ public class PostController {
     private final PostService postService;
 
     // 게시글 상세 조회
-    // 나중에 loginUserId는 JWT에서 꺼내도록 교체!!! 까먹지말기!!!
     @GetMapping("/{postId}")
     public ResponseEntity<PostDetailResponse> getPostDetail(
             @PathVariable Long postId,
-            @RequestParam(required = false) Long loginUserId
+            Authentication authentication
     ) {
-        return ResponseEntity.ok(postService.getPostDetail(postId, loginUserId));
+        return ResponseEntity.ok(postService.getPostDetail(postId, getLoginUserId(authentication)));
     }
 
     // 게시글 목록 조회
@@ -54,43 +54,48 @@ public class PostController {
     }
 
     // 게시글 작성
-    // 로그인 기능 머지 후 loginUserId는 JWT에서 꺼내도록 교체!! 까먹지 말기!!
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<PostCreateResponse> createPost(
             @RequestPart("request") @Valid PostCreateRequest request,
             @RequestPart("representativePhoto") MultipartFile representativePhoto,
             @RequestPart(value = "photoList", required = false) List<MultipartFile> photoList,
-            @RequestParam Long loginUserId
+            Authentication authentication
     ) {
         PostCreateResponse response = postService.createPost(
                 request,
                 representativePhoto,
                 photoList,
-                loginUserId
+                getLoginUserId(authentication)
         );
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     // 게시글 수정
-    // TODO 로그인 기능 머지 후 loginUserId는 JWT에서 꺼내도록 교체
     @PutMapping("/{postId}")
     public ResponseEntity<Void> updatePost(
             @PathVariable Long postId,
             @RequestBody @Valid PostUpdateRequest request,
-            @RequestParam Long loginUserId
+            Authentication authentication
     ) {
-        postService.updatePost(postId, request, loginUserId);
+        postService.updatePost(postId, request, getLoginUserId(authentication));
         return ResponseEntity.ok().build();
     }
 
     // 게시글 삭제
-    // TODO 로그인 기능 머지 후 loginUserId는 JWT에서 꺼내도록 교체
     @DeleteMapping("/{postId}")
     public ResponseEntity<Void> deletePost(
             @PathVariable Long postId,
-            @RequestParam Long loginUserId
+            Authentication authentication
     ) {
-        postService.deletePost(postId, loginUserId);
+        postService.deletePost(postId, getLoginUserId(authentication));
         return ResponseEntity.noContent().build();
+    }
+
+    // JWT 토큰에서 회원 번호 꺼내기
+    private Long getLoginUserId(Authentication authentication) {
+        if (authentication == null) {
+            return null;
+        }
+        return Long.valueOf(authentication.getName());
     }
 }

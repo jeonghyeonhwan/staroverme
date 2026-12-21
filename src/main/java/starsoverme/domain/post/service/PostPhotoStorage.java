@@ -55,7 +55,7 @@ public class PostPhotoStorage {
         return url;
     }
 
-    // 파일 이름에서 확장자만 소문자로 꺼냄 (없으면 빈 문자열)
+    // 파일 이름에서 확장자만 소문자로 꺼냄
     private String getExtension(String fileName) {
         if (fileName == null || !fileName.contains(".")) {
             return "";
