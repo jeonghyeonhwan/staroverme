@@ -1,38 +1,36 @@
 package starsoverme.domain.auth.controller;
+// 작성자 : 박도영, 작성일 : 2026-12-19, 수정일 : 2026-12-20
 
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import starsoverme.config.security.JwtUtil;
-import starsoverme.domain.auth.converter.AuthConverter;
 import starsoverme.domain.auth.dto.AuthRegisterRequest;
-import starsoverme.domain.auth.entity.AuthEntity;
-import starsoverme.domain.auth.service.AuthServiceImpl;
+import starsoverme.domain.auth.dto.AuthRegisterResponse;
+import starsoverme.domain.auth.service.AuthService;
 
 @Slf4j
 @RestController
+@RequiredArgsConstructor
 public class AuthApiController {
-    private final AuthServiceImpl authService;
+    private final AuthService authService;
     private final JwtUtil jwtUtil;
 
-    public AuthApiController(
-            AuthServiceImpl authService,
-            JwtUtil jwtUtil
-    ) {
-        this.authService = authService;
-        this.jwtUtil = jwtUtil;
-    }
 
-    @PostMapping("/api/signup")
-    public void signup(@RequestBody AuthRegisterRequest reqDto) {
+    @PostMapping("/api/users")
+    public ResponseEntity<AuthRegisterResponse> signup(@RequestBody @Valid AuthRegisterRequest reqDto) {
+        // 입력값 검증 : @Valid 가 AuthRegisterRequest 의 규칙(이메일 형식, 비밀번호 8자 이상, 닉네임 2~12자)을 검사
+        // 규칙 위반 시 이 메서드에 들어오기 전에 MethodArgumentNotValidException(400) 발생
         log.info("[회원가입 요청 확인] email : {}, nickname : {}", reqDto.getEmail(), reqDto.getNickname());
-        AuthEntity entity = AuthConverter.toEntity(reqDto);
 
-        entity.changePassword(authService.passwordEncode(entity.getPassword()));
-        AuthEntity resp = authService.create(entity);
-        log.info("[회원가입 성공] 회원 id : {}, email : {}, nickname : {}, 생성일 : {}, ",
-                resp.getUserId(), resp.getEmail(), resp.getNickname(), resp.getCreatedAt());
+        // 회원가입 처리
+        AuthRegisterResponse resp = authService.createUser(reqDto);
+        return ResponseEntity.status(HttpStatus.CREATED).body(resp);
     }
 
 }
