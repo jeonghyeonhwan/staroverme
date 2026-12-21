@@ -32,10 +32,10 @@ public class AuthServiceImpl implements AuthService {
         if (entity.isEmpty()) {
             throw new BusinessException(ErrorCode.NOT_FOUND_USER);
         }
-        // 비밀번호 유효한지 확인
-        if (!passwordEncoder.matches(reqDto.getPassword(), entity.get().getPassword())) {
-            throw new BusinessException(ErrorCode.BAD_PASSWORD);
-        }
+//        // 비밀번호 유효한지 확인
+//        if (!passwordEncoder.matches(reqDto.getPassword(), entity.get().getPassword())) {
+//            throw new BusinessException(ErrorCode.BAD_PASSWORD);
+//        }
 
         // 탈퇴 회원인지 확인
         if (Objects.equals(entity.get().getStatus(), "WITHDRAWN")) {

@@ -11,6 +11,7 @@ public class NotificationCreatedEvent {
 
     private Long senderId;
 
+    // postId
     private Long targetId;
 
     private NotificationType type;

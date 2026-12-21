@@ -5,10 +5,12 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.ResponseCookie;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.Date;
 
 // 토큰 발급/검증 메서드 작성
@@ -34,6 +36,17 @@ public class JwtUtil {
                 .expiration(new Date(System.currentTimeMillis() + expiration))
                 .signWith(key)
                 .compact();
+    }
+
+    // 토큰을 HttpOnly 쿠키로 감싸는 메서드
+    public ResponseCookie createAccessTokenCookie(String token) {
+        return ResponseCookie.from("accessToken", token)
+                .httpOnly(true)
+                .secure(false)        // 배포(HTTPS) 시 true
+                .sameSite("Lax")
+                .path("/")
+                .maxAge(Duration.ofMillis(expiration))
+                .build();
     }
 
     // 토큰 검증 메서드

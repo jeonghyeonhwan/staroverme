@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>채팅방 목록</title>
+</head>
+<body>
+<h1>채팅방 목록</h1>
+
+<div id="chatRoomList"></div>
+
+<script>
+    async function loadChatRooms() {
+        const response = await fetch("/api/chat-rooms");
+        if (!response.ok) {
+            return;
+        }
+
+        const chatRoomList = await response.json();
+        const container = document.querySelector("#chatRoomList");
+
+        chatRoomList.forEach((chatRoom) => {
+            const link = document.createElement("a");
+            link.href = "/chat-rooms/" + chatRoom.chatRoomId;
+            link.textContent =
+                chatRoom.targetNickname +
+                " / " + (chatRoom.lastMessageContent ?? "메시지 없음") +
+                " / " + (chatRoom.lastMessageAt ?? "");
+
+            const div = document.createElement("div");
+            div.appendChild(link);
+            container.appendChild(div);
+        });
+    }
+
+    loadChatRooms();
+</script>
+</body>
+</html>
