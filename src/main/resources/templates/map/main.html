@@ -9,18 +9,18 @@
 
 <h2>밤하늘 사진 지도</h2>
 
-<!-- 지도가 표시될 공간 -->
+<!-- 지도가 표시될 공간 12/19 정몽현-->
 <div id="map" style="width:100%; height:500px;"></div>
 
-<!-- 카카오맵 JavaScript SDK -->
+<!-- 카카오맵 JavaScript SDK 12/19 정몽현-->
 <script th:src="@{https://dapi.kakao.com/v2/maps/sdk.js(appkey=${kakaoJavascriptKey})}"></script>
 
 <script>
 
-    // 지도를 표시할 HTML 요소
+    // 지도를 표시할 HTML 요소 12/19 정몽현
     const container = document.getElementById('map');
 
-    // 지도 설정
+    // 지도 설정 12/19 정몽현
     const options = {
         center: new kakao.maps.LatLng(37.5665, 126.9780),
         level: 12
@@ -41,19 +41,97 @@
     // 테스트 마커를 표시할 좌표 (서울시청 부근)
     const markerPosition = new kakao.maps.LatLng(37.5665, 126.9780);
 
-    // 테스트 마커 객체 생성
-    const marker = new kakao.maps.Marker({
-        position: markerPosition
+    // 사진 설정
+    const photoContent = document.createElement('img');
+    photoContent.src = '/images/황매산.jpg';
+    photoContent.style.width ='70px';
+    photoContent.style.height ='70px';
+    photoContent.style.objectFit ='cover';
+    photoContent.style.borderRadius ='10px';
+    photoContent.style.cursor ='pointer';
+
+    // 사진을 마커 대신 사용
+    const photoOverlay = new kakao.maps.CustomOverlay({
+        position: markerPosition,
+        content: photoContent,
+        clickable: true
+    })
+
+    photoOverlay.setMap(map);
+
+    // 미리보기 부모 만들기
+    const previewContent = document.createElement('div');
+    previewContent.style.width = '250px';
+    previewContent.style.padding = '10px';
+    previewContent.style.backgroundColor = 'white';
+    previewContent.style.boderRadius = '12px';
+    previewContent.style.boxShadow = '0px 4px 12px rgba(0,0,0,0.3)';
+
+    // 미리 보기 사진 생성
+    const previewImage = document.createElement('img');
+
+    previewImage.src = photoContent.src;
+    previewImage.style.width = '100%';
+    previewImage.style.height = '180px';
+    previewImage.style.objectFit = 'cover';
+    previewImage.style.borderRadius = '8px';
+
+    // 게시글 제목 생성
+    const previewTitle = document.createElement('h3');
+
+    previewTitle.textContent = '경상남도 합천 황매산';
+    previewTitle.style.fontSize = '16px';
+    previewTitle.style.margin = '10px 0';
+
+    // 닫기 버튼 생성
+    const closeButton = document.createElement('button');
+
+    closeButton.type = 'button';
+    closeButton.textContent = 'X';
+    closeButton.style.cursor = 'pointer';
+    closeButton.style.display = 'block';
+    closeButton.style.marginLeft = 'auto';
+
+    // 상세 보기 버튼 생성
+    const postLink = document.createElement('a');
+    postLink.href = 'https://www.travie.com/news/articleView.html?idxno=19887';
+    postLink.textContent ='상세 보기';
+    postLink.target ='_self';
+    postLink.style.fontSize ='10px';
+    postLink.style.display = 'inline-block';
+
+    // 미리보기 부모에 자식 추가
+    previewContent.appendChild(closeButton);
+    previewContent.appendChild(previewImage);
+    previewContent.appendChild(previewTitle);
+    previewContent.appendChild(postLink);
+
+    // 미리보기 프로필 생성
+    const previewOverlay = new kakao.maps.CustomOverlay({
+        position: markerPosition,
+        content: previewContent,
+        clickable: true,
+        yAnchor: 1.2,
+        zIndex: 10
     });
 
-    marker.setMap(map);
+    // 사진 클릭 이벤트
+    photoContent.addEventListener('click', function (){
+        previewOverlay.setMap(map)
+        photoOverlay.setMap(null);
+    })
 
-    kakao.maps.event.addListener(marker, 'click', function (){
-        alert('마커를 클릭했어요!');
-    });
+    // X버튼 클릭 이벤트
+    closeButton.addEventListener('click', function () {
+        previewOverlay.setMap(null);
+        photoOverlay.setMap(map);
+    })
 
     // 지도 오른쪽 위에 컨트롤 추가
     map.addControl(mapTypeControl, kakao.maps.ControlPosition.TOPRIGHT);
+
+
+
 
 
 
