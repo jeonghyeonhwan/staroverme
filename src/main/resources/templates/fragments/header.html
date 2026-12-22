@@ -18,8 +18,8 @@
     </form>
 
     <div class="header-actions" sec:authorize="isAnonymous()">
-        <a class="login-link" th:href="@{/auth}">로그인</a>
-        <a class="signup-link" th:href="@{/auth}">회원가입</a>
+        <a class="login-link" th:href="@{/login}">로그인</a>
+        <a class="signup-link" th:href="@{/signup}">회원가입</a>
     </div>
 
     <div class="header-actions" sec:authorize="isAuthenticated()">
