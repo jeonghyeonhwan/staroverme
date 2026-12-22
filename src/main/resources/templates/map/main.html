@@ -3,61 +3,104 @@
 <head>
     <meta charset="UTF-8">
     <title>Stars over me</title>
+
+    <style>
+        /* 작은 사진 마커 */
+        .photo-marker {
+            width: 70px;
+            height: 70px;
+            object-fit: cover;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+        /* 미리보기 전체 영역 */
+        .photo-preview {
+            width: 250px;
+            padding: 10px;
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            white-space: normal;
+        }
+
+        /* 미리보기 사진 */
+        .preview-image {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+            border-radius: 8px;
+        }
+
+        /* 게시글 제목 */
+        .photo-preview h3 {
+            font-size: 16px;
+            margin: 10px 0;
+        }
+
+        /* 촬영 정보 */
+        .detail-text {
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        /* 상세 보기 */
+        .photo-preview a {
+            display: inline-block;
+            font-size: 13px;
+            margin-top: 10px;
+        }
+    </style>
 </head>
+
 <body>
 <h2>밤하늘 사진 지도</h2>
 
 <!-- 지도가 표시될 공간 12/19 정몽현-->
 <div id="map" style="width:100%; height:500px;"></div>
+<!-- 서버에서 전달받은 사진 목록 -->
+<div id="photoList" hidden>
 
+    <div class="photo-item"
+         th:each="photo : ${photos}"
+         th:data-latitude="${photo.latitude}"
+         th:data-longitude="${photo.longitude}">
+
+        <!-- 작은 사진 마커 -->
+        <img class="photo-marker"
+             th:src="${photo.imageUrl}"
+             th:alt="${photo.title}">
+
+        <!-- 미리보기 -->
+        <div class="photo-preview">
+
+            <img class="preview-image"
+                 th:src="${photo.imageUrl}"
+                 th:alt="${photo.title}">
+
+            <h3 th:text="${photo.title}"></h3>
+
+            <div class="detail-text">
+                <div th:text="'위치 : ' + ${photo.location}"></div>
+                <div th:text="'시간 : ' + ${photo.shootingTime}"></div>
+                <div th:text="'내용 : ' + ${photo.description}"></div>
+            </div>
+
+            <a th:href="${photo.postUrl}">상세 보기</a>
+
+        </div>
+
+    </div>
+
+</div>
 <!-- 카카오맵 JavaScript SDK 12/19 정몽현-->
 <script th:src="@{https://dapi.kakao.com/v2/maps/sdk.js(appkey=${kakaoJavascriptKey})}"></script>
 
 <script>
-
-    // 임시 사진 데이터
-    const testPhotos = [
-        {
-            postId: 1,
-            title: '경상남도 합천 황매산',
-            imageUrl: '/images/황매산.jpg',
-            location: '황매산',
-            shootingTime: '22:30',
-            description: '밤하늘 촬영',
-            latitude: 35.495,
-            longitude: 127.974,
-            postUrl: 'https://www.travie.com/news/articleView.html?idxno=19887'
-        },
-        {
-            postId: 2,
-            title: '강원도 정선군 함백산',
-            imageUrl: '/images/함백산.jpg',
-            location: '함백산',
-            shootingTime: '23:30',
-            description: '밤하늘 촬영',
-            latitude: 37.1617,
-            longitude: 128.9175,
-            postUrl: 'https://www.travie.com/news/articleView.html?idxno=19887'
-
-        },
-        {
-            postId: 3,
-            title: '경기도 양평 벗고개',
-            imageUrl: '/images/벗고개.jpg',
-            location: '벗고개',
-            shootingTime: '00:30',
-            description: '밤하늘 촬영',
-            latitude:  37.4426,
-            longitude: 127.7667,
-            postUrl: 'https://www.travie.com/news/articleView.html?idxno=19887'
-
-        }
-    ];
-
-    // 지도를 표시할 HTML 요소 12/19 정몽현
+    // 지도 영역 가져오기
     const container = document.getElementById('map');
 
-    // 지도 설정 12/19 정몽현
+    // 지도 설정
     const options = {
         center: new kakao.maps.LatLng(36.5, 128.0),
         level: 12
@@ -66,33 +109,36 @@
     // 지도 생성
     const map = new kakao.maps.Map(container, options);
 
-    // 확대·축소 컨트롤 생성
+    // 지도 컨트롤 생성
     const zoomControl = new kakao.maps.ZoomControl();
-
-    // 지도 오른쪽에 컨트롤 추가
-    map.addControl(zoomControl, kakao.maps.ControlPosition.RIGHT);
-
-    // 일반 지도 / 스카이뷰 전환 컨트롤 생성
     const mapTypeControl = new kakao.maps.MapTypeControl();
+
+    map.addControl(zoomControl, kakao.maps.ControlPosition.RIGHT);
+    map.addControl(mapTypeControl, kakao.maps.ControlPosition.TOPRIGHT);
+
 
     // 사진 마커 생성 함수
     function createPhotoMarker(photo) {
 
-        // 사진 촬영 위치를 기반으로 마커 좌표 생성
+        // HTML 요소에 저장된 촬영 좌표 가져오기
+        const latitude = Number(photo.dataset.latitude);
+        const longitude = Number(photo.dataset.longitude);
+
         const markerPosition = new kakao.maps.LatLng(
-            photo.latitude,
-            photo.longitude);
+            latitude,
+            longitude
+        );
 
-        // 사진 설정
-        const photoContent = document.createElement('img');
-        photoContent.src = photo.imageUrl;
-        photoContent.style.width ='70px';
-        photoContent.style.height ='70px';
-        photoContent.style.objectFit ='cover';
-        photoContent.style.borderRadius ='10px';
-        photoContent.style.cursor ='pointer';
+        // Thymeleaf가 생성한 작은 사진 가져오기
+        const photoContent =
+            photo.querySelector('.photo-marker');
 
-        // 사진을 마커 대신 사용
+        // Thymeleaf가 생성한 미리보기 가져오기
+        const previewContent =
+            photo.querySelector('.photo-preview');
+
+
+        // 사진 마커 생성
         const photoOverlay = new kakao.maps.CustomOverlay({
             position: markerPosition,
             content: photoContent
@@ -101,66 +147,7 @@
         photoOverlay.setMap(map);
 
 
-        // 미리보기 부모 만들기
-        const previewContent = document.createElement('div');
-        previewContent.style.width = '250px';
-        previewContent.style.padding = '10px';
-        previewContent.style.backgroundColor = 'white';
-        previewContent.style.borderRadius  = '12px';
-        previewContent.style.boxShadow = '0px 4px 12px rgba(0,0,0,0.3)';
-
-        // 미리 보기 사진 생성
-        const previewImage = document.createElement('img');
-
-        previewImage.src = photo.imageUrl;
-        previewImage.style.width = '100%';
-        previewImage.style.height = '180px';
-        previewImage.style.objectFit = 'cover';
-        previewImage.style.borderRadius = '8px';
-
-        // 게시글 제목 생성
-        const previewTitle = document.createElement('h3');
-
-        previewTitle.textContent = photo.title;
-        previewTitle.style.fontSize = '16px';
-        previewTitle.style.margin = '10px 0';
-
-        // 상세 보기 버튼 생성
-        const postLink = document.createElement('a');
-        postLink.href = photo.postUrl;
-        postLink.textContent ='상세 보기';
-        postLink.target ='_self';
-        postLink.style.fontSize ='10px';
-        postLink.style.display = 'inline-block';
-
-        const detailText = document.createElement('div');
-
-        const locationText = document.createElement('div');
-        locationText.textContent = '위치 : ' + photo.location;
-        locationText.style.fontSize ='10px';
-
-
-        const timeText = document.createElement('div');
-        timeText.textContent = '시간 : '+ photo.shootingTime;
-        timeText.style.fontSize ='10px';
-
-
-        const descriptionText = document.createElement('div');
-        descriptionText.textContent = '내용 : ' + photo.description;
-        descriptionText.style.fontSize ='10px';
-
-
-        detailText.appendChild(locationText);
-        detailText.appendChild(timeText);
-        detailText.appendChild(descriptionText);
-
-        // 미리보기 부모에 자식 추가
-        previewContent.appendChild(previewImage);
-        previewContent.appendChild(previewTitle);
-        previewContent.appendChild(detailText);
-        previewContent.appendChild(postLink);
-
-        // 미리보기 프로필 생성
+        // 미리보기 생성
         const previewOverlay = new kakao.maps.CustomOverlay({
             position: markerPosition,
             content: previewContent,
@@ -169,47 +156,48 @@
             zIndex: 10
         });
 
+
+        // 타이머 관리
         let closeTimer = null;
+
         function scheduleClose(delay) {
             clearTimeout(closeTimer);
 
-            closeTimer = setTimeout(function (){
+            closeTimer = setTimeout(function () {
                 previewOverlay.setMap(null);
             }, delay);
         }
 
 
-        // 사진 엔터 이벤트
-        photoContent.addEventListener('mouseenter', function (){
+        // 사진 마우스 진입
+        photoContent.addEventListener('mouseenter', function () {
             clearTimeout(closeTimer);
             previewOverlay.setMap(map);
         });
 
-        // 사진에서 마우스가 벗어난 이벤트
-        photoContent.addEventListener('mouseleave', function (){
+        // 사진 마우스 이탈
+        photoContent.addEventListener('mouseleave', function () {
             scheduleClose(100);
         });
 
-        // 미리 보기 영역 마우스 진입
-        previewContent.addEventListener('mouseenter',function (){
-            clearTimeout(closeTimer);  // 미리보기 닫기 예약 취소
+        // 미리보기 마우스 진입
+        previewContent.addEventListener('mouseenter', function () {
+            clearTimeout(closeTimer);
         });
 
-        previewContent.addEventListener('mouseleave', function (){
+        // 미리보기 마우스 이탈
+        previewContent.addEventListener('mouseleave', function () {
             scheduleClose(100);
         });
-
-
     }
 
-    testPhotos.forEach(function (photo){
+    // Thymeleaf가 생성한 사진 요소 목록 가져오기
+    const photos = document.querySelectorAll('.photo-item');
+
+    // 각 사진의 마커 생성
+    photos.forEach(function (photo) {
         createPhotoMarker(photo);
     });
-
-    // 지도 오른쪽 위에 컨트롤 추가
-    map.addControl(mapTypeControl, kakao.maps.ControlPosition.TOPRIGHT);
-
-
 
 </script>
 </body>
