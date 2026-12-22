@@ -9,7 +9,9 @@ public class CommentConverter {
 
     public CommentResponse toCommentResponse(
             CommentEntity comment,
-            String nickname
+            String nickname,
+            boolean mine,
+            boolean deletable
     ) {
         return CommentResponse.builder()
                 .commentId(comment.getId())
@@ -18,6 +20,8 @@ public class CommentConverter {
                 .nickname(nickname)
                 .content(comment.getContent())
                 .createdAt(comment.getCreatedAt())
+                .mine(mine)
+                .deletable(deletable)
                 .build();
     }
 }

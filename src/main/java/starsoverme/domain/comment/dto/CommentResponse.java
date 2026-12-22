@@ -11,6 +11,8 @@ public record CommentResponse(
         Long userId,
         String nickname,
         String content,
-        LocalDateTime createdAt
+        LocalDateTime createdAt,
+        boolean mine,
+        boolean deletable
 ) {
 }
