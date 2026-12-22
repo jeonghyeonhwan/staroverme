@@ -403,7 +403,7 @@ public class PostService {
 
         boolean viewable = loginUserId != null
                 && (post.isOwner(loginUserId)
-                || followRepository.existsByFollowingIdAndFollowerId(post.getUser().getUserId(), loginUserId));
+                || followRepository.existsByFromUserIdAndToUserId(loginUserId, post.getUser().getUserId()));
         if (!viewable) {
             throw new BusinessException(ErrorCode.FOLLOWER_ONLY_POST);
         }

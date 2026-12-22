@@ -24,12 +24,12 @@ public interface PostRepository extends JpaRepository<PostEntity, Long> {
               AND (p.visibility = :publicVisibility
                    OR p.user.userId = :loginUserId
                    OR EXISTS (SELECT f FROM FollowEntity f
-                              WHERE f.followingId = p.user.userId
-                                AND f.followerId = :loginUserId))
+                              WHERE f.toUserId = p.user.userId
+                                AND f.fromUserId = :loginUserId))
               AND (:followOnly = FALSE
                    OR EXISTS (SELECT f FROM FollowEntity f
-                              WHERE f.followingId = p.user.userId
-                                AND f.followerId = :loginUserId))
+                              WHERE f.toUserId = p.user.userId
+                                AND f.fromUserId = :loginUserId))
               AND (:regionId IS NULL OR p.regionId = :regionId)
               AND (:keyword IS NULL
                    OR p.title LIKE CONCAT('%', :keyword, '%')
