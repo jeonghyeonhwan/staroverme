@@ -37,4 +37,4 @@ build/
 /.env
 
 ### 게시글 테스트 업로드 파일 ###
-uploads/
+uploads/.DS_Store
