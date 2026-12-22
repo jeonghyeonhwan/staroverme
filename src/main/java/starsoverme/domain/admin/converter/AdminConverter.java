@@ -9,6 +9,7 @@ public final class AdminConverter {
     public static PostReportSummaryResponse toPostReportSummaryResponse(PostReportEntity entity) {
         return PostReportSummaryResponse.builder()
                 .reportId(entity.getReportId())
+                .postTitle(entity.getPost().getTitle())
                 .reporterId(entity.getReporter().getUserId())
                 .post(entity.getPost().getPostId())
                 .reason(entity.getReason())

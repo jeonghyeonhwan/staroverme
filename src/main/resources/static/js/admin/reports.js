@@ -12,9 +12,10 @@
     };
 
     // 목록 컬럼. tabs : 해당 탭에서만 표시 ("" = 전체), 없으면 모든 탭에 표시
+    //          link : 값이 있으면 해당 주소로 이동하는 링크로 표시
     const COLUMNS = [
         {title: "신고 번호", text: r => r.reportId ?? "-"},
-        { title: "대상 게시글", text: postLabel },
+        { title: "대상 게시글", text: postLabel, link: postLink },
         { title: "신고 사유", text: r => r.reason ?? "-", className: "table__reason" },
         { title: "신고자", text: reporterLabel },
         { title: "신고일", text: r => formatDate(r.reportedAt) },
@@ -40,10 +41,17 @@
     let selectedResult = null;  // 모달에서 선택한 처리 결과 (DELETE / KEEP)
     let requestNo = 0;          // 탭을 빠르게 바꿀 때 늦게 온 이전 응답 무시용
 
-    // TODO BE 응답에 게시글 제목, 신고자 닉네임이 추가되면 번호 대신 표시
+    // 게시글 제목 (제목이 없으면 번호로 표시)
     function postLabel(report) {
-        return "게시글 #" + report.post;
+        return report.postTitle ?? "게시글 #" + report.post;
     }
+
+    // 게시글 상세 화면 주소
+    function postLink(report) {
+        return report.post ? "/posts/" + report.post : null;
+    }
+
+    // TODO BE 응답에 신고자 닉네임이 추가되면 번호 대신 표시
 
     function reporterLabel(report) {
         return "회원 #" + report.reporterId;
@@ -127,7 +135,18 @@
             const tr = document.createElement("tr");
             columns.forEach(column => {
                 const td = tr.insertCell();
-                td.textContent = column.text(report);
+                const href = column.link?.(report);
+                if (href) {
+                    // 게시글은 새 탭으로 열어 목록 화면 유지
+                    const a = document.createElement("a");
+                    a.href = href;
+                    a.target = "_blank";
+                    a.rel = "noopener";
+                    a.textContent = column.text(report);
+                    td.append(a);
+                } else {
+                    td.textContent = column.text(report);
+                }
                 if (column.className) {
                     td.className = column.className;
                 }

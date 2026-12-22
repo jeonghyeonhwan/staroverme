@@ -19,6 +19,7 @@ import java.time.LocalDateTime;
 public class PostReportSummaryResponse {
     private Long reportId;
     private Long post;
+    private String postTitle;
     private Long reporterId;
     private String reason;
     private ReportStatus status;

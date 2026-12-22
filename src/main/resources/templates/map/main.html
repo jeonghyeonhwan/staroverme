@@ -1,163 +1,75 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title>Stars over me</title>
-    <style>
-
-    </style>
-
+    <title>내 촬영 지도 - Stars over me</title>
+    <link rel="stylesheet" th:href="@{/css/header.css}">
+    <link rel="stylesheet" th:href="@{/css/map.css}">
 </head>
-
 <body>
-<h2>밤하늘 사진 지도</h2>
 
-<div th:fragment="photoMap">
+<div th:replace="~{fragments/header :: header}"></div>
 
-<!-- 지도가 표시될 공간 12/19 정몽현-->
-<div id="map" style="width:100%; height:500px;"></div>
-<!-- 서버에서 전달받은 사진 목록 -->
-<div id="photoList" hidden>
+<main class="map-page">
+    <h1>내 촬영 지도</h1>
 
-    <div class="photo-item"
-         th:each="photo : ${photos}"
-         th:data-latitude="${photo.latitude}"
-         th:data-longitude="${photo.longitude}">
-
-        <!-- 작은 사진 마커 -->
-        <img class="photo-marker"
-             th:src="${photo.imageUrl}"
-             th:alt="${photo.title}">
-
-        <!-- 미리보기 -->
-        <div class="photo-preview">
-
-            <img class="preview-image"
-                 th:src="${photo.imageUrl}"
-                 th:alt="${photo.title}">
-
-            <h3 th:text="${photo.title}"></h3>
-
-            <div class="detail-text">
-                <div th:text="'위치 : ' + ${photo.location}"></div>
-                <div th:text="'시간 : ' + ${photo.shootingTime}"></div>
-                <div th:text="'내용 : ' + ${photo.description}"></div>
+    <section class="map-layout">
+        <aside class="map-side">
+            <div class="map-side-header">
+                <div>
+                    <h2>사진 위치 관리</h2>
+                    <p>지도에 표시할 사진을 선택하세요</p>
+                </div>
+                <button type="button">편집</button>
             </div>
 
-            <a th:href="${photo.postUrl}">상세 보기</a>
+            <div id="photoList" class="map-photo-list">
+                <label class="map-photo-item"
+                       th:each="photo : ${photos}"
+                       th:data-latitude="${photo.latitude}"
+                       th:data-longitude="${photo.longitude}">
+                    <input type="checkbox" checked>
+                    <img th:src="${photo.imageUrl}" th:alt="${photo.title}">
+                    <span>
+                        <strong th:text="${photo.title}"></strong>
+                        <small th:text="${photo.location}"></small>
+                    </span>
+                </label>
+            </div>
 
+            <section class="map-stats">
+                <h2>아카이브 통계</h2>
+                <div>
+                    <strong th:text="${photos.size()}">0</strong>
+                    <span>촬영 장소</span>
+                </div>
+                <div>
+                    <strong th:text="${photos.size()}">0</strong>
+                    <span>사진</span>
+                </div>
+                <div>
+                    <strong>0</strong>
+                    <span>지역</span>
+                </div>
+            </section>
+        </aside>
+
+        <div id="map" class="map-canvas"></div>
+    </section>
+
+    <section class="map-archive">
+        <h2>완성한 기록</h2>
+        <div class="map-archive-list">
+            <article th:each="photo : ${photos}">
+                <img th:src="${photo.imageUrl}" th:alt="${photo.title}">
+                <strong th:text="${photo.title}"></strong>
+                <span th:text="${photo.shootingTime}"></span>
+            </article>
         </div>
+    </section>
+</main>
 
-    </div>
-
-    </div>
-</div>
-    <!-- 카카오맵 JavaScript SDK 12/19 정몽현-->
 <script th:src="@{https://dapi.kakao.com/v2/maps/sdk.js(appkey=${kakaoJavascriptKey})}"></script>
-
-<script>
-    // 지도 영역 가져오기
-    const container = document.getElementById('map');
-
-    // 지도 설정
-    const options = {
-        center: new kakao.maps.LatLng(36.5, 128.0),
-        level: 12
-    };
-
-    // 지도 생성
-    const map = new kakao.maps.Map(container, options);
-
-    // 지도 컨트롤 생성
-    const zoomControl = new kakao.maps.ZoomControl();
-    const mapTypeControl = new kakao.maps.MapTypeControl();
-
-    map.addControl(zoomControl, kakao.maps.ControlPosition.RIGHT);
-    map.addControl(mapTypeControl, kakao.maps.ControlPosition.TOPRIGHT);
-
-
-    // 사진 마커 생성 함수
-    function createPhotoMarker(photo) {
-
-        // HTML 요소에 저장된 촬영 좌표 가져오기
-        const latitude = Number(photo.dataset.latitude);
-        const longitude = Number(photo.dataset.longitude);
-
-        const markerPosition = new kakao.maps.LatLng(
-            latitude,
-            longitude
-        );
-
-        // Thymeleaf가 생성한 작은 사진 가져오기
-        const photoContent =
-            photo.querySelector('.photo-marker');
-
-        // Thymeleaf가 생성한 미리보기 가져오기
-        const previewContent =
-            photo.querySelector('.photo-preview');
-
-
-        // 사진 마커 생성
-        const photoOverlay = new kakao.maps.CustomOverlay({
-            position: markerPosition,
-            content: photoContent
-        });
-
-        photoOverlay.setMap(map);
-
-
-        // 미리보기 생성
-        const previewOverlay = new kakao.maps.CustomOverlay({
-            position: markerPosition,
-            content: previewContent,
-            clickable: true,
-            yAnchor: 1.2,
-            zIndex: 10
-        });
-
-
-        // 타이머 관리
-        let closeTimer = null;
-
-        function scheduleClose(delay) {
-            clearTimeout(closeTimer);
-
-            closeTimer = setTimeout(function () {
-                previewOverlay.setMap(null);
-            }, delay);
-        }
-
-
-        // 사진 마우스 진입
-        photoContent.addEventListener('mouseenter', function () {
-            clearTimeout(closeTimer);
-            previewOverlay.setMap(map);
-        });
-
-        // 사진 마우스 이탈
-        photoContent.addEventListener('mouseleave', function () {
-            scheduleClose(100);
-        });
-
-        // 미리보기 마우스 진입
-        previewContent.addEventListener('mouseenter', function () {
-            clearTimeout(closeTimer);
-        });
-
-        // 미리보기 마우스 이탈
-        previewContent.addEventListener('mouseleave', function () {
-            scheduleClose(100);
-        });
-    }
-
-    // Thymeleaf가 생성한 사진 요소 목록 가져오기
-    const photos = document.querySelectorAll('.photo-item');
-
-    // 각 사진의 마커 생성
-    photos.forEach(function (photo) {
-        createPhotoMarker(photo);
-    });
-
-</script>
+<script th:src="@{/js/map/map.js}"></script>
 </body>
 </html>

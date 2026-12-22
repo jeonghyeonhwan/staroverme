@@ -1,4 +1,198 @@
-    /* 작은 사진 마커 */
+.map-page {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 28px 32px 48px;
+}
+
+.map-page h1 {
+    margin: 0 0 20px;
+    font-size: 26px;
+}
+
+.map-layout {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 18px;
+    align-items: stretch;
+}
+
+.map-side {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.map-side-header,
+.map-photo-list,
+.map-stats,
+.map-archive {
+    border: 1px solid #dddddd;
+    border-radius: 14px;
+    background: #ffffff;
+}
+
+.map-side-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 18px;
+}
+
+.map-side-header h2,
+.map-stats h2,
+.map-archive h2 {
+    margin: 0;
+    font-size: 17px;
+}
+
+.map-side-header p {
+    margin: 6px 0 0;
+    color: #777777;
+    font-size: 13px;
+}
+
+.map-side-header button {
+    padding: 7px 12px;
+    border: 1px solid #cccccc;
+    border-radius: 999px;
+    background: #ffffff;
+    cursor: pointer;
+}
+
+.map-photo-list {
+    padding: 8px;
+}
+
+.map-photo-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px;
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+.map-photo-item:hover {
+    background: #f7f7f7;
+}
+
+.map-photo-item img {
+    width: 52px;
+    height: 52px;
+    border-radius: 8px;
+    background: #dddddd;
+    object-fit: cover;
+}
+
+.map-photo-item strong,
+.map-photo-item small {
+    display: block;
+}
+
+.map-photo-item strong {
+    font-size: 14px;
+}
+
+.map-photo-item small {
+    margin-top: 4px;
+    color: #777777;
+    font-size: 12px;
+}
+
+.map-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    padding: 18px;
+    text-align: center;
+}
+
+.map-stats h2 {
+    grid-column: 1 / -1;
+    text-align: left;
+}
+
+.map-stats strong,
+.map-stats span {
+    display: block;
+}
+
+.map-stats strong {
+    font-size: 24px;
+}
+
+.map-stats span {
+    margin-top: 4px;
+    color: #777777;
+    font-size: 12px;
+}
+
+.map-canvas {
+    min-height: 640px;
+    border: 1px solid #cccccc;
+    border-radius: 14px;
+    overflow: hidden;
+}
+
+.map-archive {
+    margin-top: 18px;
+    padding: 20px;
+}
+
+.map-archive-list {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-top: 16px;
+}
+
+.map-archive-list article {
+    overflow: hidden;
+    border: 1px solid #e3e3e3;
+    border-radius: 12px;
+    padding-bottom: 14px;
+}
+
+.map-archive-list img {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    display: block;
+    background: #dddddd;
+    object-fit: cover;
+}
+
+.map-archive-list strong,
+.map-archive-list span {
+    display: block;
+    padding: 0 14px;
+}
+
+.map-archive-list strong {
+    margin-top: 12px;
+    font-size: 15px;
+}
+
+.map-archive-list span {
+    margin-top: 5px;
+    color: #777777;
+    font-size: 13px;
+}
+
+@media (max-width: 900px) {
+    .map-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .map-canvas {
+        min-height: 460px;
+    }
+
+    .map-archive-list {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+/* 작은 사진 마커 */
 .photo-marker {
     width: 70px;
     height: 70px;
