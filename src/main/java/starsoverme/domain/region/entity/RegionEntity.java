@@ -31,8 +31,10 @@ public class RegionEntity {
     @Column(name = "grid_y")
     private Integer gridY;
 
+    @Column(precision = 10, scale = 7)
     private BigDecimal latitude;
 
+    @Column(precision = 10, scale = 7)
     private BigDecimal longitude;
 
     @Builder
