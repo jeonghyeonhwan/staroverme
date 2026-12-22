@@ -285,7 +285,8 @@ public class PostService {
                 .orElse(false);
     }
 
-    // 게시글 수정 (작성자 본인만)
+    // 게시글 수정
+    @Transactional
     public void updatePost(
             Long postId,
             PostUpdateRequest request,
