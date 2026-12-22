@@ -1,5 +1,6 @@
 package starsoverme.domain.post.entity;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -35,6 +36,7 @@ public class PostReportEntity {
     @JoinColumn(name = "reporter_id")
     private AuthEntity reporter;
 
+    @Column(nullable = false, length = 300)
     private String reason;
 
     @Enumerated(EnumType.STRING)

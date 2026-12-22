@@ -19,6 +19,6 @@ public class ChatViewController {
 
     @GetMapping("/chat-rooms")
     public String chatRoomList() {
-        return "chat/list";
+        return "chat/chat";
     }
 }

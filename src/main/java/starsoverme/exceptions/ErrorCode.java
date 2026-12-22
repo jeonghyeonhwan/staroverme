@@ -9,6 +9,7 @@ public enum ErrorCode {
     // 회원 : 1000 ~ 1999
     INVALID_INPUT(HttpStatus.BAD_REQUEST, 1000, "입력값이 올바르지 않습니다."),
     DUPLICATE_EMAIL(HttpStatus.CONFLICT, 1001, "이미 가입된 이메일입니다."),
+    DUPLICATE_NICKNAME(HttpStatus.CONFLICT, 1002, "이미 사용 중인 닉네임입니다."),
     NOT_FOUND_USER(HttpStatus.NOT_FOUND, 1010, "존재하지 않는 회원입니다."),
     BAD_PASSWORD(HttpStatus.BAD_REQUEST, 1011, "비밀번호가 틀립니다."),
     WITHDRAWN(HttpStatus.FORBIDDEN, 1012, "회원은 탈퇴 상태입니다."),
@@ -26,14 +27,20 @@ public enum ErrorCode {
     INVALID_PHOTO_EXTENSION(HttpStatus.BAD_REQUEST, 1204, "jpg, jpeg, png, webp 사진만 올릴 수 있습니다."),
     FAILED_PHOTO_UPLOAD(HttpStatus.INTERNAL_SERVER_ERROR, 1205, "사진 저장에 실패했습니다."),
     DUPLICATE_REPORT(HttpStatus.CONFLICT, 1206, "이미 신고한 게시글입니다."),
+    FOLLOWER_ONLY_POST(HttpStatus.FORBIDDEN, 1207, "팔로워만 볼 수 있는 게시글입니다."),
+
     NULL_POST_ID(HttpStatus.NOT_FOUND, 1210, "id 가 null 입니다."),
     // 댓글 : 1300 ~ 1399
+    NOT_FOUND_COMMENT(HttpStatus.NOT_FOUND, 1300, "존재하지 않는 댓글입니다."),
+    FORBIDDEN_COMMENT(HttpStatus.FORBIDDEN, 1301, "댓글 권한이 없습니다."),
 
     // 좋아요 : 1400 ~ 1499
     DUPLICATE_LIKE(HttpStatus.CONFLICT, 1400, "이미 좋아요를 누른 게시글입니다."),
     NOT_FOUND_LIKE(HttpStatus.NOT_FOUND, 1401, "좋아요를 누르지 않은 게시글입니다."),
 
     // 팔로우 : 1500 ~ 1599
+    SELF_FOLLOW(HttpStatus.BAD_REQUEST, 1500, "자기 자신은 팔로우할 수 없습니다."),
+    DUPLICATE_FOLLOW(HttpStatus.CONFLICT, 1501, "이미 팔로우한 회원입니다."),
 
     // 결제 : 1600 ~ 1699
 
