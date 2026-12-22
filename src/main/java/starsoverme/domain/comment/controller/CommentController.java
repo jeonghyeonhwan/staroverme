@@ -34,7 +34,6 @@ public class CommentController {
             @Parameter(hidden = true) @AuthenticationPrincipal Long userId,
             @Valid @RequestBody CommentCreateRequest request
     ) {
-
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(commentService.createComment(postId, userId, request));
@@ -42,10 +41,11 @@ public class CommentController {
 
     @GetMapping
     public ResponseEntity<List<CommentResponse>> getCommentList(
-            @PathVariable Long postId
+            @PathVariable Long postId,
+            @Parameter(hidden = true) @AuthenticationPrincipal Long userId
     ) {
         return ResponseEntity.ok(
-                commentService.getCommentList(postId)
+                commentService.getCommentList(postId, userId)
         );
     }
 
@@ -56,7 +56,6 @@ public class CommentController {
             @Parameter(hidden = true) @AuthenticationPrincipal Long userId,
             @Valid @RequestBody CommentUpdateRequest request
     ) {
-
         return ResponseEntity.ok(
                 commentService.updateComment(
                         postId,
@@ -73,10 +72,7 @@ public class CommentController {
             @PathVariable Long commentId,
             @Parameter(hidden = true) @AuthenticationPrincipal Long userId
     ) {
-
         commentService.deleteComment(postId, commentId, userId);
-
         return ResponseEntity.noContent().build();
     }
-
 }

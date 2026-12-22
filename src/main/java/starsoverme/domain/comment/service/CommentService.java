@@ -65,7 +65,9 @@ public class CommentService {
 
         return commentConverter.toCommentResponse(
                 comment,
-                getNickname(userId)
+                getNickname(userId),
+                true,
+                true
         );
     }
 
@@ -75,22 +77,23 @@ public class CommentService {
                 .orElse("알수없음");
     }
 
-    public List<CommentResponse> getCommentList(Long postId) {
-        postRepository.findByPostIdAndStatus(postId, PostStatus.NORMAL)
+    public List<CommentResponse> getCommentList(Long postId, Long userId) {
+        PostEntity post = postRepository.findByPostIdAndStatus(postId, PostStatus.NORMAL)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_POST));
 
         List<CommentResponse> commentResponseList = new ArrayList<>();
 
         for (CommentEntity comment :
                 commentRepository.findAllByPostIdOrderByCreatedAtDesc(postId)) {
+            boolean mine = comment.getUserId().equals(userId);
             commentResponseList.add(
                     commentConverter.toCommentResponse(
                             comment,
-                            getNickname(comment.getUserId())
+                            getNickname(comment.getUserId()),
+                            mine,
+                            mine || post.isOwner(userId)
                     )
             );
-
-
         }
         return commentResponseList;
     }
@@ -117,7 +120,9 @@ public class CommentService {
 
         return commentConverter.toCommentResponse(
                 comment,
-                getNickname(userId)
+                getNickname(userId),
+                true,
+                true
         );
     }
 

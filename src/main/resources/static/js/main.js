@@ -1,7 +1,12 @@
-async function loadPopularPosts() {
+async function loadPopularPosts(regionId) {
     const list = document.getElementById('popularPostList');
 
-    const response = await fetch('/api/posts?sort=likes&page=0');
+    let url = '/api/posts?sort=likes&page=0';
+    if (regionId) {
+        url += `&regionId=${regionId}`;
+    }
+
+    const response = await fetch(url);
     if (!response.ok) {
         return;
     }
@@ -40,6 +45,8 @@ async function loadPopularPosts() {
 
     if (data.postList.length > 0) {
         renderSelectedPost(data.postList[0]);
+    } else {
+        document.getElementById('selectedPost').innerHTML = '';
     }
 }
 
@@ -62,5 +69,14 @@ function renderSelectedPost(post) {
 
     box.append(title, meta);
 }
+
+document.querySelectorAll('.region-filter button').forEach(button => {
+    button.addEventListener('click', () => {
+        document.querySelectorAll('.region-filter button').forEach(other => {
+            other.classList.toggle('active', other === button);
+        });
+        loadPopularPosts(button.dataset.regionId);
+    });
+});
 
 loadPopularPosts();
