@@ -20,7 +20,6 @@ import starsoverme.domain.post.entity.ShootingSettingEntity;
 import java.util.List;
 import java.util.Map;
 
-// 게시글 Entity <-> DTO 변환
 public final class PostConverter {
     private PostConverter() {
     }

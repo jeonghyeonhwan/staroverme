@@ -26,6 +26,7 @@ public enum ErrorCode {
     INVALID_PHOTO_EXTENSION(HttpStatus.BAD_REQUEST, 1204, "jpg, jpeg, png, webp 사진만 올릴 수 있습니다."),
     FAILED_PHOTO_UPLOAD(HttpStatus.INTERNAL_SERVER_ERROR, 1205, "사진 저장에 실패했습니다."),
     DUPLICATE_REPORT(HttpStatus.CONFLICT, 1206, "이미 신고한 게시글입니다."),
+    FOLLOWER_ONLY_POST(HttpStatus.FORBIDDEN, 1207, "팔로워만 볼 수 있는 게시글입니다."),
 
     // 댓글 : 1300 ~ 1399
 

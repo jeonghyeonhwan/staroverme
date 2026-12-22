@@ -5,7 +5,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -39,9 +39,9 @@ public class PostController {
     @GetMapping("/{postId}")
     public ResponseEntity<PostDetailResponse> getPostDetail(
             @PathVariable Long postId,
-            Authentication authentication
+            @AuthenticationPrincipal Long loginUserId
     ) {
-        return ResponseEntity.ok(postService.getPostDetail(postId, getLoginUserId(authentication)));
+        return ResponseEntity.ok(postService.getPostDetail(postId, loginUserId));
     }
 
     // 게시글 목록 조회
@@ -50,9 +50,11 @@ public class PostController {
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) Long regionId,
             @RequestParam(defaultValue = "latest") String sort,
-            @RequestParam(defaultValue = "0") int page
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "false") boolean followOnly,
+            @AuthenticationPrincipal Long loginUserId
     ) {
-        return ResponseEntity.ok(postService.getPostList(keyword, regionId, sort, page));
+        return ResponseEntity.ok(postService.getPostList(keyword, regionId, sort, page, followOnly, loginUserId));
     }
 
     // 게시글 작성
@@ -61,13 +63,13 @@ public class PostController {
             @RequestPart("request") @Valid PostCreateRequest request,
             @RequestPart("representativePhoto") MultipartFile representativePhoto,
             @RequestPart(value = "photoList", required = false) List<MultipartFile> photoList,
-            Authentication authentication
+            @AuthenticationPrincipal Long loginUserId
     ) {
         PostCreateResponse response = postService.createPost(
                 request,
                 representativePhoto,
                 photoList,
-                getLoginUserId(authentication)
+                loginUserId
         );
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
@@ -77,9 +79,9 @@ public class PostController {
     public ResponseEntity<Void> updatePost(
             @PathVariable Long postId,
             @RequestBody @Valid PostUpdateRequest request,
-            Authentication authentication
+            @AuthenticationPrincipal Long loginUserId
     ) {
-        postService.updatePost(postId, request, getLoginUserId(authentication));
+        postService.updatePost(postId, request, loginUserId);
         return ResponseEntity.ok().build();
     }
 
@@ -87,9 +89,9 @@ public class PostController {
     @DeleteMapping("/{postId}")
     public ResponseEntity<Void> deletePost(
             @PathVariable Long postId,
-            Authentication authentication
+            @AuthenticationPrincipal Long loginUserId
     ) {
-        postService.deletePost(postId, getLoginUserId(authentication));
+        postService.deletePost(postId, loginUserId);
         return ResponseEntity.noContent().build();
     }
 
@@ -97,9 +99,9 @@ public class PostController {
     @PostMapping("/{postId}/likes")
     public ResponseEntity<PostLikeResponse> likePost(
             @PathVariable Long postId,
-            Authentication authentication
+            @AuthenticationPrincipal Long loginUserId
     ) {
-        PostLikeResponse response = postService.likePost(postId, getLoginUserId(authentication));
+        PostLikeResponse response = postService.likePost(postId, loginUserId);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
@@ -107,9 +109,9 @@ public class PostController {
     @DeleteMapping("/{postId}/likes")
     public ResponseEntity<PostLikeResponse> unlikePost(
             @PathVariable Long postId,
-            Authentication authentication
+            @AuthenticationPrincipal Long loginUserId
     ) {
-        return ResponseEntity.ok(postService.unlikePost(postId, getLoginUserId(authentication)));
+        return ResponseEntity.ok(postService.unlikePost(postId, loginUserId));
     }
 
     // 게시글 신고
@@ -117,17 +119,9 @@ public class PostController {
     public ResponseEntity<Void> reportPost(
             @PathVariable Long postId,
             @RequestBody @Valid PostReportRequest request,
-            Authentication authentication
+            @AuthenticationPrincipal Long loginUserId
     ) {
-        postService.reportPost(postId, request, getLoginUserId(authentication));
+        postService.reportPost(postId, request, loginUserId);
         return ResponseEntity.status(HttpStatus.CREATED).build();
-    }
-
-    // JWT 토큰에서 회원 번호 꺼내기
-    private Long getLoginUserId(Authentication authentication) {
-        if (authentication == null) {
-            return null;
-        }
-        return Long.valueOf(authentication.getName());
     }
 }

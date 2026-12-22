@@ -35,6 +35,7 @@ import starsoverme.domain.post.repository.PostRepository;
 import starsoverme.domain.post.repository.ShootingSettingRepository;
 import starsoverme.exceptions.BusinessException;
 import starsoverme.exceptions.ErrorCode;
+import starsoverme.domain.follow.repository.FollowRepository;
 
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -56,12 +57,13 @@ public class PostService {
     private final PostPhotoStorage postPhotoStorage;
     private final PostLikeRepository postLikeRepository;
     private final PostReportRepository postReportRepository;
+    private final FollowRepository followRepository;
 
     // 게시글 상세 조회
     @Transactional
     public PostDetailResponse getPostDetail(Long postId, Long loginUserId) {
         // 1. 삭제되지 않은 게시글 조회
-        PostEntity post = getNormalPost(postId);
+        PostEntity post = getViewablePost(postId, loginUserId);
 
         // 2. 조회수 증가
         post.increaseViewCount();
@@ -93,15 +95,19 @@ public class PostService {
     }
 
     // 게시글 목록 조회 (전체 공개 + 삭제 안 된 글만)
-    // TODO 팔로우 기능 머지 후 팔로우 공개 글, 팔로우 글만 보기 추가
     @Transactional(readOnly = true)
     public PostListResponse getPostList(
             String keyword,
             Long regionId,
             String sort,
-            int page
+            int page,
+            boolean followOnly,
+            Long loginUserId
     ) {
-        // 1. 빈 검색어는 null로 바꿔서 "검색 안 함"으로 처리
+        if (followOnly) {
+            requireLogin(loginUserId);
+        }
+        // 1. 빈 검색어는 null로 바꿈
         String searchKeyword = (keyword == null || keyword.isBlank()) ? null : keyword.trim();
 
         // 2. 페이징
@@ -111,6 +117,8 @@ public class PostService {
         Slice<PostEntity> postSlice = postRepository.searchPostList(
                 PostStatus.NORMAL,
                 PostVisibility.PUBLIC,
+                loginUserId,
+                followOnly,
                 regionId,
                 searchKeyword,
                 pageable
@@ -278,7 +286,7 @@ public class PostService {
     public PostLikeResponse likePost(Long postId, Long loginUserId) {
         // 1. 로그인 확인 + 삭제되지 않은 게시글 조회
         requireLogin(loginUserId);
-        PostEntity post = getNormalPost(postId);
+        PostEntity post = getViewablePost(postId, loginUserId);
 
         // 2. 이미 눌렀으면 거절 (같은 회원·게시글 중복 방지)
         if (postLikeRepository.existsByPost_PostIdAndUser_UserId(postId, loginUserId)) {
@@ -323,7 +331,7 @@ public class PostService {
     ) {
         // 1. 로그인 확인 + 게시글 조회
         requireLogin(loginUserId);
-        PostEntity post = getNormalPost(postId);
+        PostEntity post = getViewablePost(postId, loginUserId);
 
         // 2. 신고 2번 거절
         if (postReportRepository.existsByPost_PostIdAndReporter_UserId(postId, loginUserId)) {
@@ -339,6 +347,22 @@ public class PostService {
     private PostEntity getNormalPost(Long postId) {
         return postRepository.findByPostIdAndStatus(postId, PostStatus.NORMAL)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_POST));
+    }
+
+    // 볼수있는 게시글 조회
+    private PostEntity getViewablePost(Long postId, Long loginUserId) {
+        PostEntity post = getNormalPost(postId);
+        if (post.getVisibility() == PostVisibility.PUBLIC) {
+            return post;
+        }
+
+        boolean viewable = loginUserId != null
+                && (post.isOwner(loginUserId)
+                || followRepository.existsByFollowingIdAndFollowerId(post.getUser().getUserId(), loginUserId));
+        if (!viewable) {
+            throw new BusinessException(ErrorCode.FOLLOWER_ONLY_POST);
+        }
+        return post;
     }
 
     // 삭제되지 않은 게시글을 찾고, 로그인 사용자가 작성자인지 확인
