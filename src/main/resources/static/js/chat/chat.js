@@ -37,11 +37,18 @@ async function loadChatRooms() {
     }
 
     const chatRooms = await response.json();
+    chatRooms.sort((a, b) =>
+        (b.lastMessageAt || '').localeCompare(a.lastMessageAt || '')
+    );
     list.innerHTML = '';
 
     chatRooms.forEach(chatRoom => {
         const item = document.createElement('div');
         item.className = 'chat-room-item';
+        item.dataset.chatRoomId = chatRoom.chatRoomId;
+        if (selectedRoom && selectedRoom.chatRoomId === chatRoom.chatRoomId) {
+            item.classList.add('active');
+        }
 
         const avatar = document.createElement('div');
         avatar.className = 'chat-avatar';
@@ -60,14 +67,25 @@ async function loadChatRooms() {
             ? chatRoom.lastMessageAt.substring(11, 16)
             : '';
 
+        const bottom = document.createElement('div');
+        bottom.className = 'chat-room-summary-bottom';
+
         const lastMessage = document.createElement('p');
         lastMessage.textContent = chatRoom.lastMessageContent || '메시지 없음';
 
+        bottom.appendChild(lastMessage);
+        if (chatRoom.unreadCount > 0) {
+            const unread = document.createElement('span');
+            unread.className = 'unread-count';
+            unread.textContent = chatRoom.unreadCount;
+            bottom.appendChild(unread);
+        }
+
         top.append(nickname, time);
-        summary.append(top, lastMessage);
+        summary.append(top, bottom);
         item.append(avatar, summary);
 
-        item.addEventListener('click', () => {
+        item.addEventListener('click', async () => {
             document.querySelectorAll('.chat-room-item').forEach(el => {
                 el.classList.remove('active');
             });
@@ -75,7 +93,8 @@ async function loadChatRooms() {
             selectedRoom = chatRoom;
             document.getElementById('targetNickname').textContent =
                 chatRoom.targetNickname;
-            loadMessages();
+            await loadMessages();
+            loadChatRooms();
             if (client.connected) {
                 subscribeRoom();
             }
@@ -147,4 +166,15 @@ document.getElementById('messageForm').addEventListener('submit', event => {
     input.value = '';
 });
 
-loadChatRooms();
+loadChatRooms().then(() => {
+    const roomId = new URLSearchParams(location.search).get('roomId');
+    if (!roomId) {
+        return;
+    }
+
+    document.querySelectorAll('.chat-room-item').forEach(item => {
+        if (item.dataset.chatRoomId === roomId) {
+            item.click();
+        }
+    });
+});

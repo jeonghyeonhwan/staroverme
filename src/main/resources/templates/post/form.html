@@ -87,18 +87,20 @@
         <div class="post-form-column">
             <!-- 촬영 장소 · 촬영 일시 -->
             <section class="post-box">
-                <!-- TODO 카카오 장소 검색·지도 연결 (WBS-POST-009, 010) : 지금은 주소와 좌표를 직접 입력 -->
-                <label class="post-label" for="shootingLocationAddress">촬영 장소 <em class="required">*</em></label>
-                <input id="shootingLocationAddress" class="post-input" type="text" maxlength="255"
-                       placeholder="예) 강원 강릉시 왕산면 안반데기길" th:value="${post?.shootingLocationAddress}">
-                <p id="shootingLocationAddressMsg" class="post-field-msg"></p>
-
+                <label class="post-label" for="placeKeyword">촬영 장소 <em class="required">*</em></label>
                 <div class="post-input-row">
-                    <input id="latitude" class="post-input" type="number" step="any" placeholder="위도 (선택)"
-                           aria-label="위도" th:value="${post?.latitude}">
-                    <input id="longitude" class="post-input" type="number" step="any" placeholder="경도 (선택)"
-                           aria-label="경도" th:value="${post?.longitude}">
+                    <input id="placeKeyword" class="post-input" type="text"
+                           placeholder="장소명 검색 (예: 안반데기)">
+                    <button id="placeSearchButton" class="post-button" type="button">검색</button>
                 </div>
+                <ul id="placeResultList" class="place-result-list"></ul>
+                <input id="shootingLocationAddress" class="post-input" type="text" maxlength="255"
+                       placeholder="선택한 장소 주소" th:value="${post?.shootingLocationAddress}">
+                <p id="shootingLocationAddressMsg" class="post-field-msg"></p>
+                <div id="placeMap" class="place-map"></div>
+
+                <input id="latitude" type="hidden" th:value="${post?.latitude}">
+                <input id="longitude" type="hidden" th:value="${post?.longitude}">
                 <p id="latitudeMsg" class="post-field-msg"></p>
 
                 <label class="post-label" for="shootingDay">촬영 일시 <em class="required">*</em></label>
@@ -156,7 +158,9 @@
     </div>
 </dialog>
 
+<script th:src="@{https://dapi.kakao.com/v2/maps/sdk.js(appkey=${kakaoJavascriptKey},libraries=services)}"></script>
 <script th:src="@{/js/common/auth/api.js}"></script>
+<script th:src="@{/js/post/place.js}"></script>
 <script th:src="@{/js/post/form.js}"></script>
 </body>
 </html>

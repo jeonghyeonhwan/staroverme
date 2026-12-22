@@ -14,7 +14,9 @@
 
 <div th:replace="~{fragments/header :: header}"></div>
 
-<main id="postDetail" class="post-page post-detail" th:data-post-id="${post.postId}">
+<main id="postDetail" class="post-page post-detail"
+      th:data-post-id="${post.postId}"
+      th:data-writer-id="${post.writerId}">
     <article class="post-main">
         <!-- ① 작성자 · 신고 / 수정 · 삭제 -->
         <div class="post-box post-writer">
@@ -27,6 +29,10 @@
             <th:block th:if="${post.owner}">
                 <a class="post-button small" th:href="@{/posts/{id}/edit(id=${post.postId})}">수정</a>
                 <button id="deleteOpenButton" class="post-button small danger" type="button">삭제</button>
+            </th:block>
+            <th:block th:unless="${post.owner}">
+                <button id="followButton" class="post-button small" type="button">팔로우</button>
+                <button id="chatStartButton" class="post-button small" type="button">채팅</button>
             </th:block>
             <button id="reportOpenButton" class="post-button small" type="button" th:unless="${post.owner}">신고</button>
         </div>
@@ -117,5 +123,6 @@
 <script th:src="@{/js/common/auth/api.js}"></script>
 <script th:src="@{/js/post/detail.js}"></script>
 <script th:src="@{/js/comment/comment.js}"></script>
+<script th:src="@{/js/post/follow.js}"></script>
 </body>
 </html>

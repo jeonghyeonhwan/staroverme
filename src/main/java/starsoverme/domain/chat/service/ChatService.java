@@ -50,7 +50,7 @@ public class ChatService {
         for (ChatRoomMember member : chatRoomMemberRepository.findAllByUserId(userId)) {
             Long chatRoomId = member.getChatRoom().getId();
             if (chatRoomMemberRepository.existsByChatRoomIdAndUserId(chatRoomId, targetUserId)) {
-                return toChatRoomResponse(member.getChatRoom(), targetUserId);
+                return toChatRoomResponse(member.getChatRoom(), userId, targetUserId);
             }
         }
 
@@ -71,7 +71,7 @@ public class ChatService {
                         .userId(targetUserId)
                         .build()
         );
-        return toChatRoomResponse(chatRoom, targetUserId);
+        return toChatRoomResponse(chatRoom, userId, targetUserId);
     }
 
     public List<ChatRoomResponse> getChatRoomList(Long userId) {
@@ -87,7 +87,7 @@ public class ChatService {
                 }
             }
 
-            chatRoomResponseList.add(toChatRoomResponse(chatRoom, targetUserId));
+            chatRoomResponseList.add(toChatRoomResponse(chatRoom, userId, targetUserId));
         }
 
         return chatRoomResponseList;
@@ -145,6 +145,7 @@ public class ChatService {
 
     private ChatRoomResponse toChatRoomResponse(
             ChatRoom chatRoom,
+            Long userId,
             Long targetUserId
     ) {
         String targetNickname = authRepository.findById(targetUserId)
@@ -156,14 +157,16 @@ public class ChatService {
                 .map(ChatMessage::getContent)
                 .orElse(null);
 
+        long unreadCount = chatMessageRepository
+                .countByChatRoomIdAndSenderIdNotAndReadFalse(chatRoom.getId(), userId);
+
         return ChatRoomResponse.builder()
                 .chatRoomId(chatRoom.getId())
                 .targetUserId(targetUserId)
                 .targetNickname(targetNickname)
                 .lastMessageContent(lastMessageContent)
                 .lastMessageAt(chatRoom.getLastMessageAt())
+                .unreadCount(unreadCount)
                 .build();
     }
-
-
 }
