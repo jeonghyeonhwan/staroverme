@@ -1,4 +1,4 @@
-package starsoverme.domain.post.entity;
+package starsoverme.domain.like.entity;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -13,6 +13,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import starsoverme.domain.auth.entity.AuthEntity;
+import starsoverme.domain.post.entity.PostEntity;
 
 import java.time.LocalDateTime;
 
@@ -20,7 +21,7 @@ import java.time.LocalDateTime;
 @Table(name = "post_like")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class PostLikeEntity {
+public class LikeEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long likeId;
@@ -36,7 +37,7 @@ public class PostLikeEntity {
     private LocalDateTime likedAt;
 
     @Builder
-    private PostLikeEntity(PostEntity post, AuthEntity user) {
+    private LikeEntity(PostEntity post, AuthEntity user) {
         this.post = post;
         this.user = user;
         this.likedAt = LocalDateTime.now();

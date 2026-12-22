@@ -5,7 +5,6 @@ import starsoverme.domain.auth.entity.AuthEntity;
 import starsoverme.domain.post.dto.PostCreateRequest;
 import starsoverme.domain.post.dto.PostCreateResponse;
 import starsoverme.domain.post.dto.PostDetailResponse;
-import starsoverme.domain.post.dto.PostLikeResponse;
 import starsoverme.domain.post.dto.PostListResponse;
 import starsoverme.domain.post.dto.PostReportRequest;
 import starsoverme.domain.post.dto.PostSummaryResponse;
@@ -168,15 +167,6 @@ public final class PostConverter {
                 .aperture(request.getAperture())
                 .shutterSpeed(request.getShutterSpeed())
                 .focalLength(request.getFocalLength())
-                .build();
-    }
-
-    // [Entity] 게시글 + 좋아요 -> [DTO] 좋아요
-    public static PostLikeResponse toLikeResponse(PostEntity post, boolean liked) {
-        return PostLikeResponse.builder()
-                .postId(post.getPostId())
-                .liked(liked)
-                .likeCount(post.getLikeCount())
                 .build();
     }
 
