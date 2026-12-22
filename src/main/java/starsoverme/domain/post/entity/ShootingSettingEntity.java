@@ -1,5 +1,6 @@
 package starsoverme.domain.post.entity;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
@@ -16,11 +17,16 @@ public class ShootingSettingEntity {
     @Id
     private Long postId;
 
+    @Column(length = 100)
     private String camera;
+    @Column(length = 100)
     private String lens;
     private Integer iso;
+    @Column(length = 20)
     private String aperture;
+    @Column(length = 20)
     private String shutterSpeed;
+    @Column(length = 20)
     private String focalLength;
 
     @Builder
