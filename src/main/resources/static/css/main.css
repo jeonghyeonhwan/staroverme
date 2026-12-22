@@ -233,3 +233,38 @@
 .popular-post-card {
     cursor: pointer;
 }
+
+.selected-post a {
+    display: inline-block;
+    margin-top: 14px;
+    padding: 9px 16px;
+    border-radius: 999px;
+    background: #191919;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.selected-post a:hover {
+    background: #333333;
+}
+
+.popular-post-card {
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.popular-post-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.12);
+}
+.observation-index-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 9px 0;
+    border-bottom: 1px solid #eeeeee;
+    font-size: 14px;
+}
+
+.observation-index-row strong {
+    font-size: 16px;
+}

@@ -81,6 +81,97 @@ a {
     font-weight: 700;
 }
 
+.header-actions button {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    cursor: pointer;
+}
+
+.notification-wrap {
+    position: relative;
+}
+
+#notificationButton {
+    position: relative;
+    font-size: 16px;
+}
+
+.notification-badge {
+    position: absolute;
+    top: -7px;
+    right: -10px;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: #d92d20;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 17px;
+    text-align: center;
+}
+
+.notification-panel {
+    position: absolute;
+    top: 34px;
+    right: 0;
+    width: 340px;
+    max-height: 420px;
+    overflow-y: auto;
+    border: 1px solid #dddddd;
+    border-radius: 12px;
+    background: #ffffff;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
+    z-index: 100;
+}
+
+.notification-panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 16px;
+    border-bottom: 1px solid #eeeeee;
+}
+
+.notification-panel-header button {
+    color: #555555;
+    font-size: 13px;
+}
+
+.notification-item {
+    display: block;
+    width: 100%;
+    padding: 13px 16px;
+    border-bottom: 1px solid #f2f2f2;
+    text-align: left;
+}
+
+.notification-item:hover {
+    background: #f8f8f8;
+}
+
+.notification-item.unread {
+    background: #f3f7ff;
+    font-weight: 700;
+}
+
+.notification-item time {
+    display: block;
+    margin-top: 5px;
+    color: #888888;
+    font-size: 12px;
+    font-weight: 400;
+}
+
+.notification-empty {
+    padding: 28px 16px;
+    color: #777777;
+    text-align: center;
+}
+
 @media (max-width: 900px) {
     .site-header {
         padding: 0 18px;
@@ -95,12 +186,83 @@ a {
     .header-actions {
         margin-left: auto;
     }
-
 }
-.header-actions button {
-    padding: 0;
-    border: 0;
-    background: none;
-    font: inherit;
-    cursor: pointer;
+
+.notification-panel {
+    border-radius: 16px;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.18);
+}
+
+.notification-panel-header {
+    padding: 16px 18px;
+    font-size: 15px;
+}
+
+.notification-panel-header button:hover {
+    color: #191919;
+    text-decoration: underline;
+}
+
+.notification-item {
+    padding: 14px 18px;
+    font-size: 14px;
+    line-height: 1.45;
+}
+
+.notification-item.unread {
+    box-shadow: inset 3px 0 0 #2f6fed;
+}
+
+.notification-list .notification-item {
+    padding: 14px 18px;
+}
+
+.notification-list .notification-item.unread {
+    background: #f3f7ff;
+}
+
+.notification-tabs {
+    display: flex;
+    gap: 8px;
+    padding: 10px 16px;
+    border-bottom: 1px solid #eeeeee;
+}
+
+.notification-tabs button {
+    padding: 6px 14px;
+    border: 1px solid #dddddd;
+    border-radius: 999px;
+    color: #555555;
+    font-size: 13px;
+}
+
+.notification-tabs button.active {
+    border-color: #191919;
+    background: #191919;
+    color: #ffffff;
+    font-weight: 700;
+}
+.chat-link {
+    position: relative;
+}
+
+.chat-badge {
+    display: inline-block;
+    min-width: 18px;
+    height: 18px;
+    margin-left: 5px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: #e5484d;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 18px;
+    text-align: center;
+    vertical-align: top;
+}
+
+.notification-list {
+    max-height: 360px;
+    overflow-y: auto;
 }

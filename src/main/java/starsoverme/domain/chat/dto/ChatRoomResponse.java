@@ -10,6 +10,7 @@ public record ChatRoomResponse(
         Long targetUserId,
         String targetNickname,
         String lastMessageContent,
-        LocalDateTime lastMessageAt
+        LocalDateTime lastMessageAt,
+        long unreadCount
 ) {
 }

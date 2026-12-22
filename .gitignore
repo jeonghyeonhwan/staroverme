@@ -1,5 +1,4 @@
 .env
-src/main/resources/static/images
 HELP.md
 target/
 .mvn/wrapper/maven-wrapper.jar
@@ -38,3 +37,4 @@ build/
 
 ### 게시글 테스트 업로드 파일 ###
 uploads/
+.DS_Store
