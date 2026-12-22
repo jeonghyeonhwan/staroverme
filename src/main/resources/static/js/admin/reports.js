@@ -11,14 +11,14 @@
         2: "신고 처리 완료 · 신고자에게 안내"
     };
 
-    // 목록 컬럼. onlyAll : '전체' 탭에서만 표시
+    // 목록 컬럼. tabs : 해당 탭에서만 표시 ("" = 전체), 없으면 모든 탭에 표시
     const COLUMNS = [
-        { title: "신고 번호", text: r => r.reportId ?? "-", onlyAll: true },
+        {title: "신고 번호", text: r => r.reportId ?? "-"},
         { title: "대상 게시글", text: postLabel },
         { title: "신고 사유", text: r => r.reason ?? "-", className: "table__reason" },
         { title: "신고자", text: reporterLabel },
         { title: "신고일", text: r => formatDate(r.reportedAt) },
-        { title: "처리일", text: r => formatDate(r.processedAt), onlyAll: true },
+        {title: "처리일", text: r => formatDate(r.processedAt), tabs: ["", "DONE"]},
         { title: "처리 상태", text: r => STATUS_LABELS[r.status] ?? "-", statusColor: true }
     ];
 
@@ -114,7 +114,7 @@
     }
 
     function renderTable() {
-        const columns = COLUMNS.filter(column => !column.onlyAll || currentStatus === "");
+        const columns = COLUMNS.filter(column => !column.tabs || column.tabs.includes(currentStatus));
 
         const headCells = columns.map(column => {
             const th = document.createElement("th");
