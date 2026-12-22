@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import starsoverme.domain.auth.entity.AuthEntity;
 import starsoverme.domain.auth.repository.AuthRepository;
+import starsoverme.domain.follow.repository.FollowRepository;
 import starsoverme.domain.post.converter.PostConverter;
 import starsoverme.domain.post.dto.PostCreateRequest;
 import starsoverme.domain.post.dto.PostCreateResponse;
@@ -56,18 +57,20 @@ public class PostService {
     private final PostPhotoStorage postPhotoStorage;
     private final PostLikeRepository postLikeRepository;
     private final PostReportRepository postReportRepository;
+    private final FollowRepository followRepository;
 
     // 게시글 상세 조회
     @Transactional
     public PostDetailResponse getPostDetail(Long postId, Long loginUserId) {
         // 1. 삭제되지 않은 게시글 조회
-        PostEntity post = getNormalPost(postId);
+        PostEntity post = getViewablePost(postId, loginUserId);
 
         // 2. 조회수 증가
         post.increaseViewCount();
 
         // 3. 사진, 해시태그 조회
-        List<PostPhotoEntity> photoList = postPhotoRepository.findByPost_PostIdOrderByPhotoIdAsc(postId);
+        List<PostPhotoEntity> photoList =
+                postPhotoRepository.findByPost_PostIdOrderByRepresentativeDescPhotoIdAsc(postId);
         List<PostHashtagEntity> postHashtagList = postHashtagRepository.findByPost_PostId(postId);
 
         // 4. 촬영 설정값: 권한이 있을 때만 조회
@@ -92,25 +95,31 @@ public class PostService {
         );
     }
 
-    // 게시글 목록 조회 (전체 공개 + 삭제 안 된 글만)
-    // TODO 팔로우 기능 머지 후 팔로우 공개 글, 팔로우 글만 보기 추가
+    // 게시글 목록 조회
     @Transactional(readOnly = true)
     public PostListResponse getPostList(
             String keyword,
             Long regionId,
             String sort,
-            int page
+            int page,
+            boolean followOnly,
+            Long loginUserId
     ) {
-        // 1. 빈 검색어는 null로 바꿔서 "검색 안 함"으로 처리
+        if (followOnly) {
+            requireLogin(loginUserId);
+        }
+        // 1. 빈 검색어는 null로 바꿈
         String searchKeyword = (keyword == null || keyword.isBlank()) ? null : keyword.trim();
 
         // 2. 페이징
-        Pageable pageable = PageRequest.of(page, PAGE_SIZE, toSort(sort));
+        Pageable pageable = PageRequest.of(Math.max(page, 0), PAGE_SIZE, toSort(sort));
 
         // 3. 조건에 맞는 게시글 조회
         Slice<PostEntity> postSlice = postRepository.searchPostList(
                 PostStatus.NORMAL,
                 PostVisibility.PUBLIC,
+                loginUserId,
+                followOnly,
                 regionId,
                 searchKeyword,
                 pageable
@@ -155,13 +164,7 @@ public class PostService {
 
         // 4. 사진 저장: 대표 사진 먼저 → 추가 사진 순서
         savePhoto(post, user, representativePhoto, true);
-        if (photoList != null) {
-            for (MultipartFile photo : photoList) {
-                if (!photo.isEmpty()) {
-                    savePhoto(post, user, photo, false);
-                }
-            }
-        }
+        savePhotoList(post, user, photoList);
 
         // 5. 해시태그 저장
         saveHashtagList(post, request.getHashtagList());
@@ -191,6 +194,47 @@ public class PostService {
                 .representative(representative)
                 .build());
     }
+    // 기타 사진 여러 장 저장
+    private void savePhotoList(
+            PostEntity post,
+            AuthEntity user,
+            List<MultipartFile> photoList
+    ) {
+        if (photoList == null) {
+            return;
+        }
+        for (MultipartFile photo : photoList) {
+            if (!photo.isEmpty()) {
+                savePhoto(post, user, photo, false);
+            }
+        }
+    }
+
+    // 사진 수정
+    private void updatePhotoList(
+            PostEntity post,
+            List<Long> deletePhotoIdList,
+            MultipartFile representativePhoto,
+            List<MultipartFile> photoList
+    ) {
+        boolean representativeChanged = representativePhoto != null && !representativePhoto.isEmpty();
+        List<Long> deleteIdList = (deletePhotoIdList == null) ? List.of() : deletePhotoIdList;
+        List<PostPhotoEntity> currentPhotoList =
+                postPhotoRepository.findByPost_PostIdOrderByRepresentativeDescPhotoIdAsc(post.getPostId());
+        for (PostPhotoEntity photo : currentPhotoList) {
+            boolean deleteRequested = deleteIdList.contains(photo.getPhotoId());
+            if (photo.isRepresentative() && deleteRequested && !representativeChanged) {
+                throw new BusinessException(ErrorCode.REQUIRED_REPRESENTATIVE_PHOTO);
+            }
+            if (deleteRequested || (photo.isRepresentative() && representativeChanged)) {
+                postPhotoRepository.delete(photo);
+            }
+        }
+        if (representativeChanged) {
+            savePhoto(post, post.getUser(), representativePhoto, true);
+        }
+        savePhotoList(post, post.getUser(), photoList);
+    }
 
     // 해시태그 저장: '#' 제거, 공백 정리, 중복 제외, 이미 있는 태그 재사용
     private void saveHashtagList(PostEntity post, List<String> hashtagList) {
@@ -202,7 +246,7 @@ public class PostService {
             if (hashtag == null) {
                 continue;
             }
-            String tagName = hashtag.replace("#", "").trim();
+            String tagName = hashtag.replace("#", "").trim().toLowerCase();
             if (!tagName.isEmpty()) {
                 tagNameSet.add(tagName);
             }
@@ -241,9 +285,15 @@ public class PostService {
                 .orElse(false);
     }
 
-    // 게시글 수정 (작성자 본인만)
+    // 게시글 수정
     @Transactional
-    public void updatePost(Long postId, PostUpdateRequest request, Long loginUserId) {
+    public void updatePost(
+            Long postId,
+            PostUpdateRequest request,
+            MultipartFile representativePhoto,
+            List<MultipartFile> photoList,
+            Long loginUserId
+    ) {
         // 1. 수정할 게시글 조회 + 작성자 확인
         PostEntity post = getOwnedPost(postId, loginUserId);
 
@@ -264,6 +314,9 @@ public class PostService {
 
         // 4. 촬영 설정값 수정
         updateShootingSetting(postId, request);
+
+        // 5. 사진 수정
+        updatePhotoList(post, request.getDeletePhotoIdList(), representativePhoto, photoList);
     }
 
     // 게시글 삭제
@@ -278,7 +331,7 @@ public class PostService {
     public PostLikeResponse likePost(Long postId, Long loginUserId) {
         // 1. 로그인 확인 + 삭제되지 않은 게시글 조회
         requireLogin(loginUserId);
-        PostEntity post = getNormalPost(postId);
+        PostEntity post = getViewablePost(postId, loginUserId);
 
         // 2. 이미 눌렀으면 거절 (같은 회원·게시글 중복 방지)
         if (postLikeRepository.existsByPost_PostIdAndUser_UserId(postId, loginUserId)) {
@@ -323,7 +376,7 @@ public class PostService {
     ) {
         // 1. 로그인 확인 + 게시글 조회
         requireLogin(loginUserId);
-        PostEntity post = getNormalPost(postId);
+        PostEntity post = getViewablePost(postId, loginUserId);
 
         // 2. 신고 2번 거절
         if (postReportRepository.existsByPost_PostIdAndReporter_UserId(postId, loginUserId)) {
@@ -339,6 +392,22 @@ public class PostService {
     private PostEntity getNormalPost(Long postId) {
         return postRepository.findByPostIdAndStatus(postId, PostStatus.NORMAL)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_POST));
+    }
+
+    // 볼수있는 게시글 조회
+    private PostEntity getViewablePost(Long postId, Long loginUserId) {
+        PostEntity post = getNormalPost(postId);
+        if (post.getVisibility() == PostVisibility.PUBLIC) {
+            return post;
+        }
+
+        boolean viewable = loginUserId != null
+                && (post.isOwner(loginUserId)
+                || followRepository.existsByFromUserIdAndToUserId(loginUserId, post.getUser().getUserId()));
+        if (!viewable) {
+            throw new BusinessException(ErrorCode.FOLLOWER_ONLY_POST);
+        }
+        return post;
     }
 
     // 삭제되지 않은 게시글을 찾고, 로그인 사용자가 작성자인지 확인

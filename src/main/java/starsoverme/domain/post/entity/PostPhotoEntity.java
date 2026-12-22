@@ -32,6 +32,7 @@ public class PostPhotoEntity {
     @JoinColumn(name = "user_id")
     private AuthEntity user;
 
+    @Column(nullable = false, length = 500)
     private String filePath;
 
     @Column(name = "is_representative")
@@ -39,8 +40,9 @@ public class PostPhotoEntity {
 
     @Column(name = "is_map_visible")
     private boolean mapVisible;
-
+    @Column(length = 30)
     private String sido;
+    @Column(length = 30)
     private String sigungu;
 
     @Builder
