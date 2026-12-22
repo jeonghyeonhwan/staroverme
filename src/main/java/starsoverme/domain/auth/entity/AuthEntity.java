@@ -40,6 +40,7 @@ public class AuthEntity {
     private boolean spotAlarm = true;
     private LocalDateTime createdAt = LocalDateTime.now();
     private LocalDateTime withdrawnAt;
+    private String customerKey; // 카드 등록전 고객코드 구독 진입 시 부여(조성식 2026-12-11)
 
     @Builder
     private AuthEntity(

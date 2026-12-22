@@ -7,9 +7,16 @@ import starsoverme.domain.auth.dto.AuthRegisterRequest;
 import starsoverme.domain.auth.dto.AuthRegisterResponse;
 import starsoverme.domain.auth.entity.AuthEntity;
 
+import java.util.List;
+import java.util.Map;
+
 public interface AuthService {
 
     AuthRegisterResponse createUser(AuthRegisterRequest reqDto);
 
     AuthEntity validateUser(@Valid AuthLoginRequest reqDto);
+
+    String getNickname(Long userId);
+
+    Map<Long, String> getNicknameMap(List<Long> userIdList);
 }
