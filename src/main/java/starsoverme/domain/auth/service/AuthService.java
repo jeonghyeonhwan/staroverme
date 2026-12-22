@@ -22,4 +22,6 @@ public interface AuthService {
     Map<Long, String> getNicknameMap(List<Long> userIdList);
 
     Optional<AuthEntity> findById(Long userId);
+
+    String getEmail(Long userId);
 }
