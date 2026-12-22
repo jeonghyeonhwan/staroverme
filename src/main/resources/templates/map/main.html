@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>Stars over me</title>
+
+    <style>
+        /* 작은 사진 마커 */
+        .photo-marker {
+            width: 70px;
+            height: 70px;
+            object-fit: cover;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+        /* 미리보기 전체 영역 */
+        .photo-preview {
+            width: 250px;
+            padding: 10px;
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            white-space: normal;
+        }
+
+        /* 미리보기 사진 */
+        .preview-image {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+            border-radius: 8px;
+        }
+
+        /* 게시글 제목 */
+        .photo-preview h3 {
+            font-size: 16px;
+            margin: 10px 0;
+        }
+
+        /* 촬영 정보 */
+        .detail-text {
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        /* 상세 보기 */
+        .photo-preview a {
+            display: inline-block;
+            font-size: 13px;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+
+<body>
+<h2>밤하늘 사진 지도</h2>
+
+<!-- 지도가 표시될 공간 12/19 정몽현-->
+<div id="map" style="width:100%; height:500px;"></div>
+<!-- 서버에서 전달받은 사진 목록 -->
+<div id="photoList" hidden>
+
+    <div class="photo-item"
+         th:each="photo : ${photos}"
+         th:data-latitude="${photo.latitude}"
+         th:data-longitude="${photo.longitude}">
+
+        <!-- 작은 사진 마커 -->
+        <img class="photo-marker"
+             th:src="${photo.imageUrl}"
+             th:alt="${photo.title}">
+
+        <!-- 미리보기 -->
+        <div class="photo-preview">
+
+            <img class="preview-image"
+                 th:src="${photo.imageUrl}"
+                 th:alt="${photo.title}">
+
+            <h3 th:text="${photo.title}"></h3>
+
+            <div class="detail-text">
+                <div th:text="'위치 : ' + ${photo.location}"></div>
+                <div th:text="'시간 : ' + ${photo.shootingTime}"></div>
+                <div th:text="'내용 : ' + ${photo.description}"></div>
+            </div>
+
+            <a th:href="${photo.postUrl}">상세 보기</a>
+
+        </div>
+
+    </div>
+
+</div>
+<!-- 카카오맵 JavaScript SDK 12/19 정몽현-->
+<script th:src="@{https://dapi.kakao.com/v2/maps/sdk.js(appkey=${kakaoJavascriptKey})}"></script>
+
+<script>
+    // 지도 영역 가져오기
+    const container = document.getElementById('map');
+
+    // 지도 설정
+    const options = {
+        center: new kakao.maps.LatLng(36.5, 128.0),
+        level: 12
+    };
+
+    // 지도 생성
+    const map = new kakao.maps.Map(container, options);
+
+    // 지도 컨트롤 생성
+    const zoomControl = new kakao.maps.ZoomControl();
+    const mapTypeControl = new kakao.maps.MapTypeControl();
+
+    map.addControl(zoomControl, kakao.maps.ControlPosition.RIGHT);
+    map.addControl(mapTypeControl, kakao.maps.ControlPosition.TOPRIGHT);
+
+
+    // 사진 마커 생성 함수
+    function createPhotoMarker(photo) {
+
+        // HTML 요소에 저장된 촬영 좌표 가져오기
+        const latitude = Number(photo.dataset.latitude);
+        const longitude = Number(photo.dataset.longitude);
+
+        const markerPosition = new kakao.maps.LatLng(
+            latitude,
+            longitude
+        );
+
+        // Thymeleaf가 생성한 작은 사진 가져오기
+        const photoContent =
+            photo.querySelector('.photo-marker');
+
+        // Thymeleaf가 생성한 미리보기 가져오기
+        const previewContent =
+            photo.querySelector('.photo-preview');
+
+
+        // 사진 마커 생성
+        const photoOverlay = new kakao.maps.CustomOverlay({
+            position: markerPosition,
+            content: photoContent
+        });
+
+        photoOverlay.setMap(map);
+
+
+        // 미리보기 생성
+        const previewOverlay = new kakao.maps.CustomOverlay({
+            position: markerPosition,
+            content: previewContent,
+            clickable: true,
+            yAnchor: 1.2,
+            zIndex: 10
+        });
+
+
+        // 타이머 관리
+        let closeTimer = null;
+
+        function scheduleClose(delay) {
+            clearTimeout(closeTimer);
+
+            closeTimer = setTimeout(function () {
+                previewOverlay.setMap(null);
+            }, delay);
+        }
+
+
+        // 사진 마우스 진입
+        photoContent.addEventListener('mouseenter', function () {
+            clearTimeout(closeTimer);
+            previewOverlay.setMap(map);
+        });
+
+        // 사진 마우스 이탈
+        photoContent.addEventListener('mouseleave', function () {
+            scheduleClose(100);
+        });
+
+        // 미리보기 마우스 진입
+        previewContent.addEventListener('mouseenter', function () {
+            clearTimeout(closeTimer);
+        });
+
+        // 미리보기 마우스 이탈
+        previewContent.addEventListener('mouseleave', function () {
+            scheduleClose(100);
+        });
+    }
+
+    // Thymeleaf가 생성한 사진 요소 목록 가져오기
+    const photos = document.querySelectorAll('.photo-item');
+
+    // 각 사진의 마커 생성
+    photos.forEach(function (photo) {
+        createPhotoMarker(photo);
+    });
+
+</script>
+</body>
+</html>
