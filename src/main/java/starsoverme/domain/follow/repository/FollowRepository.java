@@ -9,8 +9,11 @@ import java.util.Optional;
 
 public interface FollowRepository extends JpaRepository<FollowEntity,Long> {
 
-    List<FollowEntity> findByFollowingIdOrderByFollowedAtDesc(Long userId);
+    // 나를 팔로우한 사람들 (팔로워)
+    List<FollowEntity> findByToUserIdOrderByFollowedAtDesc(Long toUserId);
 
-    boolean existsByFollowingIdAndFollowerId(Long followingId, Long followerId);
+    boolean existsByFromUserIdAndToUserId(Long fromUserId, Long toUserId);
+
+    Optional<FollowEntity> findByFromUserIdAndToUserId(Long fromUserId, Long toUserId);
 
 }

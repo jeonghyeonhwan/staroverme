@@ -1,5 +1,6 @@
 package starsoverme.domain.sse.controller;
 
+import io.swagger.v3.oas.annotations.Parameter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -17,6 +18,7 @@ public class SseEmitterController {
 
     @GetMapping(value = "/subscribe", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter subscribe(
+            @Parameter(hidden = true)
             @AuthenticationPrincipal
             Long userId,
             @RequestHeader(value = "Last-Event-ID", required = false)
