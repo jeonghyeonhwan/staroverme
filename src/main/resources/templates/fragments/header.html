@@ -23,12 +23,24 @@
     </div>
 
     <div class="header-actions" sec:authorize="isAuthenticated()">
-        <a href="#" aria-label="알림">🔔</a>
+        <div class="notification-wrap">
+            <button id="notificationButton" type="button" aria-label="알림">
+                🔔<span id="notificationBadge" class="notification-badge" hidden></span>
+            </button>
+            <div id="notificationPanel" class="notification-panel" hidden>
+                <div class="notification-panel-header">
+                    <strong>알림</strong>
+                    <button id="notificationReadAllButton" type="button">모두 읽음</button>
+                </div>
+                <div id="notificationList" class="notification-list"></div>
+            </div>
+        </div>
         <a th:href="@{/chat-rooms}">채팅</a>
         <a href="#">마이페이지</a>
         <button id="logoutButton" type="button">로그아웃</button>
     </div>
     <script th:src="@{/js/header.js}"></script>
+    <script th:src="@{/js/notification/notification.js}"></script>
 </header>
 
 </body>

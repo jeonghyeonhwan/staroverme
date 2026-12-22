@@ -67,7 +67,11 @@ function renderSelectedPost(post) {
     const meta = document.createElement('p');
     meta.textContent = `${post.writerNickname} · 좋아요 ${post.likeCount} · 조회 ${post.viewCount}`;
 
-    box.append(title, meta);
+    const link = document.createElement('a');
+    link.href = `/posts/${post.postId}`;
+    link.textContent = '상세보기';
+
+    box.append(title, meta, link);
 }
 
 document.querySelectorAll('.region-filter button').forEach(button => {
