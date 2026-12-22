@@ -112,7 +112,7 @@ public class PostService {
         String searchKeyword = (keyword == null || keyword.isBlank()) ? null : keyword.trim();
 
         // 2. 페이징
-        Pageable pageable = PageRequest.of(page, PAGE_SIZE, toSort(sort));
+        Pageable pageable = PageRequest.of(Math.max(page, 0), PAGE_SIZE, toSort(sort));
 
         // 3. 조건에 맞는 게시글 조회
         Slice<PostEntity> postSlice = postRepository.searchPostList(
@@ -246,7 +246,7 @@ public class PostService {
             if (hashtag == null) {
                 continue;
             }
-            String tagName = hashtag.replace("#", "").trim();
+            String tagName = hashtag.replace("#", "").trim().toLowerCase();
             if (!tagName.isEmpty()) {
                 tagNameSet.add(tagName);
             }
