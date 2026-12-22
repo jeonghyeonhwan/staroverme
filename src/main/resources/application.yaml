@@ -25,3 +25,7 @@ jwt:
   expiration: 3600000
 
 
+light-pollution:
+  base-url: https://www.lightpollutionmap.info/api/queryraster
+  api-key: ${LIGHT_POLLUTION_API_KEY}
+  layer: viirs_2025
