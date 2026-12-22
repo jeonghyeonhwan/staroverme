@@ -39,6 +39,9 @@ public class PostReportEntity {
     @Column(nullable = false, length = 300)
     private String reason;
 
+    @Column(length = 300)
+    private String message;
+
     @Enumerated(EnumType.STRING)
     private ReportStatus status;
 
@@ -56,5 +59,12 @@ public class PostReportEntity {
         this.reason = reason;
         this.status = ReportStatus.PENDING;
         this.reportedAt = LocalDateTime.now();
+    }
+
+    // 게시글 처리 완료(후처리) - 박도영
+    public void completeReportProcess(String message) {
+        this.status = ReportStatus.DONE;
+        this.processedAt = LocalDateTime.now();
+        this.message = message;
     }
 }

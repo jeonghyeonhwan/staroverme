@@ -2,13 +2,16 @@ package starsoverme.domain.admin.controller;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -17,6 +20,7 @@ import starsoverme.domain.admin.dto.PostReportProcessRequest;
 import starsoverme.domain.admin.service.AdminService;
 import starsoverme.domain.post.entity.ReportStatus;
 
+@Slf4j
 @RestController
 @RequestMapping("/api/admin")
 @RequiredArgsConstructor
@@ -24,19 +28,17 @@ public class AdminApiController {
 
     private final AdminService adminService;
 
-    /*
-    샘플 요청
-    POST /api/admin/reports/{reportId}/process
-    { "result": "DELETE", "message": "확인 후 삭제했습니다." }
-     */
     // 게시글 삭제/유지 처리
-    @DeleteMapping("/reports")
-    public ResponseEntity processReport(@Valid PostReportProcessRequest req){
+    @PostMapping("/reports/{reportId}/process")
+    public ResponseEntity processReport(
+            @PathVariable Long reportId,
+            @RequestBody @Valid PostReportProcessRequest req){
 
-        if (!adminService.deletePost(req)){
-            return ResponseEntity.badRequest().build();
-        }
+        // 게시글 삭제/유지 처리
+        adminService.processReport(req, reportId);
 
+
+        log.info("[관리자] 게시글 삭제 완료 | reportId : {}", reportId);
         return ResponseEntity.ok().build();
     }
 

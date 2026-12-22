@@ -1,6 +1,7 @@
 package starsoverme.domain.admin.converter;
 
 import lombok.NoArgsConstructor;
+import starsoverme.domain.admin.dto.PostReportProcessRequest;
 import starsoverme.domain.admin.dto.PostReportSummaryResponse;
 import starsoverme.domain.post.entity.PostReportEntity;
 

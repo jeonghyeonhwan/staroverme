@@ -18,6 +18,7 @@ import starsoverme.domain.post.repository.PostRepository;
 import starsoverme.exceptions.BusinessException;
 import starsoverme.exceptions.ErrorCode;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -33,26 +34,37 @@ public class AdminService {
 
     // TODO 신고 처리 시 메시지 저장 & 게시글 상태 변경
 
-    // TODO 게시글 삭제 로직(소프트 삭제)
+    // TODO 단순히 '처리하기'버튼을 누름으로써, '처리중' 상태로 변환하는 로직
+
+
+    // 신고 내용 상태 변경 & 신고 메시지 저장
+
+    // 처리일 작성
+
+
+    // TODO 게시글 삭제 처리 로직(소프트 삭제)
     @Transactional
-    public boolean deletePost(PostReportProcessRequest req) {
+    public void processReport(PostReportProcessRequest req, Long reportId) { // req = postId result message
+        PostReportEntity reportEntity = adminRepository.findById(reportId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_REPORT));
         // 게시글 아이디가 안 들어온 경우
         if (req.getPostId() == null) {
             throw new BusinessException(ErrorCode.NULL_POST_ID);
         }
 
-        // 게시글이 없는 경우
+        // 게시글이 없는 경우 거절
 
-        // 이미 삭제된 게시글인 경우
+        // 이미 삭제된 게시글 거절
 
-        // 삭제 로직
+        // 이미 처리 완료된 신고 거절
+
+        // result(DELETE, KEEP) = KEEP 일 경우. '처리중'상태만 변경 -> '처리완료'
+
+        // result(DELETE, KEEP) = DELETE 일 경우. 삭제 로직
         PostEntity post = postRepository.findById(req.getPostId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_POST));
-        post.delete();
-
-        // 신고 내용 상태 변경 & 신고 메시지 저장
-
-        return true;
+        post.deleteByAdmin();   // 게시글 상태 = ADMIN_DELETED
+        reportEntity.completeReportProcess(req.getMessage());   // 신고 게시글 상태 = DONE, 안내메시지 저장
     }
 
     // TODO 몇 개씩 볼 지(size), 정렬 방법(direction) 입력받기

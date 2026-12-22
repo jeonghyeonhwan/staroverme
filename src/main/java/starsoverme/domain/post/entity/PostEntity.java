@@ -121,6 +121,13 @@ public class PostEntity {
         this.status = PostStatus.DELETED;
     }
 
+    // 관리자 삭제 - 박도영
+    public void deleteByAdmin() {
+        if (this.status == PostStatus.NORMAL) {
+            this.status = PostStatus.ADMIN_DELETED;
+        }
+    }
+
     public boolean isOwner(Long userId) {
         return this.user.getUserId().equals(userId);
     }

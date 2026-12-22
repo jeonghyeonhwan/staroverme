@@ -272,25 +272,56 @@
         button.addEventListener("click", () => modal.close());
     });
 
+    const EMPTY_MESSAGE_ERROR = noticeError.textContent;  // "안내 메시지를 입력해 주세요."
+
+    function showNoticeError(message) {
+        noticeError.textContent = message;
+        noticeError.hidden = false;
+    }
+
     noticeMessage.addEventListener("input", () => {
         noticeError.hidden = true;
     });
 
-    noticeForm.addEventListener("submit", (e) => {
+    // 신고 처리 API : 처리 결과(DELETE / KEEP)와 안내 메시지 전송
+    async function processReport(report, result, message) {
+        const response = await fetch("/api/admin/reports/" + report.reportId + "/process", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ postId: report.post, result, message })
+        });
+        if (!response.ok) {
+            throw new Error("신고 처리 실패 : " + response.status);
+        }
+    }
+
+    noticeForm.addEventListener("submit", async (e) => {
         e.preventDefault();
-        if (!noticeMessage.value.trim()) {
-            noticeError.hidden = false;
+        const message = noticeMessage.value.trim();
+        if (!message) {
+            showNoticeError(EMPTY_MESSAGE_ERROR);
             noticeMessage.focus();
             return;
         }
 
-        // TODO 신고 처리 API 연동 : 처리 결과(selectedResult)와 안내 메시지 전송
-        //      연동 후에는 아래 화면 변경 대신 loadReports(), loadCounts() 로 다시 조회
-        selectedReport.status = "DONE";
-        selectedReport.result = selectedResult;
-        selectedReport.message = noticeMessage.value.trim();
-        renderTable();
-        modal.close();
+        const submitButton = noticeForm.querySelector("[type=submit]");
+        if (submitButton) {
+            submitButton.disabled = true;   // 중복 전송 방지
+        }
+        try {
+            await processReport(selectedReport, selectedResult, message);
+            modal.close();
+            // 서버 기준으로 목록과 탭 건수 다시 조회
+            loadReports(0);
+            loadCounts();
+        } catch (err) {
+            console.error(err);
+            showNoticeError("신고 처리에 실패했습니다. 잠시 후 다시 시도해 주세요.");
+        } finally {
+            if (submitButton) {
+                submitButton.disabled = false;
+            }
+        }
     });
 
     /* ---------- 시작 ---------- */
