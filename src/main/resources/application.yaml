@@ -54,3 +54,6 @@ light-pollution:
 
 kakao:
   javascript-key: ${KAKAO_JAVASCRIPT_KEY}
+
+toss:
+  secret-key: ${TOSS_SECRET_KEY:}
