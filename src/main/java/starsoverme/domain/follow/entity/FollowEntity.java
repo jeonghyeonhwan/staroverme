@@ -1,6 +1,11 @@
 package starsoverme.domain.follow.entity;
 
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -19,19 +24,21 @@ public class FollowEntity {
     @Column(name = "follow_id")
     private Long followId;
 
-    private Long followingId;
+    // 팔로우를 누른 사람
+    private Long fromUserId;
 
-    private Long followerId;
+    // 팔로우를 당한 사람
+    private Long toUserId;
 
     private LocalDateTime followedAt;
 
 
     @Builder
-    public FollowEntity(Long followerId,
-                        Long followingId)
+    public FollowEntity(Long fromUserId,
+                        Long toUserId)
     {
-        this.followerId = followerId;
-        this.followingId = followingId;
+        this.fromUserId = fromUserId;
+        this.toUserId = toUserId;
         this.followedAt = LocalDateTime.now();
     }
 }

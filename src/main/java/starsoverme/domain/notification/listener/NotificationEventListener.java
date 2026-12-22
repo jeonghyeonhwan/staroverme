@@ -22,7 +22,6 @@ public class NotificationEventListener {
         }
 
         notificationService.create(event);
-
     }
 
 }
