@@ -16,11 +16,11 @@ import starsoverme.domain.post.entity.PostHashtagEntity;
 import starsoverme.domain.post.entity.PostPhotoEntity;
 import starsoverme.domain.post.entity.PostReportEntity;
 import starsoverme.domain.post.entity.ShootingSettingEntity;
+import starsoverme.domain.post.dto.PostPhotoResponse;
 
 import java.util.List;
 import java.util.Map;
 
-// 게시글 Entity <-> DTO 변환
 public final class PostConverter {
     private PostConverter() {
     }
@@ -36,8 +36,8 @@ public final class PostConverter {
             boolean shootingSettingLocked
     ) {
         // 사진 엔티티 목록 -> 파일 경로 문자열 목록
-        List<String> photoUrlList = photoList.stream()
-                .map(PostPhotoEntity::getFilePath)
+        List<PostPhotoResponse> photoResponseList = photoList.stream()
+                .map(PostConverter::toPhotoResponse)
                 .toList();
 
         // 해시태그 연결 목록 -> 태그 이름 문자열 목록
@@ -59,7 +59,7 @@ public final class PostConverter {
                 .viewCount(post.getViewCount())
                 .likeCount(post.getLikeCount())
                 .createdAt(post.getCreatedAt())
-                .photoUrlList(photoUrlList)
+                .photoList(photoResponseList)
                 .hashtagList(hashtagList)
                 .owner(owner)
                 .liked(liked)
@@ -185,6 +185,15 @@ public final class PostConverter {
                 .post(post)
                 .reporter(reporter)
                 .reason(request.getReason().trim())
+                .build();
+    }
+
+    // [Entity] 게시글 사진 -> DTO
+    public static PostPhotoResponse toPhotoResponse(PostPhotoEntity photo) {
+        return PostPhotoResponse.builder()
+                .photoId(photo.getPhotoId())
+                .photoUrl(photo.getFilePath())
+                .representative(photo.isRepresentative())
                 .build();
     }
 }
