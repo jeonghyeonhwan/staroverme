@@ -77,6 +77,11 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
+    public Optional<AuthEntity> findById(Long userId) {
+        return authRepository.findById(userId);
+    }
+
+    @Override
     public AuthRegisterResponse createUser(AuthRegisterRequest reqDto) {
         // email 중복 여부 확인
         if (authRepository.existsByEmail(reqDto.getEmail())) {

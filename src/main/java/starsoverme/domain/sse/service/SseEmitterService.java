@@ -5,8 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import starsoverme.config.sse.SseConfig;
-import starsoverme.domain.auth.entity.AuthEntity;
-import starsoverme.domain.auth.repository.AuthRepository;
+import starsoverme.domain.auth.service.AuthService;
 import starsoverme.domain.notification.converter.NotificationConverter;
 import starsoverme.domain.notification.dto.NotificationResponse;
 import starsoverme.domain.notification.entity.Notification;
@@ -15,6 +14,8 @@ import starsoverme.domain.sse.repository.SseEmitterRepository;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 @Slf4j
@@ -25,7 +26,7 @@ public class SseEmitterService {
     private final SseEmitterRepository sseEmitterRepository;
     private final NotificationRepository notificationRepository;
     private final NotificationConverter notificationConverter;
-    private final AuthRepository authRepository;
+    private final AuthService authService;
 
     public SseEmitter subscribe(Long receiverId, Long lastEventId) {
 
@@ -60,16 +61,19 @@ public class SseEmitterService {
             List<Notification> unReadList = notificationRepository
                     .findByReceiverIdAndNotificationIdGreaterThanOrderByNotificationIdAsc(receiverId, lastEventId);
 
+            List<Long> senderIdList = unReadList.stream()
+                    .map(Notification::getSenderId)
+                    .filter(Objects::nonNull)
+                    .distinct()
+                    .toList();
+
+            Map<Long, String> nicknames = authService.getNicknameMap(senderIdList);
+
             for(Notification n : unReadList) {
 
-                String senderNickname = null;
-                if(n.getSenderId() != null) {
-
-                    // TODO : authService로직으로 가기
-                    senderNickname = authRepository.findById(n.getSenderId())
-                            .map(AuthEntity::getNickname)
-                            .orElse("알 수 없음");
-                }
+                String senderNickname = n.getSenderId() == null
+                        ? null
+                        : nicknames.getOrDefault(n.getSenderId(), "알 수 없음");
 
                 NotificationResponse unReadPayload = notificationConverter
                         .toResponse(n, senderNickname);
