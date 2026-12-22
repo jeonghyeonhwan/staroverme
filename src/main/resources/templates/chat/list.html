@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>채팅방 목록</title>
+    <link rel="stylesheet" th:href="@{/css/header.css}">
+</head>
+<body>
+
+<div th:replace="~{fragments/header :: header}"></div>
+
+<main>
+    <h1>채팅방 목록</h1>
+    <div id="chatRoomList"></div>
+</main>
+
+<script>
+    async function loadChatRooms() {
+        const response = await fetch("/api/chat-rooms");
+
+        if (!response.ok) {
+            return;
+        }
+
+        const chatRooms = await response.json();
+        const chatRoomList = document.getElementById("chatRoomList");
+
+        chatRooms.forEach(chatRoom => {
+            const link = document.createElement("a");
+            link.href = "/chat-rooms/" + chatRoom.chatRoomId;
+            link.textContent =
+                chatRoom.targetNickname + " - " +
+                (chatRoom.lastMessageContent || "메시지 없음") + " - " +
+                (chatRoom.lastMessageAt || "");
+
+            const item = document.createElement("div");
+            item.appendChild(link);
+            chatRoomList.appendChild(item);
+        });
+    }
+
+    loadChatRooms();
+</script>
+
+</body>
+</html>

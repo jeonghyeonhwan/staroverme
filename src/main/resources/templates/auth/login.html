@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<!-- 작성자 : 박도영, 작성일 : 2026-12-21 -->
+<!-- SCR-03 로그인 -->
+<head>
+    <meta charset="UTF-8">
+    <title>로그인 - Stars over me</title>
+    <link rel="stylesheet" th:href="@{/css/auth/common.css}">
+    <link rel="stylesheet" th:href="@{/css/auth/auth.css}">
+</head>
+<body>
+
+<main class="auth">
+    <section class="auth__box auth__box--narrow">
+        <h1 class="auth__title">로그인</h1>
+        <p class="auth__desc">별 사진을 기록하고 공유해 보세요</p>
+
+        <!-- 회원가입 완료 후 /login?registered 로 들어오면 표시 -->
+        <p class="form-notice" th:if="${param.registered != null}">회원가입이 완료되었습니다. 로그인해 주세요.</p>
+
+        <form id="loginForm" novalidate>
+            <!-- ① 이메일 -->
+            <div class="field">
+                <label class="field__label" for="email">이메일</label>
+                <input class="input" type="email" id="email" name="email" autocomplete="username"
+                       placeholder="이메일을 입력하세요" maxlength="100" required>
+                <p class="field__msg" id="emailMsg"></p>
+            </div>
+
+            <!-- ② 비밀번호 -->
+            <div class="field">
+                <label class="field__label" for="password">비밀번호</label>
+                <input class="input" type="password" id="password" name="password" autocomplete="current-password"
+                       placeholder="비밀번호를 입력하세요" maxlength="72" required>
+                <p class="field__msg" id="passwordMsg"></p>
+            </div>
+
+            <!-- 로그인 실패 공통 메시지 (계정 존재 여부를 노출하지 않음) -->
+            <p class="form-error hidden" id="loginError" role="alert"></p>
+
+            <!-- ③ 로그인 버튼 -->
+            <button type="submit" class="btn btn--primary btn--block" id="loginBtn">로그인</button>
+        </form>
+
+        <!-- ④ 비밀번호 찾기 · ⑤ 회원가입 -->
+        <div class="auth__links">
+            <a th:href="@{/password-reset}">비밀번호 찾기</a>
+            <a th:href="@{/signup}">회원가입</a>
+        </div>
+
+        <ul class="auth__notice">
+            <li>정지·탈퇴 회원은 로그인할 수 없으며 사유가 안내됩니다</li>
+            <li>로그인 후 이전에 보던 화면으로 돌아갑니다</li>
+        </ul>
+    </section>
+</main>
+
+<script th:src="@{/js/common/auth/api.js}"></script>
+<script th:src="@{/js/auth/login.js}"></script>
+</body>
+</html>

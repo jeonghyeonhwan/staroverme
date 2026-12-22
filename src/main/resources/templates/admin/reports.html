@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<!-- SCR-17 신고 게시글 관리 -->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>신고 게시글 관리 - Stars over me</title>
+    <link rel="stylesheet" th:href="@{/css/admin/reports.css}">
+</head>
+<body>
+
+<aside class="side">
+    <p class="side__logo">☆ 관리자</p>
+    <p class="side__sub">Stars over me</p>
+    <nav class="side__menu">
+        <!-- TODO 회원 관리(SCR-16) 화면 구현 후 링크 연결 -->
+        <span class="side__item side__item--disabled">회원 관리</span>
+        <a class="side__item side__item--active" href="/admin/reports" aria-current="page">
+            신고 게시글 관리 <span class="side__badge" id="pendingBadge" hidden></span>
+        </a>
+    </nav>
+    <a class="side__back" href="/">서비스로 돌아가기 ›</a>
+</aside>
+
+<main class="main">
+    <h1 class="main__title">신고 게시글 관리</h1>
+
+    <!-- 처리 상태 탭 : data-status 는 BE ReportStatus 값 (전체는 빈 값) -->
+    <div class="tabs" id="tabs">
+        <button type="button" class="tab" data-status="">전체 <span></span></button>
+        <button type="button" class="tab" data-status="PENDING">접수 <span></span></button>
+        <button type="button" class="tab" data-status="IN_PROGRESS">처리 중 <span></span></button>
+        <button type="button" class="tab" data-status="DONE">완료 <span></span></button>
+    </div>
+
+    <section class="panel">
+        <h2 class="panel__title">신고 목록</h2>
+        <div class="panel__scroll">
+            <table class="table">
+                <thead>
+                <tr id="reportHead"></tr>
+                </thead>
+                <tbody id="reportBody"></tbody>
+            </table>
+        </div>
+        <p class="panel__msg" id="listMsg" role="status" hidden></p>
+        <div class="paging" id="paging"></div>
+    </section>
+</main>
+
+<!-- 처리 모달 : 1. 게시글 확인 후 삭제/유지 선택 → 2. 신고자에게 안내 -->
+<dialog class="modal" id="reportModal" aria-labelledby="modalTitle">
+    <h2 class="modal__title" id="modalTitle"></h2>
+    <p class="modal__target" id="modalTarget"></p>
+
+    <div data-step="1" hidden>
+        <p class="modal__reason"><strong>신고 사유</strong> <span id="modalReason"></span></p>
+        <!-- TODO 관리자용 게시글 조회 API 구현 후 게시글 내용 표시 -->
+        <div class="modal__post">여기에 게시글 나올 예정</div>
+        <div class="modal__btns">
+            <button type="button" class="btn" data-close>닫기</button>
+            <button type="button" class="btn btn--danger" data-result="DELETE">게시글 삭제</button>
+            <button type="button" class="btn btn--primary" data-result="KEEP">게시글 유지</button>
+        </div>
+    </div>
+
+    <form data-step="2" id="noticeForm" hidden>
+        <p class="modal__result"><strong>처리 결과</strong> <span id="modalResult"></span></p>
+        <label class="modal__label" for="noticeMessage">안내 메시지</label>
+        <textarea class="modal__textarea" id="noticeMessage"></textarea>
+        <p class="modal__error" id="noticeError" role="alert" hidden>안내 메시지를 입력해 주세요.</p>
+        <!-- TODO BE 연동 후 삭제 -->
+        <p class="modal__todo">기능 준비 중: 실제 게시글 처리와 알림 발송 없이 화면에서만 '완료'로 바뀝니다.</p>
+        <div class="modal__btns">
+            <button type="button" class="btn" id="backBtn">이전</button>
+            <button type="button" class="btn" data-close>취소</button>
+            <button type="submit" class="btn btn--primary">보내기</button>
+        </div>
+    </form>
+</dialog>
+
+<script th:src="@{/js/admin/reports.js}"></script>
+</body>
+</html>

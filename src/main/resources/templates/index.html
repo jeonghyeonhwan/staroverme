@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Stars over me</title>
+    <link rel="stylesheet" th:href="@{/css/header.css}">
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+</head>
+<body>
+
+<div th:replace="~{fragments/header :: header}"></div>
+
+<main class="main-page">
+    <section class="region-filter">
+        <strong>지역</strong>
+        <button class="active" type="button">전국</button>
+        <button type="button">서울·경기</button>
+        <button type="button">강원</button>
+        <button type="button">충청</button>
+        <button type="button">경상</button>
+        <button type="button">전라</button>
+        <button type="button">제주</button>
+    </section>
+
+    <section class="main-top">
+        <div id="mainMap" class="main-map"></div>
+
+        <aside class="main-side">
+            <section id="selectedPost" class="selected-post"></section>
+
+            <section class="observation-index">
+                <div class="section-heading">
+                    <h2>오늘의 관측 지수</h2>
+                    <button type="button">산출 기준</button>
+                </div>
+                <div id="observationIndex"></div>
+            </section>
+        </aside>
+    </section>
+
+    <section class="main-bottom">
+        <section class="popular-posts">
+            <div class="section-heading">
+                <h2>지역별 인기 사진</h2>
+                <a th:href="@{/posts(sort=likes)}">더보기</a>
+            </div>
+            <div id="popularPostList" class="popular-post-list"></div>
+        </section>
+
+        <section class="observation-spots">
+            <div class="section-heading">
+                <h2>관측 명소</h2>
+                <a href="#">전체</a>
+            </div>
+            <div id="observationSpotList" class="observation-spot-list"></div>
+        </section>
+    </section>
+</main>
+
+</body>
+<script th:src="@{/js/main.js}"></script>
+</html>
