@@ -290,10 +290,23 @@
         loadPostPreview(report);
 
         // 게시글을 확인하면 '접수' → '처리 중'
-        // TODO 처리 상태 변경 API 연동 (지금은 화면에서만 변경)
         if (report.status === "PENDING") {
+            startReport(report);
+        }
+    }
+
+    // 처리 상태 변경 API : 저장에 성공했을 때만 화면에 반영
+    async function startReport(report) {
+        try {
+            const response = await fetch("/api/admin/reports/" + report.reportId + "/view", { method: "POST" });
+            if (!response.ok) {
+                throw new Error("처리 상태 변경 실패 : " + response.status);
+            }
             report.status = "IN_PROGRESS";
             renderTable();
+            loadCounts();
+        } catch (err) {
+            console.error(err);
         }
     }
 

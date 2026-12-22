@@ -72,4 +72,9 @@ public class PostReportEntity {
         this.message = message;
         this.result = result;
     }
+
+    // 처리하기 버튼 클릭 시 '처리중'으로 변경 - 박도영
+    public void startReportProcess() {
+        this.status = ReportStatus.IN_PROGRESS;
+    }
 }

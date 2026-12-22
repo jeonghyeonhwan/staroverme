@@ -4,7 +4,9 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import starsoverme.domain.admin.converter.AdminConverter;
 import starsoverme.domain.admin.dto.PostReportListResponse;
@@ -20,8 +22,8 @@ import starsoverme.domain.post.repository.PostRepository;
 import starsoverme.exceptions.BusinessException;
 import starsoverme.exceptions.ErrorCode;
 
-import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -37,13 +39,12 @@ public class AdminService {
 
     // TODO 신고 처리 시 메시지 저장 & 게시글 상태 변경
 
-    // TODO 단순히 '처리하기'버튼을 누름으로써, '처리중' 상태로 변환하는 로직
-
-
-    // 신고 내용 상태 변경 & 신고 메시지 저장
-
-    // 처리일 작성
-
+    // 단순히 '처리하기' 버튼을 누름으로써, '처리중' 상태로 변환하는 로직
+    @Transactional
+    public void viewReport(Long reportId) {
+        adminRepository.findByReportIdAndStatus(reportId, ReportStatus.PENDING)
+                .ifPresent(PostReportEntity::startReportProcess);
+    }
 
     // TODO 게시글 삭제 처리 로직(소프트 삭제)
     @Transactional
@@ -62,7 +63,7 @@ public class AdminService {
         // 이미 처리 완료된 신고 거절
 
         // result(DELETE, KEEP) = KEEP 일 경우. '처리중'상태만 변경 -> '처리완료'
-        if (req.getResult()== ReportResult.KEEP){
+        if (req.getResult() == ReportResult.KEEP) {
             reportEntity.completeReportProcess(req.getMessage(), req.getResult());
             log.info("[관리자] 게시글 KEEP 선택 | reportId : {}", reportId);
             return;
@@ -76,13 +77,12 @@ public class AdminService {
         log.info("[관리자] 게시글 DELETE 선택 | reportId : {}", reportId);
     }
 
-    // TODO 몇 개씩 볼 지(size), 정렬 방법(direction) 입력받기
     // 신고된 게시글 목록 페이지단위 조회
     public PostReportListResponse getPostReportSummary(ReportStatus status, Pageable pageable) {
         // 신고된 게시글. 상태별 전체 조회. 게시글 status =null/신고접수/처리중/처리완료
         Page<PostReportEntity> reportPageEntity =
                 (status == null) ? adminRepository.findAllBy(pageable)
-                : adminRepository.findAllByStatus(status, pageable);
+                        : adminRepository.findAllByStatus(status, pageable);
 
         // 응답용 DTO로 변환
         List<PostReportSummaryResponse> reportList = reportPageEntity.getContent().stream()
