@@ -1,5 +1,6 @@
 package starsoverme.domain.admin.controller;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
@@ -30,7 +31,7 @@ public class AdminApiController {
      */
     // 게시글 삭제/유지 처리
     @DeleteMapping("/reports")
-    public ResponseEntity processReport(PostReportProcessRequest req){
+    public ResponseEntity processReport(@Valid PostReportProcessRequest req){
 
         if (!adminService.deletePost(req)){
             return ResponseEntity.badRequest().build();
