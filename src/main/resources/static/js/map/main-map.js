@@ -33,7 +33,8 @@ function createMap() {
 
     const options = {
         center: new kakao.maps.LatLng(36.5, 128.0),
-        level: 12
+        // 높이가 작은 지도에서도 남북으로 떨어진 사진이 함께 보이도록 조정
+        level: container.clientHeight < 500 ? 13 : 12
     };
 
     const map = new kakao.maps.Map(container, options);
