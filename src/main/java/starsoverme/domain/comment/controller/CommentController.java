@@ -18,8 +18,6 @@ import starsoverme.domain.comment.dto.CommentCreateRequest;
 import starsoverme.domain.comment.dto.CommentResponse;
 import starsoverme.domain.comment.dto.CommentUpdateRequest;
 import starsoverme.domain.comment.service.CommentService;
-import starsoverme.exceptions.BusinessException;
-import starsoverme.exceptions.ErrorCode;
 
 import java.util.List;
 
@@ -36,7 +34,6 @@ public class CommentController {
             @Parameter(hidden = true) @AuthenticationPrincipal Long userId,
             @Valid @RequestBody CommentCreateRequest request
     ) {
-        checkLogin(userId);
 
         return ResponseEntity
                 .status(HttpStatus.CREATED)
@@ -59,7 +56,6 @@ public class CommentController {
             @Parameter(hidden = true) @AuthenticationPrincipal Long userId,
             @Valid @RequestBody CommentUpdateRequest request
     ) {
-        checkLogin(userId);
 
         return ResponseEntity.ok(
                 commentService.updateComment(
@@ -77,16 +73,10 @@ public class CommentController {
             @PathVariable Long commentId,
             @Parameter(hidden = true) @AuthenticationPrincipal Long userId
     ) {
-        checkLogin(userId);
 
         commentService.deleteComment(postId, commentId, userId);
 
         return ResponseEntity.noContent().build();
     }
 
-    private void checkLogin(Long userId) {
-        if (userId == null) {
-            throw new BusinessException(ErrorCode.LOGIN_REQUIRED);
-        }
-    }
 }
