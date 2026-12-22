@@ -37,6 +37,8 @@ public class PostUpdateRequest {
 
     private List<String> hashtagList;
 
+    private List<Long> deletePhotoIdList;
+
     // 촬영 설정값
     private String camera;
     private String lens;

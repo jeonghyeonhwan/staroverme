@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import starsoverme.domain.auth.entity.AuthEntity;
 import starsoverme.domain.auth.repository.AuthRepository;
+import starsoverme.domain.follow.repository.FollowRepository;
 import starsoverme.domain.post.converter.PostConverter;
 import starsoverme.domain.post.dto.PostCreateRequest;
 import starsoverme.domain.post.dto.PostCreateResponse;
@@ -35,7 +36,6 @@ import starsoverme.domain.post.repository.PostRepository;
 import starsoverme.domain.post.repository.ShootingSettingRepository;
 import starsoverme.exceptions.BusinessException;
 import starsoverme.exceptions.ErrorCode;
-import starsoverme.domain.follow.repository.FollowRepository;
 
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -69,7 +69,8 @@ public class PostService {
         post.increaseViewCount();
 
         // 3. 사진, 해시태그 조회
-        List<PostPhotoEntity> photoList = postPhotoRepository.findByPost_PostIdOrderByPhotoIdAsc(postId);
+        List<PostPhotoEntity> photoList =
+                postPhotoRepository.findByPost_PostIdOrderByRepresentativeDescPhotoIdAsc(postId);
         List<PostHashtagEntity> postHashtagList = postHashtagRepository.findByPost_PostId(postId);
 
         // 4. 촬영 설정값: 권한이 있을 때만 조회
@@ -94,7 +95,7 @@ public class PostService {
         );
     }
 
-    // 게시글 목록 조회 (전체 공개 + 삭제 안 된 글만)
+    // 게시글 목록 조회
     @Transactional(readOnly = true)
     public PostListResponse getPostList(
             String keyword,
@@ -163,13 +164,7 @@ public class PostService {
 
         // 4. 사진 저장: 대표 사진 먼저 → 추가 사진 순서
         savePhoto(post, user, representativePhoto, true);
-        if (photoList != null) {
-            for (MultipartFile photo : photoList) {
-                if (!photo.isEmpty()) {
-                    savePhoto(post, user, photo, false);
-                }
-            }
-        }
+        savePhotoList(post, user, photoList);
 
         // 5. 해시태그 저장
         saveHashtagList(post, request.getHashtagList());
@@ -198,6 +193,47 @@ public class PostService {
                 .filePath(filePath)
                 .representative(representative)
                 .build());
+    }
+    // 기타 사진 여러 장 저장
+    private void savePhotoList(
+            PostEntity post,
+            AuthEntity user,
+            List<MultipartFile> photoList
+    ) {
+        if (photoList == null) {
+            return;
+        }
+        for (MultipartFile photo : photoList) {
+            if (!photo.isEmpty()) {
+                savePhoto(post, user, photo, false);
+            }
+        }
+    }
+
+    // 사진 수정
+    private void updatePhotoList(
+            PostEntity post,
+            List<Long> deletePhotoIdList,
+            MultipartFile representativePhoto,
+            List<MultipartFile> photoList
+    ) {
+        boolean representativeChanged = representativePhoto != null && !representativePhoto.isEmpty();
+        List<Long> deleteIdList = (deletePhotoIdList == null) ? List.of() : deletePhotoIdList;
+        List<PostPhotoEntity> currentPhotoList =
+                postPhotoRepository.findByPost_PostIdOrderByRepresentativeDescPhotoIdAsc(post.getPostId());
+        for (PostPhotoEntity photo : currentPhotoList) {
+            boolean deleteRequested = deleteIdList.contains(photo.getPhotoId());
+            if (photo.isRepresentative() && deleteRequested && !representativeChanged) {
+                throw new BusinessException(ErrorCode.REQUIRED_REPRESENTATIVE_PHOTO);
+            }
+            if (deleteRequested || (photo.isRepresentative() && representativeChanged)) {
+                postPhotoRepository.delete(photo);
+            }
+        }
+        if (representativeChanged) {
+            savePhoto(post, post.getUser(), representativePhoto, true);
+        }
+        savePhotoList(post, post.getUser(), photoList);
     }
 
     // 해시태그 저장: '#' 제거, 공백 정리, 중복 제외, 이미 있는 태그 재사용
@@ -250,8 +286,13 @@ public class PostService {
     }
 
     // 게시글 수정 (작성자 본인만)
-    @Transactional
-    public void updatePost(Long postId, PostUpdateRequest request, Long loginUserId) {
+    public void updatePost(
+            Long postId,
+            PostUpdateRequest request,
+            MultipartFile representativePhoto,
+            List<MultipartFile> photoList,
+            Long loginUserId
+    ) {
         // 1. 수정할 게시글 조회 + 작성자 확인
         PostEntity post = getOwnedPost(postId, loginUserId);
 
@@ -272,6 +313,9 @@ public class PostService {
 
         // 4. 촬영 설정값 수정
         updateShootingSetting(postId, request);
+
+        // 5. 사진 수정
+        updatePhotoList(post, request.getDeletePhotoIdList(), representativePhoto, photoList);
     }
 
     // 게시글 삭제

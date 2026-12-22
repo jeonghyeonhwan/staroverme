@@ -75,13 +75,21 @@ public class PostController {
     }
 
     // 게시글 수정
-    @PutMapping("/{postId}")
+    @PutMapping(value = "/{postId}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<Void> updatePost(
             @PathVariable Long postId,
-            @RequestBody @Valid PostUpdateRequest request,
+            @RequestPart("request") @Valid PostUpdateRequest request,
+            @RequestPart(value = "representativePhoto", required = false) MultipartFile representativePhoto,
+            @RequestPart(value = "photoList", required = false) List<MultipartFile> photoList,
             @AuthenticationPrincipal Long loginUserId
     ) {
-        postService.updatePost(postId, request, loginUserId);
+        postService.updatePost(
+                postId,
+                request,
+                representativePhoto,
+                photoList,
+                loginUserId
+        );
         return ResponseEntity.ok().build();
     }
 
