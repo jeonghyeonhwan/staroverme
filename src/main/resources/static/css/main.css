@@ -1,0 +1,235 @@
+.main-page {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 24px 32px 56px;
+}
+
+.region-filter {
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border: 1px solid #222222;
+    border-radius: 10px;
+}
+
+.region-filter strong {
+    margin-right: 8px;
+}
+
+.region-filter button {
+    padding: 8px 16px;
+    border: 1px solid #999999;
+    border-radius: 999px;
+    background: #ffffff;
+    cursor: pointer;
+}
+
+.region-filter button.active {
+    border-color: #191919;
+    background: #191919;
+    color: #ffffff;
+    font-weight: 700;
+}
+
+.main-top {
+    margin-top: 22px;
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(340px, 1fr);
+    gap: 22px;
+}
+
+.main-map {
+    min-height: 560px;
+    border: 1px solid #cccccc;
+    border-radius: 12px;
+    background: #eef1ea;
+}
+
+.main-side {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+}
+
+.selected-post,
+.observation-index {
+    padding: 22px;
+    border: 1px solid #cccccc;
+    border-radius: 12px;
+}
+
+.selected-post {
+    min-height: 170px;
+}
+
+.observation-index {
+    flex: 1;
+}
+
+.section-heading {
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.section-heading h2 {
+    margin: 0;
+    font-size: 20px;
+}
+
+.section-heading a,
+.section-heading button {
+    border: 0;
+    background: none;
+    color: #777777;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.main-bottom {
+    margin-top: 42px;
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(340px, 1fr);
+    gap: 36px;
+}
+
+.popular-post-list {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+}
+
+.popular-post-card {
+    overflow: hidden;
+    border: 1px solid #dddddd;
+    border-radius: 10px;
+}
+
+.popular-post-photo {
+    aspect-ratio: 4 / 3;
+    background: #dddddd;
+}
+
+.popular-post-body {
+    padding: 14px;
+}
+
+.popular-post-body h3 {
+    margin: 0 0 7px;
+    font-size: 16px;
+}
+
+.popular-post-body p {
+    margin: 0;
+    color: #777777;
+    font-size: 13px;
+}
+
+.observation-spot-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.observation-spot-item {
+    padding: 14px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    border: 1px solid #dddddd;
+    border-radius: 10px;
+}
+
+.observation-spot-photo {
+    width: 76px;
+    height: 54px;
+    flex: 0 0 76px;
+    border-radius: 6px;
+    background: #dddddd;
+}
+
+.observation-spot-body {
+    flex: 1;
+}
+
+.observation-spot-body h3 {
+    margin: 0 0 5px;
+    font-size: 15px;
+}
+
+.observation-spot-body p {
+    margin: 0;
+    color: #777777;
+    font-size: 13px;
+}
+
+.observation-score {
+    padding: 6px 9px;
+    border-radius: 6px;
+    background: #191919;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+@media (max-width: 1000px) {
+    .main-top,
+    .main-bottom {
+        grid-template-columns: 1fr;
+    }
+
+    .popular-post-list {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 640px) {
+    .main-page {
+        padding: 18px;
+    }
+
+    .region-filter {
+        overflow-x: auto;
+    }
+
+    .main-map {
+        min-height: 380px;
+    }
+
+    .popular-post-list {
+        grid-template-columns: 1fr;
+    }
+}
+
+.popular-post-photo img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+}
+
+.selected-post img {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    display: block;
+    object-fit: cover;
+    border-radius: 8px;
+    margin-bottom: 14px;
+}
+
+.selected-post h3 {
+    margin: 0 0 8px;
+    font-size: 17px;
+}
+
+.selected-post p {
+    margin: 0;
+    color: #777777;
+    font-size: 13px;
+}
+
+.popular-post-card {
+    cursor: pointer;
+}
