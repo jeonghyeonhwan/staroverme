@@ -37,6 +37,8 @@ public enum ErrorCode {
     NOT_FOUND_LIKE(HttpStatus.NOT_FOUND, 1401, "좋아요를 누르지 않은 게시글입니다."),
 
     // 팔로우 : 1500 ~ 1599
+    SELF_FOLLOW(HttpStatus.BAD_REQUEST, 1500, "자기 자신은 팔로우할 수 없습니다."),
+    DUPLICATE_FOLLOW(HttpStatus.CONFLICT, 1501, "이미 팔로우한 회원입니다."),
 
     // 결제 : 1600 ~ 1699
 

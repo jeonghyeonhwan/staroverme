@@ -2,34 +2,28 @@ package starsoverme.domain.follow.converter;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import starsoverme.domain.auth.repository.AuthRepository;
+import starsoverme.domain.auth.service.AuthService;
 import starsoverme.domain.follow.dto.FollowResponse;
 import starsoverme.domain.follow.entity.FollowEntity;
-
-import java.time.LocalDateTime;
 
 @RequiredArgsConstructor
 @Service
 public class FollowConverter {
 
-    private final AuthRepository authRepository;
+    private final AuthService authService;
 
-    public FollowEntity toEntity(Long userId, Long followerId) {
+    public FollowEntity toEntity(Long fromUserId, Long toUserId) {
         return FollowEntity.builder()
-                .followerId(followerId)
-                .followingId(userId)
+                .fromUserId(fromUserId)
+                .toUserId(toUserId)
                 .build();
     }
 
-
-    public FollowResponse toResponse(FollowEntity followEntity) {
-        String nickname = authRepository.findById(followEntity.getFollowerId()).get().getNickname();
-        if(nickname==null){
-            return null;
-        }
+    public FollowResponse toFollowerResponse(FollowEntity followEntity) {
+        String nickname = authService.getNickname(followEntity.getFromUserId());
 
         return FollowResponse.builder()
-                .followerId(followEntity.getFollowerId())
+                .userId(followEntity.getFromUserId())
                 .nickname(nickname)
                 .build();
     }
