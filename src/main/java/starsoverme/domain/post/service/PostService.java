@@ -34,9 +34,13 @@ import starsoverme.domain.post.repository.PostPhotoRepository;
 import starsoverme.domain.post.repository.PostReportRepository;
 import starsoverme.domain.post.repository.PostRepository;
 import starsoverme.domain.post.repository.ShootingSettingRepository;
+import starsoverme.domain.region.entity.RegionEntity;
+import starsoverme.domain.region.repository.RegionRepository;
 import starsoverme.exceptions.BusinessException;
 import starsoverme.exceptions.ErrorCode;
 
+import java.math.BigDecimal;
+import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -58,6 +62,7 @@ public class PostService {
     private final PostLikeRepository postLikeRepository;
     private final PostReportRepository postReportRepository;
     private final FollowRepository followRepository;
+    private final RegionRepository regionRepository;
 
     // 게시글 상세 조회
     @Transactional
@@ -160,7 +165,8 @@ public class PostService {
         }
 
         // 3. 게시글 저장
-        PostEntity post = postRepository.save(PostConverter.toEntity(request, user));
+        Long regionId = findNearestRegionId(request.getLatitude(), request.getLongitude());
+        PostEntity post = postRepository.save(PostConverter.toEntity(request, user, regionId));
 
         // 4. 사진 저장: 대표 사진 먼저 → 추가 사진 순서
         savePhoto(post, user, representativePhoto, true);
@@ -299,6 +305,7 @@ public class PostService {
 
         // 2. 게시글 내용 수정
         post.update(
+                findNearestRegionId(request.getLatitude(), request.getLongitude()),
                 request.getTitle(),
                 request.getContent(),
                 request.getVisibility(),
@@ -451,5 +458,29 @@ public class PostService {
         if (loginUserId == null) {
             throw new BusinessException(ErrorCode.LOGIN_REQUIRED);
         }
+    }
+
+    // 좌표에서 가장 가까운 지역 번호 찾기 (좌표가 없으면 null)
+    private Long findNearestRegionId(BigDecimal latitude, BigDecimal longitude) {
+        if (latitude == null || longitude == null) {
+            return null;
+        }
+
+        return regionRepository.findAll().stream()
+                .min(Comparator.comparingDouble(region -> calculateDistance(region, latitude, longitude)))
+                .map(RegionEntity::getRegionId)
+                .orElse(null);
+    }
+
+    // 두 좌표의 거리 비교 (경도 1도는 위도 1도보다 짧아서 cos으로 보정)
+    private double calculateDistance(
+            RegionEntity region,
+            BigDecimal latitude,
+            BigDecimal longitude
+    ) {
+        double latitudeGap = region.getLatitude().subtract(latitude).doubleValue();
+        double longitudeGap = region.getLongitude().subtract(longitude).doubleValue()
+                * Math.cos(Math.toRadians(latitude.doubleValue()));
+        return Math.hypot(latitudeGap, longitudeGap);
     }
 }

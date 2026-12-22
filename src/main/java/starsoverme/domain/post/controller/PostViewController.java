@@ -2,6 +2,7 @@ package starsoverme.domain.post.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -27,6 +28,8 @@ import java.util.Map;
 public class PostViewController {
 
     private final PostService postService;
+    @Value("${kakao.javascript-key}")
+    private String kakaoJavascriptKey;
 
     //게시글 목록
     @GetMapping
@@ -50,10 +53,11 @@ public class PostViewController {
 
     //게시글 작성
     @GetMapping("/new")
-    public String postCreateForm(@AuthenticationPrincipal Long loginUserId) {
+    public String postCreateForm(@AuthenticationPrincipal Long loginUserId, Model model) {
         if (loginUserId == null) {
             throw new BusinessException(ErrorCode.LOGIN_REQUIRED);
         }
+        model.addAttribute("kakaoJavascriptKey", kakaoJavascriptKey);
         return "post/form";
     }
 
@@ -85,6 +89,7 @@ public class PostViewController {
         }
 
         model.addAttribute("post", post);
+        model.addAttribute("kakaoJavascriptKey", kakaoJavascriptKey);
         return "post/form";
     }
 

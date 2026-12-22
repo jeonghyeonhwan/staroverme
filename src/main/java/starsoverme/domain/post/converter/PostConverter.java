@@ -111,9 +111,14 @@ public final class PostConverter {
     }
 
     // [DTO] 작성 요청 + 작성자 -> [Entity] 게시글
-    public static PostEntity toEntity(PostCreateRequest request, AuthEntity user) {
+    public static PostEntity toEntity(
+            PostCreateRequest request,
+            AuthEntity user,
+            Long regionId
+    ) {
         return PostEntity.builder()
                 .user(user)
+                .regionId(regionId)
                 .title(request.getTitle())
                 .content(request.getContent())
                 .visibility(request.getVisibility())
