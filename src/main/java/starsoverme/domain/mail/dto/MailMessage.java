@@ -1,14 +1,18 @@
 package starsoverme.domain.mail.dto;
 
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 @Getter
 public class MailMessage {
-    private String messageId;
+    private Long mailId;
 
-    private String receiver;
+    private Long receiverId;
 
     private String subject;
 

@@ -13,10 +13,10 @@ import java.time.LocalDateTime;
 public class MailEntity {
 
     @Id
-    @Column(name = "message_id", length = 100)
-    private String messageId;
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long mailId;
 
-    private String receiver;
+    private Long receiverId;
 
     private String subject;
 
@@ -28,17 +28,13 @@ public class MailEntity {
 
     private LocalDateTime createdAt;
 
-    private LocalDateTime updatedAt;
-
 
     @Builder
-    public MailEntity(String messageId,
-                      String receiver,
+    public MailEntity(Long receiverId,
                       String subject,
                       String content
     ) {
-        this.messageId = messageId;
-        this.receiver = receiver;
+        this.receiverId = receiverId;
         this.subject = subject;
         this.content = content;
         this.status = MailStatus.PENDING;
@@ -47,7 +43,6 @@ public class MailEntity {
 
     public void changeMailStatus(MailStatus status) {
         this.status = status;
-        this.updatedAt = LocalDateTime.now();
     }
 
 }
