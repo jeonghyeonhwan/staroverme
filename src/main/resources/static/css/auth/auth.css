@@ -1,0 +1,110 @@
+/* 작성자 : 박도영, 작성일 : 2026-12-21 */
+/* 로그인(SCR-03) · 회원가입(SCR-02) 화면 */
+
+.auth {
+    padding: 30px 16px 80px;
+}
+
+.auth__box {
+    max-width: 620px;
+    margin: 0 auto;
+}
+
+.auth__box--narrow {
+    max-width: 460px;
+    margin-top: 70px;
+}
+
+.auth__title {
+    margin: 0 0 8px;
+    font-size: 24px;
+    font-weight: 800;
+}
+
+.auth__desc {
+    margin: 0 0 24px;
+    font-size: 13px;
+    color: var(--color-sub);
+}
+
+.auth__box--narrow .auth__title,
+.auth__box--narrow .auth__desc {
+    text-align: center;
+}
+
+/* 로그인 하단 링크 (비밀번호 찾기 · 회원가입) */
+.auth__links {
+    display: flex;
+    justify-content: center;
+    gap: 40px;
+    margin: 22px 0 40px;
+    font-size: 14px;
+}
+
+.auth__links a {
+    text-decoration: underline;
+}
+
+/* 로그인 안내 박스 */
+.auth__notice {
+    margin: 0;
+    padding: 18px 16px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    list-style: none;
+    font-size: 12px;
+    line-height: 1.7;
+    color: var(--color-sub);
+}
+
+.auth__notice li::before {
+    content: "· ";
+}
+
+/* 약관 동의 박스 */
+.terms {
+    margin-bottom: 18px;
+    padding: 14px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+}
+
+.terms__all {
+    padding-bottom: 12px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid var(--color-line);
+    font-weight: 700;
+}
+
+.terms__item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 0;
+    font-size: 14px;
+}
+
+.terms__item a {
+    font-size: 12px;
+    color: var(--color-sub);
+}
+
+.terms label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+}
+
+.terms input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+}
+
+.auth__hint {
+    margin: 8px 0 0;
+    text-align: center;
+    font-size: 12px;
+    color: var(--color-sub);
+}

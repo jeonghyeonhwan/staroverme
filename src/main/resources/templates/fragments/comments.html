@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<section th:fragment="comments" class="comment-section">
+    <h2 class="comment-title">댓글 <span id="commentCount">0</span></h2>
+
+    <div class="comment-form">
+        <div class="comment-avatar"></div>
+
+        <div class="comment-input-box">
+            <textarea id="commentInput"
+                      maxlength="1000"
+                      placeholder="댓글을 입력하세요"></textarea>
+
+            <div class="comment-form-bottom">
+                <span id="commentLength">0 / 1000</span>
+                <button id="commentCreateButton" type="button">등록</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="commentList" class="comment-list"></div>
+</section>
+
+</body>
+</html>
