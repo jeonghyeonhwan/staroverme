@@ -43,6 +43,8 @@ public enum ErrorCode {
     // 결제 : 1600 ~ 1699
 
     // 지도 : 1700 ~ 1799
+    LIGHT_POLLUTION_API_ERROR(HttpStatus.BAD_GATEWAY, 1700, "빛공해 정보를 가져오지 못했습니다."),
+    NOT_FOUND_LIGHT_POLLUTION(HttpStatus.NOT_FOUND, 1701, "해당 지역의 빛공해 정보가 없습니다."),
 
     // 알림 : 1800 ~ 1899
 
