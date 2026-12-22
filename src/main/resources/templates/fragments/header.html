@@ -9,7 +9,7 @@
     <nav class="main-nav">
         <a th:href="@{/}">홈</a>
         <a th:href="@{/posts}">게시판</a>
-        <a href="#">내 지도</a>
+        <a th:href="@{/map}">내 지도</a>
         <a href="#">구독</a>
     </nav>
 
@@ -32,10 +32,16 @@
                     <strong>알림</strong>
                     <button id="notificationReadAllButton" type="button">모두 읽음</button>
                 </div>
+                <div class="notification-tabs">
+                    <button type="button" class="active" data-notification-tab="all">전체</button>
+                    <button type="button" data-notification-tab="unread">안 읽음</button>
+                </div>
                 <div id="notificationList" class="notification-list"></div>
             </div>
         </div>
-        <a th:href="@{/chat-rooms}">채팅</a>
+        <a th:href="@{/chat-rooms}" class="chat-link">
+            채팅<span id="chatBadge" class="chat-badge" hidden></span>
+        </a>
         <a href="#">마이페이지</a>
         <button id="logoutButton" type="button">로그아웃</button>
     </div>

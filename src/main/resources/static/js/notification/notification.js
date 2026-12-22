@@ -8,25 +8,27 @@
     const list = document.getElementById('notificationList');
     const badge = document.getElementById('notificationBadge');
     const readAllButton = document.getElementById('notificationReadAllButton');
+    const tabs = document.querySelectorAll('[data-notification-tab]');
 
-    async function loadNotifications() {
-        const response = await fetch('/notifications/all');
-        if (!response.ok) {
-            return;
-        }
+    let notifications = [];
+    let currentTab = 'all';
 
-        const notifications = await response.json();
+    function renderNotifications() {
         const unreadCount = notifications.filter(n => !n.read).length;
         badge.textContent = unreadCount;
         badge.hidden = unreadCount === 0;
 
+        const visible = currentTab === 'unread'
+            ? notifications.filter(n => !n.read)
+            : notifications;
+
         list.innerHTML = '';
-        if (notifications.length === 0) {
+        if (visible.length === 0) {
             list.innerHTML = '<p class="notification-empty">알림이 없습니다.</p>';
             return;
         }
 
-        notifications.forEach(notification => {
+        visible.forEach(notification => {
             const item = document.createElement('button');
             item.type = 'button';
             item.className = 'notification-item' + (notification.read ? '' : ' unread');
@@ -56,6 +58,26 @@
         });
     }
 
+    async function loadNotifications() {
+        const response = await fetch('/notifications/all');
+        if (!response.ok) {
+            return;
+        }
+
+        notifications = await response.json();
+        renderNotifications();
+    }
+
+    tabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+            currentTab = tab.dataset.notificationTab;
+            tabs.forEach(other => {
+                other.classList.toggle('active', other === tab);
+            });
+            renderNotifications();
+        });
+    });
+
     button.addEventListener('click', () => {
         panel.hidden = !panel.hidden;
         if (!panel.hidden) {
@@ -72,6 +94,11 @@
         if (!panel.hidden && !event.target.closest('.notification-wrap')) {
             panel.hidden = true;
         }
+    });
+
+    const eventSource = new EventSource('/subscribe');
+    eventSource.addEventListener('notification', () => {
+        loadNotifications();
     });
 
     loadNotifications();
