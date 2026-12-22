@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>채팅</title>
+    <link rel="stylesheet" th:href="@{/css/header.css}">
+    <link rel="stylesheet" th:href="@{/css/chat.css}">
+</head>
+<body>
+
+<div th:replace="~{fragments/header :: header}"></div>
+
+<main class="chat-layout">
+    <aside class="chat-room-panel">
+        <h1>채팅</h1>
+        <div id="chatRoomList" class="chat-room-list"></div>
+    </aside>
+
+    <section class="chat-room">
+        <header class="chat-room-header">
+            <div class="chat-avatar"></div>
+            <strong id="targetNickname"></strong>
+            <a href="#">프로필 보기</a>
+        </header>
+
+        <div id="messageList" class="message-list"></div>
+
+        <form id="messageForm" class="message-form">
+            <input id="messageInput"
+                   type="text"
+                   maxlength="1000"
+                   placeholder="메시지를 입력하세요">
+            <button type="submit">전송</button>
+        </form>
+    </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7/bundles/stomp.umd.min.js"></script>
+<script th:src="@{/js/chat.js}"></script>
+</body>
+</html>
