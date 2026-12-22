@@ -2,7 +2,7 @@ package starsoverme.domain.follow.converter;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import starsoverme.domain.auth.repository.AuthRepository;
+import starsoverme.domain.auth.service.AuthService;
 import starsoverme.domain.follow.dto.FollowResponse;
 import starsoverme.domain.follow.entity.FollowEntity;
 
@@ -10,7 +10,7 @@ import starsoverme.domain.follow.entity.FollowEntity;
 @Service
 public class FollowConverter {
 
-    private final AuthRepository authRepository;
+    private final AuthService authService;
 
     public FollowEntity toEntity(Long fromUserId, Long toUserId) {
         return FollowEntity.builder()
@@ -20,10 +20,7 @@ public class FollowConverter {
     }
 
     public FollowResponse toFollowerResponse(FollowEntity followEntity) {
-        String nickname = authRepository.findById(followEntity.getFromUserId()).get().getNickname();
-        if(nickname==null){
-            return null;
-        }
+        String nickname = authService.getNickname(followEntity.getFromUserId());
 
         return FollowResponse.builder()
                 .userId(followEntity.getFromUserId())

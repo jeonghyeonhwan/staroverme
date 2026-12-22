@@ -5,8 +5,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import starsoverme.common.event.NotificationCreatedEvent;
-import starsoverme.domain.auth.entity.AuthEntity;
-import starsoverme.domain.auth.repository.AuthRepository;
+import starsoverme.domain.auth.service.AuthService;
 import starsoverme.domain.notification.converter.NotificationConverter;
 import starsoverme.domain.notification.dto.NotificationResponse;
 import starsoverme.domain.notification.entity.Notification;
@@ -14,7 +13,6 @@ import starsoverme.domain.notification.repository.NotificationRepository;
 
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -22,7 +20,7 @@ public class NotificationService {
 
     private final NotificationRepository notificationRepository;
     private final NotificationConverter notificationConverter;
-    private final AuthRepository authRepository;
+    private final AuthService authService;
     private final ApplicationEventPublisher applicationEventPublisher;
 
 
@@ -36,13 +34,9 @@ public class NotificationService {
 
         notificationRepository.save(notification);
 
-        // TODO : authService에 닉네임 가져오는 메서드 만들기
         String senderNickname = null;
         if (event.getSenderId() != null) {
-            senderNickname = authRepository.findById(event.getSenderId())
-                    // TODO : authService에 getNickname
-                    .map(AuthEntity::getNickname)
-                    .orElse("알 수 없음");
+            senderNickname = authService.getNickname(event.getSenderId());
         }
 
         NotificationResponse response = notificationConverter
@@ -72,7 +66,6 @@ public class NotificationService {
     public void read(Long notificationId) {
         Notification notification = notificationRepository
                 .findById(notificationId)
-                // TODO : 공통 응답 규격으로 맞추기(에러)
                 .orElseThrow(() -> new IllegalArgumentException("알림이 존재하지 않습니다."));
 
         notification.read();
@@ -83,7 +76,6 @@ public class NotificationService {
         notificationRepository.readAll(receiverId);
     }
 
-    // TODO : AuthService에 Map<Long, String> getNicknameMap(List<Long> userIdList) 만들기
     private List<NotificationResponse> toResponses(
             List<Notification> notificationList
     ) {
@@ -93,8 +85,7 @@ public class NotificationService {
                 .distinct()
                 .toList();
 
-        Map<Long, String> nicknames = authRepository.findAllById(senderIdList).stream()
-                .collect(Collectors.toMap(AuthEntity::getUserId, AuthEntity::getNickname));
+        Map<Long, String> nicknames = authService.getNicknameMap(senderIdList);
 
         return notificationList.stream()
                 .map(n -> notificationConverter.toResponse(n,
