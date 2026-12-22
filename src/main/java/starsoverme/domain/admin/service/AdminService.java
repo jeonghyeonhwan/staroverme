@@ -11,6 +11,8 @@ import starsoverme.domain.admin.page.AdminPagination;
 import starsoverme.domain.admin.repository.AdminRepository;
 import starsoverme.domain.post.entity.PostReportEntity;
 import starsoverme.domain.post.entity.ReportStatus;
+import starsoverme.exceptions.BusinessException;
+import starsoverme.exceptions.ErrorCode;
 
 import java.util.List;
 
@@ -20,6 +22,30 @@ public class AdminService {
 
     private final AdminRepository adminRepository;
 
+    // TODO 모달에 쓸 게시글/내용/사진 조회
+
+    // TODO 신고자에게 알림 이벤트
+
+    // TODO 신고 처리 시 메시지 저장 & 게시글 상태 변경
+
+    // TODO 게시글 삭제 로직(소프트 삭제)
+    public boolean deletePost(Long postId) {
+        // 게시글 아이디가 안 들어온 경우
+        if (postId == null) {
+            throw new BusinessException(ErrorCode.NULL_POST_ID);
+        }
+
+        // 게시글이 없는 경우
+
+        // 이미 삭제된 게시글인 경우
+
+        // 삭제 로직
+
+
+        return true;
+    }
+
+    // TODO 몇 개씩 볼 지(size), 정렬 방법(direction) 입력받기
     // 신고된 게시글 목록 페이지단위 조회
     public PostReportListResponse getPostReportSummary(ReportStatus status, Pageable pageable) {
         // 신고된 게시글. 상태별 전체 조회. 게시글 status =null/신고접수/처리중/처리완료
