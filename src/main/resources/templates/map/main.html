@@ -15,12 +15,51 @@
 
 <script>
 
+    // 임시 사진 데이터
+    const testPhotos = [
+        {
+            postId: 1,
+            title: '경상남도 합천 황매산',
+            imageUrl: '/images/황매산.jpg',
+            location: '황매산',
+            shootingTime: '22:30',
+            description: '밤하늘 촬영',
+            latitude: 35.495,
+            longitude: 127.974,
+            postUrl: 'https://www.travie.com/news/articleView.html?idxno=19887'
+        },
+        {
+            postId: 2,
+            title: '강원도 정선군 함백산',
+            imageUrl: '/images/함백산.jpg',
+            location: '함백산',
+            shootingTime: '23:30',
+            description: '밤하늘 촬영',
+            latitude: 37.1617,
+            longitude: 128.9175,
+            postUrl: 'https://www.travie.com/news/articleView.html?idxno=19887'
+
+        },
+        {
+            postId: 3,
+            title: '경기도 양평 벗고개',
+            imageUrl: '/images/벗고개.jpg',
+            location: '벗고개',
+            shootingTime: '00:30',
+            description: '밤하늘 촬영',
+            latitude:  37.4426,
+            longitude: 127.7667,
+            postUrl: 'https://www.travie.com/news/articleView.html?idxno=19887'
+
+        }
+    ];
+
     // 지도를 표시할 HTML 요소 12/19 정몽현
     const container = document.getElementById('map');
 
     // 지도 설정 12/19 정몽현
     const options = {
-        center: new kakao.maps.LatLng(37.5665, 126.9780),
+        center: new kakao.maps.LatLng(36.5, 128.0),
         level: 12
     };
 
@@ -36,130 +75,139 @@
     // 일반 지도 / 스카이뷰 전환 컨트롤 생성
     const mapTypeControl = new kakao.maps.MapTypeControl();
 
-    // 테스트 마커를 표시할 좌표 (서울시청 부근)
-    const markerPosition = new kakao.maps.LatLng(35.4958, 127.9744);
+    // 사진 마커 생성 함수
+    function createPhotoMarker(photo) {
 
-    // 사진 설정
-    const photoContent = document.createElement('img');
-    photoContent.src = '/images/황매산.jpg';
-    photoContent.style.width ='70px';
-    photoContent.style.height ='70px';
-    photoContent.style.objectFit ='cover';
-    photoContent.style.borderRadius ='10px';
-    photoContent.style.cursor ='pointer';
+        // 사진 촬영 위치를 기반으로 마커 좌표 생성
+        const markerPosition = new kakao.maps.LatLng(
+            photo.latitude,
+            photo.longitude);
 
-    // 사진을 마커 대신 사용
-    const photoOverlay = new kakao.maps.CustomOverlay({
-        position: markerPosition,
-        content: photoContent
-    });
+        // 사진 설정
+        const photoContent = document.createElement('img');
+        photoContent.src = photo.imageUrl;
+        photoContent.style.width ='70px';
+        photoContent.style.height ='70px';
+        photoContent.style.objectFit ='cover';
+        photoContent.style.borderRadius ='10px';
+        photoContent.style.cursor ='pointer';
 
-    photoOverlay.setMap(map);
+        // 사진을 마커 대신 사용
+        const photoOverlay = new kakao.maps.CustomOverlay({
+            position: markerPosition,
+            content: photoContent
+        });
 
-    // 미리보기 부모 만들기
-    const previewContent = document.createElement('div');
-    previewContent.style.width = '250px';
-    previewContent.style.padding = '10px';
-    previewContent.style.backgroundColor = 'white';
-    previewContent.style.boderRadius = '12px';
-    previewContent.style.boxShadow = '0px 4px 12px rgba(0,0,0,0.3)';
-
-    // 미리 보기 사진 생성
-    const previewImage = document.createElement('img');
-
-    previewImage.src = photoContent.src;
-    previewImage.style.width = '100%';
-    previewImage.style.height = '180px';
-    previewImage.style.objectFit = 'cover';
-    previewImage.style.borderRadius = '8px';
-
-    // 게시글 제목 생성
-    const previewTitle = document.createElement('h3');
-
-    previewTitle.textContent = '경상남도 합천 황매산';
-    previewTitle.style.fontSize = '16px';
-    previewTitle.style.margin = '10px 0';
-
-    // 상세 보기 버튼 생성
-    const postLink = document.createElement('a');
-    postLink.href = 'https://www.travie.com/news/articleView.html?idxno=19887';
-    postLink.textContent ='상세 보기';
-    postLink.target ='_self';
-    postLink.style.fontSize ='10px';
-    postLink.style.display = 'inline-block';
-
-    const detailText = document.createElement('div');
-
-    const locationText = document.createElement('div');
-    locationText.textContent = '위치 : 황매산';
-    locationText.style.fontSize ='10px';
+        photoOverlay.setMap(map);
 
 
-    const timeText = document.createElement('div');
-    timeText.textContent = '시간 : ??:??';
-    timeText.style.fontSize ='10px';
+        // 미리보기 부모 만들기
+        const previewContent = document.createElement('div');
+        previewContent.style.width = '250px';
+        previewContent.style.padding = '10px';
+        previewContent.style.backgroundColor = 'white';
+        previewContent.style.borderRadius  = '12px';
+        previewContent.style.boxShadow = '0px 4px 12px rgba(0,0,0,0.3)';
+
+        // 미리 보기 사진 생성
+        const previewImage = document.createElement('img');
+
+        previewImage.src = photo.imageUrl;
+        previewImage.style.width = '100%';
+        previewImage.style.height = '180px';
+        previewImage.style.objectFit = 'cover';
+        previewImage.style.borderRadius = '8px';
+
+        // 게시글 제목 생성
+        const previewTitle = document.createElement('h3');
+
+        previewTitle.textContent = photo.title;
+        previewTitle.style.fontSize = '16px';
+        previewTitle.style.margin = '10px 0';
+
+        // 상세 보기 버튼 생성
+        const postLink = document.createElement('a');
+        postLink.href = photo.postUrl;
+        postLink.textContent ='상세 보기';
+        postLink.target ='_self';
+        postLink.style.fontSize ='10px';
+        postLink.style.display = 'inline-block';
+
+        const detailText = document.createElement('div');
+
+        const locationText = document.createElement('div');
+        locationText.textContent = '위치 : ' + photo.location;
+        locationText.style.fontSize ='10px';
 
 
-    const descriptionText = document.createElement('div');
-    descriptionText.textContent = '내용 : 밤하늘 촬영';
-    descriptionText.style.fontSize ='10px';
+        const timeText = document.createElement('div');
+        timeText.textContent = '시간 : '+ photo.shootingTime;
+        timeText.style.fontSize ='10px';
 
 
-    detailText.appendChild(locationText);
-    detailText.appendChild(timeText);
-    detailText.appendChild(descriptionText);
+        const descriptionText = document.createElement('div');
+        descriptionText.textContent = '내용 : ' + photo.description;
+        descriptionText.style.fontSize ='10px';
 
-    // 미리보기 부모에 자식 추가
-    previewContent.appendChild(previewImage);
-    previewContent.appendChild(previewTitle);
-    previewContent.appendChild(detailText);
-    previewContent.appendChild(postLink);
 
-    // 미리보기 프로필 생성
-    const previewOverlay = new kakao.maps.CustomOverlay({
-        position: markerPosition,
-        content: previewContent,
-        clickable: true,
-        yAnchor: 1.2,
-        zIndex: 10
-    });
+        detailText.appendChild(locationText);
+        detailText.appendChild(timeText);
+        detailText.appendChild(descriptionText);
 
-    let closeTimer = null;
-    function scheduleClose(delay) {
-        clearTimeout(closeTimer);
+        // 미리보기 부모에 자식 추가
+        previewContent.appendChild(previewImage);
+        previewContent.appendChild(previewTitle);
+        previewContent.appendChild(detailText);
+        previewContent.appendChild(postLink);
 
-        closeTimer = setTimeout(function (){
-            previewOverlay.setMap(null);
-        }, delay)
+        // 미리보기 프로필 생성
+        const previewOverlay = new kakao.maps.CustomOverlay({
+            position: markerPosition,
+            content: previewContent,
+            clickable: true,
+            yAnchor: 1.2,
+            zIndex: 10
+        });
+
+        let closeTimer = null;
+        function scheduleClose(delay) {
+            clearTimeout(closeTimer);
+
+            closeTimer = setTimeout(function (){
+                previewOverlay.setMap(null);
+            }, delay);
+        }
+
+
+        // 사진 엔터 이벤트
+        photoContent.addEventListener('mouseenter', function (){
+            clearTimeout(closeTimer);
+            previewOverlay.setMap(map);
+        });
+
+        // 사진에서 마우스가 벗어난 이벤트
+        photoContent.addEventListener('mouseleave', function (){
+            scheduleClose(100);
+        });
+
+        // 미리 보기 영역 마우스 진입
+        previewContent.addEventListener('mouseenter',function (){
+            clearTimeout(closeTimer);  // 미리보기 닫기 예약 취소
+        });
+
+        previewContent.addEventListener('mouseleave', function (){
+            scheduleClose(100);
+        });
+
+
     }
 
-
-    // 사진 엔터 이벤트
-    photoContent.addEventListener('mouseenter', function (){
-        clearTimeout(closeTimer);
-        previewOverlay.setMap(map)
+    testPhotos.forEach(function (photo){
+        createPhotoMarker(photo);
     });
-
-    // 사진에서 마우스가 벗어난 이벤트
-    photoContent.addEventListener('mouseleave', function (){
-        scheduleClose(100);
-    });
-
-    // 미리 보기 영역 마우스 진입
-    previewContent.addEventListener('mouseenter',function (){
-       clearTimeout(closeTimer);  // 미리보기 닫기 예약 취소
-    });
-
-    previewContent.addEventListener('mouseleave', function (){
-        scheduleClose(100);
-    });
-
 
     // 지도 오른쪽 위에 컨트롤 추가
     map.addControl(mapTypeControl, kakao.maps.ControlPosition.TOPRIGHT);
-
-
-
 
 
 
