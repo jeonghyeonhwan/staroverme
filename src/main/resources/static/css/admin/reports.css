@@ -188,7 +188,13 @@ body {
 }
 
 .detail p {
+    display: flex;
     margin: 8px 0 0;
+}
+
+.detail__label {
+    flex: 0 0 90px;
+    color: var(--color-sub);
 }
 
 .status--PENDING {
@@ -258,7 +264,7 @@ body {
 
 /* 1차 화면 (게시글 확인) */
 .modal--wide {
-    width: min(960px, calc(100vw - 32px));
+    width: min(1280px, calc(100vw - 32px));
 }
 
 .modal::backdrop {
@@ -287,11 +293,15 @@ body {
 }
 
 .modal__post {
-    display: grid;
-    place-items: center;
-    min-height: 60vh;
-    border: 1px dashed var(--color-border);
+    display: block;
+    width: 100%;
+    height: 60vh;
+    border: 1px solid var(--color-border);
     border-radius: var(--radius);
+}
+
+.modal__post-msg {
+    margin: 0 0 8px;
     color: var(--color-sub);
 }
 

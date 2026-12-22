@@ -17,6 +17,8 @@ public final class AdminConverter {
                 .status(entity.getStatus())
                 .reportedAt(entity.getReportedAt())
                 .processedAt(entity.getProcessedAt())
+                .message(entity.getMessage())
+                .result(entity.getResult())
                 .build();
     }
 }

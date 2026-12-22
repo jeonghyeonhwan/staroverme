@@ -2,6 +2,7 @@ package starsoverme.domain.admin.service;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -9,6 +10,7 @@ import starsoverme.domain.admin.converter.AdminConverter;
 import starsoverme.domain.admin.dto.PostReportListResponse;
 import starsoverme.domain.admin.dto.PostReportProcessRequest;
 import starsoverme.domain.admin.dto.PostReportSummaryResponse;
+import starsoverme.domain.admin.dto.ReportResult;
 import starsoverme.domain.admin.page.AdminPagination;
 import starsoverme.domain.admin.repository.AdminRepository;
 import starsoverme.domain.post.entity.PostEntity;
@@ -23,6 +25,7 @@ import java.util.List;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class AdminService {
 
     private final AdminRepository adminRepository;
@@ -59,12 +62,18 @@ public class AdminService {
         // 이미 처리 완료된 신고 거절
 
         // result(DELETE, KEEP) = KEEP 일 경우. '처리중'상태만 변경 -> '처리완료'
+        if (req.getResult()== ReportResult.KEEP){
+            reportEntity.completeReportProcess(req.getMessage(), req.getResult());
+            log.info("[관리자] 게시글 KEEP 선택 | reportId : {}", reportId);
+            return;
+        }
 
         // result(DELETE, KEEP) = DELETE 일 경우. 삭제 로직
         PostEntity post = postRepository.findById(req.getPostId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_POST));
         post.deleteByAdmin();   // 게시글 상태 = ADMIN_DELETED
-        reportEntity.completeReportProcess(req.getMessage());   // 신고 게시글 상태 = DONE, 안내메시지 저장
+        reportEntity.completeReportProcess(req.getMessage(), req.getResult());   // 신고 게시글 상태 = DONE, 안내메시지 저장
+        log.info("[관리자] 게시글 DELETE 선택 | reportId : {}", reportId);
     }
 
     // TODO 몇 개씩 볼 지(size), 정렬 방법(direction) 입력받기

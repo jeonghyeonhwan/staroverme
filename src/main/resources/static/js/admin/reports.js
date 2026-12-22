@@ -31,6 +31,8 @@
     const pendingBadge = document.getElementById("pendingBadge");
 
     const modal = document.getElementById("reportModal");
+    const postPreview = document.getElementById("postPreview");
+    const postPreviewMsg = document.getElementById("postPreviewMsg");
     const noticeForm = document.getElementById("noticeForm");
     const noticeMessage = document.getElementById("noticeMessage");
     const noticeError = document.getElementById("noticeError");
@@ -40,6 +42,7 @@
     let selectedReport = null;  // 모달에서 처리 중인 신고
     let selectedResult = null;  // 모달에서 선택한 처리 결과 (DELETE / KEEP)
     let requestNo = 0;          // 탭을 빠르게 바꿀 때 늦게 온 이전 응답 무시용
+    let previewNo = 0;          // 다른 신고를 열었을 때 늦게 온 이전 게시글 무시용
 
     // 게시글 제목 (제목이 없으면 번호로 표시)
     function postLabel(report) {
@@ -184,7 +187,7 @@
         return button;
     }
 
-    // TODO BE 응답에 처리 결과, 안내 메시지가 추가되면 임시 문구 대신 표시
+    // 처리 결과(result), 안내 메시지(message)는 신고 목록 응답 값 사용
     function createDetailRow(report, colSpan) {
         const tr = document.createElement("tr");
         tr.className = "detail";
@@ -194,12 +197,23 @@
 
         const title = document.createElement("strong");
         title.textContent = "신고자에게 보낸 처리 내용";
-        const result = document.createElement("p");
-        result.textContent = "처리 결과: " + (RESULT_LABELS[report.result] ?? "여기에 처리 결과 나올 예정");
-        const message = document.createElement("p");
-        message.textContent = "안내 메시지: " + (report.message ?? "여기에 안내 메시지 나올 예정");
-        td.append(title, result, message);
+        td.append(
+            title,
+            createDetailItem("처리 결과", RESULT_LABELS[report.result]),
+            createDetailItem("안내 메시지", report.message)
+        );
         return tr;
+    }
+
+    function createDetailItem(label, value) {
+        const p = document.createElement("p");
+        const name = document.createElement("span");
+        name.className = "detail__label";
+        name.textContent = label;
+        const text = document.createElement("span");
+        text.textContent = value || "정보 없음";
+        p.append(name, text);
+        return p;
     }
 
     function renderPaging({ page, totalPage }) {
@@ -233,6 +247,37 @@
         modal.classList.toggle("modal--wide", step === 1);  // 게시글 보는 화면만 크게
     }
 
+    // 게시글 상세 화면(/posts/{id})을 그대로 표시. 게시글 화면이 바뀌면 여기에도 자동 반영
+    // 서버가 iframe 직접 접속을 막고 있어(X-Frame-Options: DENY) HTML 을 받아서 넣음
+    async function loadPostPreview(report) {
+        const no = ++previewNo;
+        postPreview.srcdoc = "";
+        postPreviewMsg.textContent = "게시글을 불러오는 중입니다.";
+        postPreviewMsg.hidden = false;
+        try {
+            const url = postLink(report);
+            // 삭제된 게시글 등은 게시글 에러 화면이 오므로 응답 상태와 관계없이 표시
+            const response = await fetch(url);
+            const page = new DOMParser().parseFromString(await response.text(), "text/html");
+            if (no !== previewNo) {
+                return;
+            }
+            // 게시글 안의 링크는 새 탭으로 열어 처리 중인 모달 유지
+            const base = page.createElement("base");
+            base.href = url;
+            base.target = "_blank";
+            page.head.prepend(base);
+            postPreview.srcdoc = "<!DOCTYPE html>" + page.documentElement.outerHTML;
+            postPreviewMsg.hidden = true;
+        } catch (err) {
+            if (no !== previewNo) {
+                return;
+            }
+            console.error(err);
+            postPreviewMsg.textContent = "게시글을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.";
+        }
+    }
+
     function openModal(report) {
         selectedReport = report;
         document.getElementById("modalTarget").textContent =
@@ -242,6 +287,7 @@
         noticeError.hidden = true;
         showStep(1);
         modal.showModal();
+        loadPostPreview(report);
 
         // 게시글을 확인하면 '접수' → '처리 중'
         // TODO 처리 상태 변경 API 연동 (지금은 화면에서만 변경)

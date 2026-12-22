@@ -55,8 +55,9 @@
 
     <div data-step="1" hidden>
         <p class="modal__reason"><strong>신고 사유</strong> <span id="modalReason"></span></p>
-        <!-- TODO 관리자용 게시글 조회 API 구현 후 게시글 내용 표시 -->
-        <div class="modal__post">여기에 게시글 나올 예정</div>
+        <!-- 게시글 상세 화면(/posts/{id})을 그대로 표시 -->
+        <p class="modal__post-msg" id="postPreviewMsg" role="status" hidden></p>
+        <iframe class="modal__post" id="postPreview" title="신고된 게시글"></iframe>
         <div class="modal__btns">
             <button type="button" class="btn" data-close>닫기</button>
             <button type="button" class="btn btn--danger" data-result="DELETE">게시글 삭제</button>
