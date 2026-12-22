@@ -61,7 +61,7 @@ public class PostController {
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<PostCreateResponse> createPost(
             @RequestPart("request") @Valid PostCreateRequest request,
-            @RequestPart("representativePhoto") MultipartFile representativePhoto,
+            @RequestPart(value = "representativePhoto", required = false) MultipartFile representativePhoto,
             @RequestPart(value = "photoList", required = false) List<MultipartFile> photoList,
             @AuthenticationPrincipal Long loginUserId
     ) {
