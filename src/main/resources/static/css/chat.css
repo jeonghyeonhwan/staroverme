@@ -190,3 +190,11 @@
         display: none;
     }
 }
+
+.message-row > div {
+    max-width: 60%;
+}
+
+.message-bubble {
+    max-width: 100%;
+}
