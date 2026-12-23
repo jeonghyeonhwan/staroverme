@@ -57,7 +57,8 @@ public class AuthEntity {
         this.password = newPassword;
     }
 
-    public void changeStatus(String status) {
+    public void changeStatus(String status, String suspendReason) {
         this.status = status;
+        this.suspendReason = suspendReason;
     }
 }

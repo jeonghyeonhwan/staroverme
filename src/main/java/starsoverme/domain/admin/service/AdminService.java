@@ -15,6 +15,7 @@ import starsoverme.domain.admin.dto.PostReportSummaryResponse;
 import starsoverme.domain.admin.dto.ReportResult;
 import starsoverme.domain.admin.page.AdminPagination;
 import starsoverme.domain.admin.repository.AdminRepository;
+import starsoverme.domain.admin.repository.AdminRepository.UserPostCount;
 import starsoverme.domain.auth.entity.AuthEntity;
 import starsoverme.domain.auth.repository.AuthRepository;
 import starsoverme.domain.post.entity.PostEntity;
@@ -25,6 +26,9 @@ import starsoverme.exceptions.BusinessException;
 import starsoverme.exceptions.ErrorCode;
 
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -37,27 +41,37 @@ public class AdminService {
 
     // TODO 회원 정지 해제
     @Transactional
-    public void activeUser(Long userId) {
+    public void activeUser(Long userId, String suspendReason) {
         AuthEntity user = authRepository.findById(userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_USER));
-        user.changeStatus("ACTIVE");
+        user.changeStatus("ACTIVE", suspendReason);
     }
 
     // TODO 회원 정지
     @Transactional
-    public void suspendUser(Long userId) {
+    public void suspendUser(Long userId, String suspendReason) {
         AuthEntity user = authRepository.findById(userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_USER));
-        user.changeStatus("SUSPENDED");
+        user.changeStatus("SUSPENDED", suspendReason);
     }
 
-    // TODO 회원의 게시글 수, 신고된 게시글 수 같이 전달
-    // 유저 목록 페이지단위 조회
+    // 유저 목록 페이지단위 조회 (회원의 게시글 수, 신고된 게시글 수 포함)
     public AdminUserListResponse getUserSummary(String keyword, String role, String status, Pageable pageable) {
         Page<AuthEntity> userPage = authRepository.searchUsers(keyword, role, status, pageable);
 
+        // 현재 페이지 회원들의 게시글 수, 신고된 게시글 수
+        List<Long> userIds = userPage.getContent().stream().map(AuthEntity::getUserId).toList();
+        Map<Long, UserPostCount> countMap = adminRepository.countPostsByUserIds(userIds).stream()
+                .collect(Collectors.toMap(UserPostCount::getUserId, Function.identity()));
+
         List<AdminUserSummaryResponse> userList = userPage.getContent().stream()
-                .map(AdminConverter::toAdminUserSummaryResponse)
+                .map(user -> {
+                    UserPostCount count = countMap.get(user.getUserId());   // 게시글이 없으면 null
+                    return AdminConverter.toAdminUserSummaryResponse(
+                            user,
+                            count == null ? 0 : count.getPostCount(),
+                            count == null ? 0 : count.getReportedPostCount());
+                })
                 .toList();
 
         AdminPagination pagination = AdminPagination.builder()

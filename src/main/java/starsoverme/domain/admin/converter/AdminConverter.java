@@ -8,7 +8,8 @@ import starsoverme.domain.report.entity.ReportEntity;
 
 @NoArgsConstructor
 public final class AdminConverter {
-    public static AdminUserSummaryResponse toAdminUserSummaryResponse(AuthEntity entity) {
+    public static AdminUserSummaryResponse toAdminUserSummaryResponse(
+            AuthEntity entity, long postCount, long reportedPostCount) {
         return AdminUserSummaryResponse.builder()
                 .userId(entity.getUserId())
                 .nickname(entity.getNickname())
@@ -17,8 +18,8 @@ public final class AdminConverter {
                 .status(entity.getStatus())
                 .suspendReason(entity.getSuspendReason())
                 .createdAt(entity.getCreatedAt())
-//TODO                .postCount()
-//TODO                .reportedPostCount()
+                .postCount(postCount)
+                .reportedPostCount(reportedPostCount)
                 .build();
     }
 
