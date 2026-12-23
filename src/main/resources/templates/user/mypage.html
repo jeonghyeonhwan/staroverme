@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<!-- 작성자 : 박도영, 작성일 : 2026-12-23 -->
+<!-- SCR-05 마이페이지 -->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>마이페이지 - Stars over me</title>
+    <link rel="stylesheet" th:href="@{/css/header.css}">
+    <!-- 버튼·입력칸·게시글 카드·확인 창 모양은 post.css 사용 -->
+    <link rel="stylesheet" th:href="@{/css/post.css}">
+    <link rel="stylesheet" th:href="@{/css/user/mypage.css}">
+</head>
+<body>
+
+<div th:replace="~{fragments/header :: header}"></div>
+
+<main class="post-page">
+    <!-- ① 프로필 -->
+    <section class="mypage-profile" aria-label="내 프로필">
+        <div class="mypage-avatar" data-avatar></div>
+        <div>
+            <div class="mypage-name">
+                <h1 id="profileNickname"></h1>
+                <span class="post-badge dark" id="profileRole" hidden></span>
+            </div>
+            <p class="mypage-counts">
+                <span>게시글 <strong data-count="postCount">-</strong></span>
+                <span>팔로워 <strong data-count="followerCount">-</strong></span>
+                <span>팔로잉 <strong data-count="followingCount">-</strong></span>
+            </p>
+            <p class="post-field-msg is-error" id="profileError" role="alert" hidden></p>
+        </div>
+    </section>
+
+    <!-- ② 내 활동 탭 : 주소의 # 값으로 구분해서 새로고침해도 보던 탭 유지 -->
+    <nav class="mypage-tabs" aria-label="마이페이지 메뉴">
+        <a href="#posts">내 게시글 <span data-count="postCount"></span></a>
+        <a href="#comments">내 댓글 <span data-count="commentCount"></span></a>
+        <a href="#likes">좋아요한 글 <span data-count="likeCount"></span></a>
+        <a href="#settings">설정</a>
+    </nav>
+
+    <!-- ③ 내 게시글 -->
+    <section data-panel="posts" aria-label="내 게시글" hidden>
+        <div class="mypage-card-list" data-list></div>
+        <p class="post-empty" data-message role="status" hidden></p>
+        <button class="post-button post-more" type="button" data-more hidden>더 보기</button>
+    </section>
+
+    <section data-panel="comments" aria-label="내 댓글" hidden>
+        <div class="mypage-comment-list" data-list></div>
+        <p class="post-empty" data-message role="status" hidden></p>
+        <button class="post-button post-more" type="button" data-more hidden>더 보기</button>
+    </section>
+
+    <section data-panel="likes" aria-label="좋아요한 글" hidden>
+        <div class="mypage-card-list" data-list></div>
+        <p class="post-empty" data-message role="status" hidden></p>
+        <button class="post-button post-more" type="button" data-more hidden>더 보기</button>
+    </section>
+
+    <!-- 설정 -->
+    <section class="mypage-settings" data-panel="settings" aria-label="설정" hidden>
+        <div class="mypage-settings-column">
+            <div class="post-box">
+                <div class="post-box-heading"><h2>프로필 설정</h2></div>
+
+                <div class="mypage-photo-row">
+                    <div class="mypage-avatar" data-avatar></div>
+                    <div>
+                        <label class="post-button small mypage-file">
+                            사진 변경
+                            <input id="photo" type="file" accept=".jpg,.jpeg,.png,.webp">
+                        </label>
+                        <p class="post-field-msg" id="photoMsg" role="status">jpg, png, webp · 10MB 이하</p>
+                    </div>
+                </div>
+
+                <form id="nicknameForm" novalidate>
+                    <label class="post-label" for="nickname">닉네임</label>
+                    <div class="mypage-input-row">
+                        <input class="post-input" id="nickname" type="text" maxlength="12" autocomplete="nickname"
+                               aria-describedby="nicknameMsg">
+                        <button class="post-button" type="submit">변경</button>
+                    </div>
+                    <p class="post-field-msg" id="nicknameMsg" role="status"></p>
+                </form>
+            </div>
+
+            <!-- ④ 계정 설정 -->
+            <div class="post-box">
+                <div class="post-box-heading"><h2>계정 설정</h2></div>
+                <div class="mypage-row">
+                    <span>비밀번호 변경</span>
+                    <button class="post-button small" id="passwordOpenButton" type="button">변경 ›</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="mypage-settings-column">
+            <!-- ④ 알림 수신 : name 은 BE 필드 이름 -->
+            <form class="post-box" id="alarmForm">
+                <div class="post-box-heading"><h2>알림 수신</h2></div>
+                <label class="mypage-row">
+                    <span>활동 알림 (댓글·좋아요·팔로우)</span>
+                    <input class="mypage-switch" type="checkbox" role="switch" name="activityAlarm" disabled>
+                </label>
+                <label class="mypage-row">
+                    <span>구독 알림 (결제·해지·만료)</span>
+                    <input class="mypage-switch" type="checkbox" role="switch" name="subscriptionAlarm" disabled>
+                </label>
+                <label class="mypage-row">
+                    <span>관측 알림 (관심 관측지·천문현상)</span>
+                    <input class="mypage-switch" type="checkbox" role="switch" name="spotAlarm" disabled>
+                </label>
+                <p class="post-field-msg is-error" id="alarmError" role="alert" hidden></p>
+            </form>
+
+            <!-- ⑤ 구독 관리 : 결제 파트에서 조회만 -->
+            <div class="post-box">
+                <div class="post-box-heading"><h2>구독 관리</h2></div>
+                <dl class="post-setting">
+                    <div>
+                        <dt>현재 등급</dt>
+                        <dd id="subscriptionRole">-</dd>
+                    </div>
+                    <div id="nextPaymentRow" hidden>
+                        <dt>다음 결제일</dt>
+                        <dd id="nextPaymentDate">-</dd>
+                    </div>
+                </dl>
+                <!-- TODO 결제 파트 화면(SCR-14) 주소가 정해지면 연결 -->
+                <a class="post-button mypage-block" href="#settings">결제 내역 · 구독 해지 ›</a>
+            </div>
+
+            <!-- ⑥ 회원 탈퇴 -->
+            <div class="post-box mypage-withdraw">
+                <span>구독 중에는 해지 후 탈퇴할 수 있어요</span>
+                <button id="withdrawOpenButton" type="button">회원 탈퇴</button>
+            </div>
+        </div>
+    </section>
+</main>
+
+<!-- 비밀번호 변경 -->
+<dialog class="post-dialog" id="passwordDialog" aria-labelledby="passwordTitle">
+    <form id="passwordForm" novalidate>
+        <h2 id="passwordTitle">비밀번호 변경</h2>
+        <label for="currentPassword">현재 비밀번호</label>
+        <input class="post-input" id="currentPassword" type="password" autocomplete="current-password"
+               aria-describedby="currentPasswordMsg">
+        <p class="post-field-msg" id="currentPasswordMsg" role="status"></p>
+        <label for="newPassword">새 비밀번호</label>
+        <input class="post-input" id="newPassword" type="password" autocomplete="new-password"
+               placeholder="영문·숫자 포함 8자 이상" aria-describedby="newPasswordMsg">
+        <p class="post-field-msg" id="newPasswordMsg" role="status"></p>
+        <label for="newPasswordConfirm">새 비밀번호 확인</label>
+        <input class="post-input" id="newPasswordConfirm" type="password" autocomplete="new-password"
+               aria-describedby="newPasswordConfirmMsg">
+        <p class="post-field-msg" id="newPasswordConfirmMsg" role="status"></p>
+        <div class="post-dialog-actions">
+            <button class="post-button" type="button" data-close>취소</button>
+            <button class="post-button primary" type="submit">변경</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- 회원 탈퇴 -->
+<dialog class="post-dialog" id="withdrawDialog" aria-labelledby="withdrawTitle">
+    <form id="withdrawForm" novalidate>
+        <h2 id="withdrawTitle">회원 탈퇴</h2>
+        <p class="mypage-guide">탈퇴하면 다시 로그인할 수 없습니다. 작성한 게시글과 댓글은 남고, 작성자는 '탈퇴한 회원'으로 표시됩니다.</p>
+        <label for="withdrawPassword">비밀번호 확인</label>
+        <input class="post-input" id="withdrawPassword" type="password" autocomplete="current-password"
+               aria-describedby="withdrawPasswordMsg">
+        <p class="post-field-msg" id="withdrawPasswordMsg" role="status"></p>
+        <div class="post-dialog-actions">
+            <button class="post-button" type="button" data-close>취소</button>
+            <button class="post-button danger" type="submit">탈퇴하기</button>
+        </div>
+    </form>
+</dialog>
+
+<script th:src="@{/js/common/auth/api.js}"></script>
+<script th:src="@{/js/user/mypage.js}"></script>
+</body>
+</html>

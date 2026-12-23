@@ -1,0 +1,334 @@
+/* 작성자 : 박도영, 작성일 : 2026-12-23 */
+/* SCR-05 마이페이지 : 공통 모양은 post.css, 여기는 마이페이지 전용 */
+
+/* ---------- ① 프로필 ---------- */
+.mypage-profile {
+    padding: 20px 24px;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    border: 1px solid #191919;
+    border-radius: 10px;
+}
+
+.mypage-avatar {
+    width: 88px;
+    height: 88px;
+    flex: 0 0 88px;
+    overflow: hidden;
+    border: 1px solid #777777;
+    border-radius: 50%;
+    background: #dddddd;
+}
+
+.mypage-avatar img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+}
+
+.mypage-name {
+    min-height: 28px;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.mypage-name h1 {
+    margin: 0;
+    font-size: 22px;
+    overflow-wrap: anywhere;
+}
+
+.mypage-counts {
+    margin: 16px 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 22px;
+    font-size: 14px;
+}
+
+/* ---------- ② 탭 ---------- */
+.mypage-tabs {
+    margin: 20px 0 16px;
+    display: flex;
+    overflow-x: auto;
+    border-bottom: 1px solid #cccccc;
+}
+
+.mypage-tabs a {
+    padding: 12px 18px;
+    border-bottom: 3px solid transparent;
+    color: #666666;
+    font-size: 15px;
+    white-space: nowrap;
+}
+
+.mypage-tabs a:hover {
+    color: #191919;
+}
+
+.mypage-tabs a[aria-current] {
+    border-bottom-color: #191919;
+    color: #191919;
+    font-weight: 700;
+}
+
+/* ---------- ③ 게시글 카드 ---------- */
+.mypage-card-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.mypage-card-list .post-card {
+    position: relative;
+}
+
+.mypage-card-list .post-card-photo {
+    aspect-ratio: 16 / 9;
+}
+
+.mypage-menu {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+}
+
+.mypage-menu summary {
+    width: 34px;
+    height: 26px;
+    margin-left: auto;
+    border: 1px solid #999999;
+    border-radius: 6px;
+    background: #ffffff;
+    line-height: 20px;
+    text-align: center;
+    list-style: none;
+    cursor: pointer;
+}
+
+.mypage-menu summary::-webkit-details-marker {
+    display: none;
+}
+
+.mypage-menu-list {
+    margin-top: 4px;
+    overflow: hidden;
+    border: 1px solid #cccccc;
+    border-radius: 7px;
+    background: #ffffff;
+}
+
+.mypage-menu-list a,
+.mypage-menu-list button {
+    width: 100%;
+    padding: 9px 16px;
+    display: block;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 13px;
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.mypage-menu-list a:hover,
+.mypage-menu-list button:hover {
+    background: #f3f3f3;
+}
+
+/* ---------- 내 댓글 ---------- */
+.mypage-comment {
+    padding: 16px 4px;
+    display: block;
+    border-bottom: 1px solid #dddddd;
+}
+
+.mypage-comment:hover {
+    background: #f8f8f8;
+}
+
+.mypage-comment p {
+    margin: 0 0 8px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.mypage-comment-info {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    color: #777777;
+    font-size: 13px;
+}
+
+.mypage-comment-info span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.mypage-comment-info time {
+    flex: none;
+}
+
+/* ---------- 설정 ---------- */
+.mypage-settings {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 16px;
+}
+
+.mypage-settings-column {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.mypage-photo-row {
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.mypage-photo-row .post-field-msg {
+    margin-bottom: 0;
+}
+
+/* 화면에서는 숨기되 키보드로는 고를 수 있게 둠 */
+.mypage-file {
+    position: relative;
+}
+
+.mypage-file input {
+    width: 1px;
+    height: 1px;
+    position: absolute;
+    opacity: 0;
+}
+
+.mypage-file:focus-within {
+    outline: 2px solid #191919;
+    outline-offset: 2px;
+}
+
+.mypage-input-row {
+    display: flex;
+    gap: 8px;
+}
+
+.mypage-row {
+    min-height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    font-size: 14px;
+}
+
+.mypage-switch {
+    width: 42px;
+    height: 24px;
+    margin: 0;
+    flex: none;
+    appearance: none;
+    border-radius: 999px;
+    background: #bbbbbb;
+    cursor: pointer;
+}
+
+.mypage-switch::before {
+    width: 18px;
+    height: 18px;
+    margin: 3px;
+    display: block;
+    border-radius: 50%;
+    background: #ffffff;
+    content: "";
+    transition: transform 0.15s;
+}
+
+.mypage-switch:checked {
+    background: #191919;
+}
+
+.mypage-switch:checked::before {
+    transform: translateX(18px);
+}
+
+.mypage-switch:focus-visible {
+    outline: 2px solid #191919;
+    outline-offset: 2px;
+}
+
+.mypage-switch:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.mypage-block {
+    width: 100%;
+    margin-top: 16px;
+}
+
+.mypage-withdraw {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    color: #666666;
+    font-size: 13px;
+}
+
+.mypage-withdraw button {
+    padding: 0;
+    flex: none;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.mypage-guide {
+    margin: 0 0 16px;
+    color: #555555;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+/* ---------- 반응형 ---------- */
+@media (max-width: 1000px) {
+    .mypage-card-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .mypage-settings {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 640px) {
+    .mypage-card-list {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .mypage-profile {
+        padding: 16px;
+        gap: 16px;
+    }
+
+    .mypage-tabs a {
+        padding: 12px 10px;
+        font-size: 14px;
+    }
+}
