@@ -230,6 +230,7 @@ public class PostService {
             }
             if (deleteRequested || (photo.isRepresentative() && representativeChanged)) {
                 postPhotoRepository.delete(photo);
+                postPhotoStorage.deleteAfterCommit(photo.getFilePath());
             }
         }
         if (representativeChanged) {
