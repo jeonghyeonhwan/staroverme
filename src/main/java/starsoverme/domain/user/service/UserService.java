@@ -21,14 +21,17 @@ import starsoverme.domain.post.service.PostPhotoStorage;
 import starsoverme.domain.user.converter.UserConverter;
 import starsoverme.domain.user.dto.UserAlarmUpdateRequest;
 import starsoverme.domain.user.dto.UserCommentListResponse;
+import starsoverme.domain.user.dto.UserFollowListResponse;
 import starsoverme.domain.user.dto.UserNicknameUpdateRequest;
 import starsoverme.domain.user.dto.UserPasswordUpdateRequest;
 import starsoverme.domain.user.dto.UserPhotoResponse;
 import starsoverme.domain.user.dto.UserPostListResponse;
 import starsoverme.domain.user.dto.UserProfileResponse;
+import starsoverme.domain.user.dto.UserPublicProfileResponse;
 import starsoverme.domain.user.dto.UserWithdrawRequest;
 import starsoverme.domain.user.repository.UserRepository;
 import starsoverme.domain.user.repository.UserRepository.PostCommentCount;
+import starsoverme.domain.user.repository.UserRepository.PublicActivityCount;
 import starsoverme.domain.user.repository.UserRepository.UserActivityCount;
 import starsoverme.exceptions.BusinessException;
 import starsoverme.exceptions.ErrorCode;
@@ -38,7 +41,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-// 마이페이지
+// 마이페이지 · 회원 프로필
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -63,9 +66,7 @@ public class UserService {
     @Transactional(readOnly = true)
     public UserPostListResponse getPostList(Long loginUserId, int page) {
         requireLogin(loginUserId);
-        Pageable pageable = PageRequest.of(
-                Math.max(page, 0), PAGE_SIZE, Sort.by(Sort.Direction.DESC, "createdAt", "postId"));
-        return toPostListResponse(userRepository.findPostList(loginUserId, PostStatus.NORMAL, pageable));
+        return getUserPostList(loginUserId, loginUserId, page);
     }
 
     // 좋아요한 글 목록 조회 (최근에 누른 순)
@@ -83,19 +84,72 @@ public class UserService {
     // 내 댓글 목록 조회 (최신순)
     @Transactional(readOnly = true)
     public UserCommentListResponse getCommentList(Long loginUserId, int page) {
+        return getUserCommentList(loginUserId, loginUserId, page);
+    }
+
+    // 다른 회원 프로필 조회 (비회원 가능)
+    @Transactional(readOnly = true)
+    public UserPublicProfileResponse getPublicProfile(Long userId, Long loginUserId) {
+        AuthEntity user = userRepository.findById(userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_USER));
+        PublicActivityCount count = userRepository.countPublicActivity(
+                userId, loginUserId, PostStatus.NORMAL, PostVisibility.PUBLIC);
+        return UserConverter.toPublicProfileResponse(user, count, loginUserId);
+    }
+
+    // 회원의 게시글 목록 조회 (최신순, 비회원 가능) : 팔로우 공개 글은 본인과 팔로워에게만
+    @Transactional(readOnly = true)
+    public UserPostListResponse getUserPostList(Long userId, Long loginUserId, int page) {
+        Pageable pageable = PageRequest.of(
+                Math.max(page, 0), PAGE_SIZE, Sort.by(Sort.Direction.DESC, "createdAt", "postId"));
+        return toPostListResponse(userRepository.findPostList(
+                userId, loginUserId, PostStatus.NORMAL, PostVisibility.PUBLIC, pageable));
+    }
+
+    // 회원의 댓글 목록 조회 (최신순) : 볼 수 없는 글의 댓글은 제외
+    @Transactional(readOnly = true)
+    public UserCommentListResponse getUserCommentList(Long userId, Long loginUserId, int page) {
         requireLogin(loginUserId);
         return UserConverter.toCommentListResponse(userRepository.findCommentList(
+                userId,
                 loginUserId,
                 PostStatus.NORMAL,
+                PostVisibility.PUBLIC,
                 PageRequest.of(Math.max(page, 0), PAGE_SIZE)
         ));
+    }
+
+    // 팔로워 목록 조회 (최근에 팔로우한 순)
+    @Transactional(readOnly = true)
+    public UserFollowListResponse getFollowerList(Long userId, Long loginUserId, int page) {
+        requireLogin(loginUserId);
+        return UserConverter.toFollowListResponse(userRepository.findFollowerList(
+                userId,
+                loginUserId,
+                PostStatus.NORMAL,
+                PostVisibility.PUBLIC,
+                PageRequest.of(Math.max(page, 0), PAGE_SIZE)
+        ), loginUserId);
+    }
+
+    // 팔로잉 목록 조회 (최근에 팔로우한 순)
+    @Transactional(readOnly = true)
+    public UserFollowListResponse getFollowingList(Long userId, Long loginUserId, int page) {
+        requireLogin(loginUserId);
+        return UserConverter.toFollowListResponse(userRepository.findFollowingList(
+                userId,
+                loginUserId,
+                PostStatus.NORMAL,
+                PostVisibility.PUBLIC,
+                PageRequest.of(Math.max(page, 0), PAGE_SIZE)
+        ), loginUserId);
     }
 
     // 프로필 사진 변경 : 새 사진을 저장하고 기존 사진 파일은 삭제
     @Transactional
     public UserPhotoResponse updatePhoto(Long loginUserId, MultipartFile photo) {
         AuthEntity user = getLoginUser(loginUserId);
-        String newPhotoUrl = postPhotoStorage.store(photo);
+        String newPhotoUrl = postPhotoStorage.store(photo, "profiles");
         deletePhotoFile(user);
         user.changeProfileImage(newPhotoUrl);
         log.info("[프로필 사진 변경] 회원 id : {}", loginUserId);

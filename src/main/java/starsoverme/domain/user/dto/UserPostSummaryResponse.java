@@ -4,13 +4,17 @@ package starsoverme.domain.user.dto;
 import lombok.Builder;
 import lombok.Getter;
 
-// 마이페이지 게시글 카드 1개
+import java.time.LocalDateTime;
+
+// 마이페이지 · 회원 프로필의 게시글 카드 1개
 @Getter
 @Builder
 public class UserPostSummaryResponse {
     private Long postId;
     private String title;
     private String thumbnailUrl;
+    private String shootingLocationAddress;
+    private LocalDateTime shootingDate;
     private int likeCount;
     private long commentCount;
 }

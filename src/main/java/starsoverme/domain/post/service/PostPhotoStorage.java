@@ -24,8 +24,13 @@ public class PostPhotoStorage {
     private static final String UPLOAD_ROOT = "uploads";
     private static final List<String> ALLOWED_EXTENSION_LIST = List.of("jpg", "jpeg", "png", "webp");
 
-    // 사진 파일을 저장하고, 브라우저에서 접근할 경로를 돌려줌
+    // 게시글 사진 저장 (uploads/posts)
     public String store(MultipartFile file) {
+        return store(file, "posts");
+    }
+
+    // 사진 파일을 uploads 아래의 지정한 폴더에 저장하고, 브라우저에서 접근할 경로를 돌려줌
+    public String store(MultipartFile file, String rootFolder) {
         if (file == null || file.isEmpty()) {
             throw new BusinessException(ErrorCode.EMPTY_PHOTO);
         }
@@ -37,7 +42,7 @@ public class PostPhotoStorage {
 
         // 날짜별 폴더 + 겹치지 않는 파일 이름
         LocalDate today = LocalDate.now();
-        String folder = String.format("posts/%d/%02d", today.getYear(), today.getMonthValue());
+        String folder = String.format("%s/%d/%02d", rootFolder, today.getYear(), today.getMonthValue());
         String fileName = UUID.randomUUID() + "." + extension;
 
         try {

@@ -16,4 +16,10 @@ public class UserViewController {
         }
         return "user/mypage";
     }
+
+    // 다른 회원 프로필 : 비회원도 볼 수 있고, 회원 번호는 화면(JS)에서 주소로 확인
+    @GetMapping("/users/{userId:\\d+}")
+    public String profile() {
+        return "user/profile";
+    }
 }
