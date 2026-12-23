@@ -1,9 +1,6 @@
-package starsoverme.domain.post.entity;
+package starsoverme.domain.like.entity;
 
-import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -16,45 +13,33 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import starsoverme.domain.auth.entity.AuthEntity;
+import starsoverme.domain.post.entity.PostEntity;
 
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "post_report")
+@Table(name = "post_like")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class PostReportEntity {
+public class LikeEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long reportId;
+    private Long likeId;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "post_id")
     private PostEntity post;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "reporter_id")
-    private AuthEntity reporter;
+    @JoinColumn(name = "user_id")
+    private AuthEntity user;
 
-    @Column(nullable = false, length = 300)
-    private String reason;
-
-    @Enumerated(EnumType.STRING)
-    private ReportStatus status;
-
-    private LocalDateTime reportedAt;
-    private LocalDateTime processedAt;
+    private LocalDateTime likedAt;
 
     @Builder
-    private PostReportEntity(
-            PostEntity post,
-            AuthEntity reporter,
-            String reason
-    ) {
+    private LikeEntity(PostEntity post, AuthEntity user) {
         this.post = post;
-        this.reporter = reporter;
-        this.reason = reason;
-        this.status = ReportStatus.PENDING;
-        this.reportedAt = LocalDateTime.now();
+        this.user = user;
+        this.likedAt = LocalDateTime.now();
     }
 }

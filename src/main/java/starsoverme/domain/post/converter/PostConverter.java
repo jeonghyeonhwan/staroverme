@@ -5,18 +5,15 @@ import starsoverme.domain.auth.entity.AuthEntity;
 import starsoverme.domain.post.dto.PostCreateRequest;
 import starsoverme.domain.post.dto.PostCreateResponse;
 import starsoverme.domain.post.dto.PostDetailResponse;
-import starsoverme.domain.post.dto.PostLikeResponse;
 import starsoverme.domain.post.dto.PostListResponse;
-import starsoverme.domain.post.dto.PostReportRequest;
+import starsoverme.domain.post.dto.PostPhotoResponse;
 import starsoverme.domain.post.dto.PostSummaryResponse;
 import starsoverme.domain.post.dto.PostUpdateRequest;
 import starsoverme.domain.post.dto.ShootingSettingResponse;
 import starsoverme.domain.post.entity.PostEntity;
 import starsoverme.domain.post.entity.PostHashtagEntity;
 import starsoverme.domain.post.entity.PostPhotoEntity;
-import starsoverme.domain.post.entity.PostReportEntity;
 import starsoverme.domain.post.entity.ShootingSettingEntity;
-import starsoverme.domain.post.dto.PostPhotoResponse;
 
 import java.util.List;
 import java.util.Map;
@@ -111,9 +108,14 @@ public final class PostConverter {
     }
 
     // [DTO] 작성 요청 + 작성자 -> [Entity] 게시글
-    public static PostEntity toEntity(PostCreateRequest request, AuthEntity user) {
+    public static PostEntity toEntity(
+            PostCreateRequest request,
+            AuthEntity user,
+            Long regionId
+    ) {
         return PostEntity.builder()
                 .user(user)
+                .regionId(regionId)
                 .title(request.getTitle())
                 .content(request.getContent())
                 .visibility(request.getVisibility())
@@ -163,28 +165,6 @@ public final class PostConverter {
                 .aperture(request.getAperture())
                 .shutterSpeed(request.getShutterSpeed())
                 .focalLength(request.getFocalLength())
-                .build();
-    }
-
-    // [Entity] 게시글 + 좋아요 -> [DTO] 좋아요
-    public static PostLikeResponse toLikeResponse(PostEntity post, boolean liked) {
-        return PostLikeResponse.builder()
-                .postId(post.getPostId())
-                .liked(liked)
-                .likeCount(post.getLikeCount())
-                .build();
-    }
-
-    // [DTO] 신고 요청 + 게시글 + 신고자 -> [Entity] 신고
-    public static PostReportEntity toReportEntity(
-            PostReportRequest request,
-            PostEntity post,
-            AuthEntity reporter
-    ) {
-        return PostReportEntity.builder()
-                .post(post)
-                .reporter(reporter)
-                .reason(request.getReason().trim())
                 .build();
     }
 

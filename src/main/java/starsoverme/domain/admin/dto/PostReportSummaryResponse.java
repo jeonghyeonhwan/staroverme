@@ -5,8 +5,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
-import starsoverme.domain.post.entity.PostReportEntity;
-import starsoverme.domain.post.entity.ReportStatus;
+import starsoverme.domain.report.entity.ReportStatus;
 
 import java.time.LocalDateTime;
 
