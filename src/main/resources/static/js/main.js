@@ -118,6 +118,53 @@ async function loadObservationIndex(regionId) {
     box.appendChild(row);
 }
 
+async function loadObservationSpots(regionId) {
+    const box = document.getElementById('observationSpotList');
+    if (!box) {
+        return;
+    }
+
+    let url = '/api/observation-spots';
+    if (regionId) {
+        url += `?regionId=${regionId}`;
+    }
+
+    const response = await fetch(url);
+    if (!response.ok) {
+        box.textContent = '관측 명소를 불러오지 못했습니다.';
+        return;
+    }
+
+    const spots = await response.json();
+    box.innerHTML = '';
+
+    if (spots.length === 0) {
+        box.textContent = '등록된 관측 명소가 없습니다.';
+        return;
+    }
+
+    spots.forEach(spot => {
+        const card = document.createElement('article');
+        card.className = 'observation-spot-card';
+
+        if (spot.imageUrl) {
+            const img = document.createElement('img');
+            img.src = spot.imageUrl;
+            img.alt = spot.spotName;
+            card.appendChild(img);
+        }
+
+        const title = document.createElement('h3');
+        title.textContent = spot.spotName;
+
+        const address = document.createElement('p');
+        address.textContent = spot.address || '';
+
+        card.append(title, address);
+        box.appendChild(card);
+    });
+}
+
 document.querySelectorAll('.region-filter button').forEach(button => {
     button.addEventListener('click', () => {
         document.querySelectorAll('.region-filter button').forEach(other => {
@@ -125,8 +172,10 @@ document.querySelectorAll('.region-filter button').forEach(button => {
         });
         loadPopularPosts(button.dataset.regionId);
         loadObservationIndex(button.dataset.regionId);
+        loadObservationSpots(button.dataset.regionId);
     });
 });
 
 loadPopularPosts();
 loadObservationIndex();
+loadObservationSpots();
