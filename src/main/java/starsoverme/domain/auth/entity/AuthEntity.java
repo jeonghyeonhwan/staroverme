@@ -80,11 +80,8 @@ public class AuthEntity {
         this.profileImageUrl = profileImageUrl;
     }
 
-    // 회원 탈퇴 : 회원 정보는 남기고 이메일·닉네임은 알아볼 수 없게 바꿈 (박도영 2026-12-23)
-    public void withdraw(String anonymousEmail) {
-        this.email = anonymousEmail;
-        this.nickname = "탈퇴한 회원";
-        this.profileImageUrl = null;
+    // 회원 탈퇴 (논리 삭제) : 회원 정보는 그대로 두고 상태와 탈퇴일만 기록 (박도영 2026-12-23)
+    public void withdraw() {
         this.status = "WITHDRAWN";
         this.withdrawnAt = LocalDateTime.now();
     }

@@ -21,6 +21,8 @@ import java.util.List;
 import java.util.Map;
 
 public final class UserConverter {
+    private static final String WITHDRAWN_NICKNAME = "탈퇴한 회원";
+
     private UserConverter() {
     }
 
@@ -47,31 +49,24 @@ public final class UserConverter {
             PublicActivityCount count,
             Long loginUserId
     ) {
+        boolean withdrawn = isWithdrawn(user.getStatus());
         return UserPublicProfileResponse.builder()
-                .nickname(user.getNickname())
-                .profileImageUrl(user.getProfileImageUrl())
+                .nickname(withdrawn ? WITHDRAWN_NICKNAME : user.getNickname())
+                .profileImageUrl(withdrawn ? null : user.getProfileImageUrl())
                 .postCount(count.getPostCount())
                 .commentCount(count.getCommentCount())
                 .followerCount(count.getFollowerCount())
                 .followingCount(count.getFollowingCount())
                 .mine(user.getUserId().equals(loginUserId))
                 .following(count.getMyFollowCount() > 0)
-                .withdrawn("WITHDRAWN".equals(user.getStatus()))
+                .withdrawn(withdrawn)
                 .build();
     }
 
     // 팔로워 · 팔로잉 목록(Slice) -> DTO
     public static UserFollowListResponse toFollowListResponse(Slice<FollowUser> userSlice, Long loginUserId) {
         List<UserFollowSummaryResponse> userList = userSlice.getContent().stream()
-                .map(user -> UserFollowSummaryResponse.builder()
-                        .userId(user.getUserId())
-                        .nickname(user.getNickname())
-                        .profileImageUrl(user.getProfileImageUrl())
-                        .postCount(user.getPostCount())
-                        .mine(user.getUserId().equals(loginUserId))
-                        .following(user.getMyFollowCount() > 0)
-                        .withdrawn("WITHDRAWN".equals(user.getStatus()))
-                        .build())
+                .map(user -> toFollowSummaryResponse(user, loginUserId))
                 .toList();
 
         return UserFollowListResponse.builder()
@@ -79,6 +74,25 @@ public final class UserConverter {
                 .page(userSlice.getNumber())
                 .hasNext(userSlice.hasNext())
                 .build();
+    }
+
+    // 팔로워 · 팔로잉 1명 -> DTO
+    private static UserFollowSummaryResponse toFollowSummaryResponse(FollowUser user, Long loginUserId) {
+        boolean withdrawn = isWithdrawn(user.getStatus());
+        return UserFollowSummaryResponse.builder()
+                .userId(user.getUserId())
+                .nickname(withdrawn ? WITHDRAWN_NICKNAME : user.getNickname())
+                .profileImageUrl(withdrawn ? null : user.getProfileImageUrl())
+                .postCount(user.getPostCount())
+                .mine(user.getUserId().equals(loginUserId))
+                .following(user.getMyFollowCount() > 0)
+                .withdrawn(withdrawn)
+                .build();
+    }
+
+    // 탈퇴는 상태만 바뀌므로, 탈퇴한 회원의 닉네임과 사진은 내보낼 때 가림
+    private static boolean isWithdrawn(String status) {
+        return "WITHDRAWN".equals(status);
     }
 
     // [Entity] 게시글 목록(Slice) + 썸네일 맵 + 댓글 수 맵 -> DTO

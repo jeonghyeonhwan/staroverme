@@ -38,7 +38,6 @@ import starsoverme.exceptions.ErrorCode;
 
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import java.util.stream.Collectors;
 
 // 마이페이지 · 회원 프로필
@@ -191,7 +190,7 @@ public class UserService {
         log.info("[알림 설정 변경] 회원 id : {}", loginUserId);
     }
 
-    // 회원 탈퇴 : 게시글·댓글은 남기고 팔로우 관계는 삭제
+    // 회원 탈퇴 (논리 삭제) : 회원 정보와 게시글·댓글은 남기고 팔로우 관계만 삭제
     // TODO Refresh Token 구현 후 DB 에 저장된 토큰도 삭제
     @Transactional
     public void withdraw(Long loginUserId, UserWithdrawRequest request) {
@@ -203,8 +202,7 @@ public class UserService {
             throw new BusinessException(ErrorCode.ACTIVE_SUBSCRIPTION);
         }
         userRepository.deleteFollows(loginUserId);
-        deletePhotoFile(user);
-        user.withdraw("withdrawn_" + UUID.randomUUID());
+        user.withdraw();
         log.info("[회원 탈퇴] 회원 id : {}", loginUserId);
     }
 
