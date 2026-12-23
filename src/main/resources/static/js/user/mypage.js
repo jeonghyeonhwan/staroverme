@@ -1,0 +1,441 @@
+// 작성자 : 박도영, 작성일 : 2026-12-23
+// SCR-05 마이페이지
+(() => {
+    // BE API (UserApiController) : 모두 로그인한 본인 기준, 비로그인이면 401
+    // - 내 정보     : GET   /api/users/me
+    //                → { nickname, role, profileImageUrl, activityAlarm, subscriptionAlarm, spotAlarm,
+    //                    postCount, commentCount, likeCount, followerCount, followingCount }
+    // - 내 게시글   : GET   /api/users/me/posts?page=     → { postList: [{ postId, title, thumbnailUrl, likeCount, commentCount }], page, hasNext }
+    // - 닉네임 변경 : PATCH /api/users/me           { nickname }                       실패 1002 닉네임 중복
+    // - 비밀번호    : PATCH /api/users/me/password  { currentPassword, newPassword }   실패 1011 현재 비밀번호 불일치
+    // - 알림 설정   : PATCH /api/users/me/alarms    { activityAlarm, subscriptionAlarm, spotAlarm }
+    // - 회원 탈퇴   : POST  /api/users/me/withdraw  { password }                       실패 1011 비밀번호 불일치, 1015 구독 중
+    // - 좋아요한 글 : GET   /api/users/me/likes?page=     → 내 게시글과 같은 형식
+    // - 내 댓글     : GET   /api/users/me/comments?page=  → { commentList: [{ commentId, postId, postTitle, content, createdAt }], page, hasNext }
+    // - 사진 변경   : PUT   /api/users/me/photo     multipart "photo"                  → { profileImageUrl }
+    // TODO 결제 파트에서 가져올 API (유료회원일 때만 호출)
+    // - 내 구독     : GET   /api/subscriptions/me   → { nextPaymentDate }
+    // 이미 있는 API : DELETE /api/posts/{postId}, DELETE /api/posts/{postId}/likes
+    const ME_API = "/api/users/me";
+    const SUBSCRIPTION_API = "/api/subscriptions/me";
+
+    const ROLE_LABELS = {FREE: "무료회원", PREMIUM: "유료회원", ADMIN: "관리자"};
+    const PASSWORD_REGEX = /^(?=.*[A-Za-z])(?=.*\d).{8,72}$/;     // BE 회원가입 규칙과 동일
+    const PHOTO_EXTENSIONS = ["jpg", "jpeg", "png", "webp"];        // BE PostPhotoStorage 와 동일
+    const PHOTO_MAX_SIZE = 10 * 1024 * 1024;
+
+    // 목록이 있는 탭 : 처음 열 때 조회
+    const TABS = {
+        posts: {
+            listKey: "postList",
+            empty: "작성한 게시글이 없습니다.",
+            createItem: post => createPostCard(post, [
+                createMenuLink("수정", `/posts/${post.postId}/edit`),
+                createMenuButton("삭제", () => removePost("posts", `/api/posts/${post.postId}`, "게시글을 삭제할까요?"))
+            ])
+        },
+        comments: {
+            listKey: "commentList",
+            empty: "작성한 댓글이 없습니다.",
+            createItem: createComment
+        },
+        likes: {
+            listKey: "postList",
+            empty: "좋아요한 게시글이 없습니다.",
+            createItem: post => createPostCard(post, [
+                createMenuButton("좋아요 취소", () => removePost("likes", `/api/posts/${post.postId}/likes`, "좋아요를 취소할까요?"))
+            ])
+        }
+    };
+
+    const nicknameInput = document.getElementById("nickname");
+    const alarmForm = document.getElementById("alarmForm");
+    const alarmError = document.getElementById("alarmError");
+    const passwordDialog = document.getElementById("passwordDialog");
+    const passwordForm = document.getElementById("passwordForm");
+    const withdrawDialog = document.getElementById("withdrawDialog");
+    const withdrawForm = document.getElementById("withdrawForm");
+
+    // 로그인이 풀렸으면 로그인 화면으로 이동
+    function handleError(err) {
+        console.error(err);
+        if (err.status === 401) {
+            location.replace("/login?redirect=" + encodeURIComponent("/mypage" + location.hash));
+        }
+    }
+
+    // 처리하는 동안 버튼을 막아 중복 전송 방지
+    async function withDisabled(button, action) {
+        button.disabled = true;
+        try {
+            await action();
+        } finally {
+            button.disabled = false;
+        }
+    }
+
+    function createElement(tag, className, text) {
+        const element = document.createElement(tag);
+        if (className) {
+            element.className = className;
+        }
+        if (text !== undefined) {
+            element.textContent = text;
+        }
+        return element;
+    }
+
+    /* ---------- ① 프로필 ---------- */
+
+    async function loadProfile() {
+        const profileError = document.getElementById("profileError");
+        try {
+            const user = await Api.get(ME_API);
+            const roleLabel = ROLE_LABELS[user.role] ?? "-";
+            const profileRole = document.getElementById("profileRole");
+            profileRole.textContent = roleLabel;
+            profileRole.hidden = false;
+            document.getElementById("subscriptionRole").textContent = roleLabel;
+            showNickname(user.nickname);
+            showAvatar(user.profileImageUrl);
+            document.querySelectorAll("[data-count]").forEach(element => {
+                element.textContent = (user[element.dataset.count] ?? 0).toLocaleString();
+            });
+            alarmForm.querySelectorAll("input").forEach(input => {
+                input.checked = user[input.name];
+                input.disabled = false;
+            });
+            profileError.hidden = true;
+            return user;
+        } catch (err) {
+            handleError(err);
+            profileError.textContent = "회원 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.";
+            profileError.hidden = false;
+            return null;
+        }
+    }
+
+    function showNickname(nickname) {
+        document.getElementById("profileNickname").textContent = nickname;
+        nicknameInput.value = nickname;
+    }
+
+    // 프로필 영역과 설정 탭의 사진을 함께 변경 (사진이 없으면 회색 원)
+    function showAvatar(url) {
+        document.querySelectorAll("[data-avatar]").forEach(avatar => {
+            avatar.replaceChildren();
+            if (url) {
+                avatar.append(createImage(url, "프로필 사진"));
+            }
+        });
+    }
+
+    function createImage(url, alt) {
+        const image = document.createElement("img");
+        image.src = url;
+        image.alt = alt;
+        image.addEventListener("error", () => image.remove());
+        return image;
+    }
+
+    // ⑤ 다음 결제일 : 결제 파트 값을 가져와 표시만 함
+    async function loadSubscription() {
+        document.getElementById("nextPaymentRow").hidden = false;
+        try {
+            const subscription = await Api.get(SUBSCRIPTION_API);
+            document.getElementById("nextPaymentDate").textContent = formatDate(subscription?.nextPaymentDate);
+        } catch (err) {
+            console.error(err);     // 구독 조회가 실패해도 나머지 설정은 그대로 이용
+        }
+    }
+
+    // "2026-12-10T09:00:00" → "2026.12.10"
+    function formatDate(dateTime) {
+        return dateTime ? dateTime.slice(0, 10).replaceAll("-", ".") : "-";
+    }
+
+    /* ---------- ② 탭 ---------- */
+
+    function showTab() {
+        const hash = location.hash.slice(1);
+        const current = hash === "settings" || Object.hasOwn(TABS, hash) ? hash : "posts";
+
+        document.querySelectorAll("[data-panel]").forEach(panel => {
+            panel.hidden = panel.dataset.panel !== current;
+        });
+        document.querySelectorAll(".mypage-tabs a").forEach(link => {
+            if (link.hash === "#" + current) {
+                link.setAttribute("aria-current", "page");
+            } else {
+                link.removeAttribute("aria-current");
+            }
+        });
+        if (TABS[current] && !TABS[current].loaded) {
+            loadList(current, 0);
+        }
+    }
+
+    /* ---------- ③ 목록 ---------- */
+
+    // page 가 0 이면 새로 그리고, 그 뒤로는 아래에 이어 붙임
+    async function loadList(name, page) {
+        const tab = TABS[name];
+        const panel = document.querySelector(`[data-panel="${name}"]`);
+        const list = panel.querySelector("[data-list]");
+        const message = panel.querySelector("[data-message]");
+        const moreButton = panel.querySelector("[data-more]");
+        tab.loaded = true;
+
+        await withDisabled(moreButton, async () => {
+            try {
+                const data = await Api.get(`${ME_API}/${name}?page=${page}`);
+                if (page === 0) {
+                    list.replaceChildren();
+                }
+                list.append(...data[tab.listKey].map(tab.createItem));
+                message.textContent = tab.empty;
+                message.hidden = list.children.length > 0;
+                moreButton.hidden = !data.hasNext;
+                moreButton.onclick = () => loadList(name, page + 1);
+            } catch (err) {
+                handleError(err);
+                tab.loaded = page > 0;      // 첫 조회가 실패하면 탭을 다시 열 때 재시도
+                message.textContent = "목록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.";
+                message.hidden = false;
+            }
+        });
+    }
+
+    function createPostCard(post, menuItems) {
+        const card = createElement("article", "post-card");
+        const link = createElement("a");
+        link.href = `/posts/${post.postId}`;
+
+        const photo = createElement("div", "post-card-photo");
+        if (post.thumbnailUrl) {
+            const image = createImage(post.thumbnailUrl, post.title);
+            image.loading = "lazy";
+            photo.append(image);
+        }
+        const body = createElement("div", "post-card-body");
+        body.append(
+            createElement("h2", "", post.title),
+            createElement("p", "", `♥ ${post.likeCount} · 댓글 ${post.commentCount}`)
+        );
+        link.append(photo, body);
+
+        const menu = createElement("details", "mypage-menu");
+        const summary = createElement("summary", "", "…");
+        summary.setAttribute("aria-label", post.title + " 메뉴");
+        const menuList = createElement("div", "mypage-menu-list");
+        menuList.append(...menuItems);
+        menu.append(summary, menuList);
+
+        card.append(link, menu);
+        return card;
+    }
+
+    function createMenuLink(text, href) {
+        const link = createElement("a", "", text);
+        link.href = href;
+        return link;
+    }
+
+    function createMenuButton(text, onClick) {
+        const button = createElement("button", "", text);
+        button.type = "button";
+        button.addEventListener("click", () => withDisabled(button, onClick));
+        return button;
+    }
+
+    // 게시글 삭제 · 좋아요 취소 : 처리 후 목록과 개수를 다시 조회
+    async function removePost(name, url, question) {
+        if (!confirm(question)) {
+            return;
+        }
+        try {
+            await Api.delete(url);
+        } catch (err) {
+            handleError(err);
+            alert(err.message);
+            return;
+        }
+        // 삭제한 글이 다른 탭에도 있을 수 있으므로 다음에 열 때 다시 조회
+        Object.values(TABS).forEach(tab => tab.loaded = false);
+        await Promise.all([loadList(name, 0), loadProfile()]);
+    }
+
+    function createComment(comment) {
+        const link = createElement("a", "mypage-comment");
+        link.href = `/posts/${comment.postId}`;
+        const info = createElement("div", "mypage-comment-info");
+        info.append(
+            createElement("span", "", comment.postTitle),
+            createElement("time", "", formatDate(comment.createdAt))
+        );
+        link.append(createElement("p", "", comment.content), info);
+        return link;
+    }
+
+    // 카드 메뉴 바깥을 누르면 닫기
+    document.addEventListener("click", event => {
+        document.querySelectorAll(".mypage-menu[open]").forEach(menu => {
+            if (!menu.contains(event.target)) {
+                menu.open = false;
+            }
+        });
+    });
+
+    /* ---------- 설정 : 프로필 사진 · 닉네임 ---------- */
+
+    document.getElementById("photo").addEventListener("change", async event => {
+        const input = event.target;
+        const file = input.files[0];
+        if (!file) {
+            return;
+        }
+        const extension = file.name.split(".").pop().toLowerCase();
+        if (!PHOTO_EXTENSIONS.includes(extension)) {
+            FieldMsg.show("photo", "jpg, jpeg, png, webp 사진만 올릴 수 있습니다.");
+        } else if (file.size > PHOTO_MAX_SIZE) {
+            FieldMsg.show("photo", "10MB 이하의 사진만 올릴 수 있습니다.");
+        } else {
+            FieldMsg.show("photo", "사진을 올리는 중입니다.", "");
+            await withDisabled(input, () => uploadPhoto(file));
+        }
+        input.value = "";   // 같은 파일을 다시 골라도 change 가 발생하도록 비움
+    });
+
+    // 공통 Api 는 JSON 전용이라 파일은 직접 전송
+    async function uploadPhoto(file) {
+        const formData = new FormData();
+        formData.append("photo", file);
+        try {
+            const response = await fetch(ME_API + "/photo", {method: "PUT", body: formData});
+            const data = await response.json().catch(() => null);
+            if (!response.ok) {
+                throw new ApiError(response.status, data?.code ?? null, data?.message);
+            }
+            showAvatar(data.profileImageUrl);
+            FieldMsg.show("photo", "프로필 사진을 변경했습니다.", "success");
+        } catch (err) {
+            handleError(err);
+            const message = err instanceof ApiError && err.message;
+            FieldMsg.show("photo", message || "사진을 변경하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+        }
+    }
+
+    document.getElementById("nicknameForm").addEventListener("submit", async event => {
+        event.preventDefault();
+        const nickname = nicknameInput.value.trim();
+        if (nickname.length < 2 || nickname.length > 12) {
+            FieldMsg.show("nickname", "닉네임은 2~12자로 입력해 주세요.");
+            return;
+        }
+        await withDisabled(event.submitter, async () => {
+            try {
+                await Api.patch(ME_API, {nickname});
+                showNickname(nickname);
+                FieldMsg.show("nickname", "닉네임을 변경했습니다.", "success");
+            } catch (err) {
+                handleError(err);
+                FieldMsg.show("nickname", err.message);
+            }
+        });
+    });
+
+    /* ---------- 설정 : 알림 수신 ---------- */
+
+    alarmForm.addEventListener("change", async event => {
+        const inputs = [...alarmForm.querySelectorAll("input")];
+        const body = Object.fromEntries(inputs.map(input => [input.name, input.checked]));
+        alarmError.hidden = true;
+        inputs.forEach(input => input.disabled = true);
+        try {
+            await Api.patch(ME_API + "/alarms", body);
+        } catch (err) {
+            handleError(err);
+            event.target.checked = !event.target.checked;   // 저장하지 못했으면 원래대로
+            alarmError.textContent = "알림 설정을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.";
+            alarmError.hidden = false;
+        } finally {
+            inputs.forEach(input => input.disabled = false);
+        }
+    });
+
+    /* ---------- 설정 : 비밀번호 변경 · 회원 탈퇴 ---------- */
+
+    function openDialog(dialog) {
+        dialog.querySelector("form").reset();
+        dialog.querySelectorAll("input").forEach(input => FieldMsg.clear(input.id));
+        dialog.showModal();
+    }
+
+    document.getElementById("passwordOpenButton").addEventListener("click", () => openDialog(passwordDialog));
+    document.getElementById("withdrawOpenButton").addEventListener("click", () => openDialog(withdrawDialog));
+    document.querySelectorAll("[data-close]").forEach(button => {
+        button.addEventListener("click", () => button.closest("dialog").close());
+    });
+    // 다시 입력하면 오류 문구 정리
+    document.querySelectorAll("dialog input, #nickname").forEach(input => {
+        input.addEventListener("input", () => FieldMsg.clear(input.id));
+    });
+
+    passwordForm.addEventListener("submit", async event => {
+        event.preventDefault();
+        const currentPassword = document.getElementById("currentPassword").value;
+        const newPassword = document.getElementById("newPassword").value;
+        const newPasswordConfirm = document.getElementById("newPasswordConfirm").value;
+
+        const errors = {
+            currentPassword: currentPassword ? "" : "현재 비밀번호를 입력해 주세요.",
+            newPassword: PASSWORD_REGEX.test(newPassword) ? "" : "비밀번호는 영문과 숫자를 포함해 8자 이상이어야 합니다.",
+            newPasswordConfirm: newPassword === newPasswordConfirm ? "" : "비밀번호가 일치하지 않습니다."
+        };
+        Object.entries(errors).forEach(([id, message]) => FieldMsg.show(id, message, message ? "error" : ""));
+        if (Object.values(errors).some(Boolean)) {
+            return;
+        }
+
+        await withDisabled(event.submitter, async () => {
+            try {
+                await Api.patch(ME_API + "/password", {currentPassword, newPassword});
+                passwordDialog.close();
+                alert("비밀번호를 변경했습니다.");
+            } catch (err) {
+                handleError(err);
+                // 1011 : 현재 비밀번호 불일치
+                FieldMsg.show(err.code === 1011 ? "currentPassword" : "newPasswordConfirm", err.message);
+            }
+        });
+    });
+
+    withdrawForm.addEventListener("submit", async event => {
+        event.preventDefault();
+        const password = document.getElementById("withdrawPassword").value;
+        if (!password) {
+            FieldMsg.show("withdrawPassword", "비밀번호를 입력해 주세요.");
+            return;
+        }
+        await withDisabled(event.submitter, async () => {
+            try {
+                await Api.post(ME_API + "/withdraw", {password});
+                alert("탈퇴가 완료되었습니다.");
+                location.replace("/");
+            } catch (err) {
+                handleError(err);
+                FieldMsg.show("withdrawPassword", err.message);     // 비밀번호 불일치, 구독 중 등 BE 안내 문구
+            }
+        });
+    });
+
+    /* ---------- 시작 ---------- */
+
+    window.addEventListener("hashchange", showTab);
+    showTab();
+    loadProfile().then(user => {
+        if (user?.role === "PREMIUM") {
+            loadSubscription();
+        }
+    });
+})();
