@@ -52,23 +52,23 @@ public class WeatherService {
     private void collect(RegionEntity region) {
         List<ForecastResponse.Item> items = weatherClient.getForecast(region.getGridX(), region.getGridY());
 
-        Map<LocalDateTime, WeatherInfoEntity> weathers = new HashMap<>();
+        Map<LocalDateTime, WeatherInfoEntity> weatherMap = new HashMap<>();
         for (WeatherInfoEntity weather : weatherInfoRepository.findAllByRegionId(region.getRegionId())) {
-            weathers.put(weather.getTargetAt(), weather);
+            weatherMap.put(weather.getTargetAt(), weather);
         }
 
         for (ForecastResponse.Item item : items) {
             LocalDateTime targetAt = LocalDateTime.parse(item.fcstDate() + item.fcstTime(), FORMATTER);
 
-            if (!weathers.containsKey(targetAt)) {
-                weathers.put(targetAt, WeatherInfoEntity.builder()
+            if (!weatherMap.containsKey(targetAt)) {
+                weatherMap.put(targetAt, WeatherInfoEntity.builder()
                         .regionId(region.getRegionId())
                         .targetAt(targetAt)
                         .build());
             }
-            weathers.get(targetAt).updateForecast(item.category(), item.fcstValue());
+            weatherMap.get(targetAt).updateForecast(item.category(), item.fcstValue());
         }
-        weatherInfoRepository.saveAll(weathers.values());
+        weatherInfoRepository.saveAll(weatherMap.values());
     }
 
     // 지역 한 곳의 구름량 수집 (이미 저장된 시각에 구름량만 채움)
@@ -76,13 +76,13 @@ public class WeatherService {
         CloudResponse.Hourly hourly = cloudClient.getCloudCover(region.getLatitude(), region.getLongitude());
 
         // 시각으로 구름량을 찾을 수 있게 정리
-        Map<LocalDateTime, Integer> clouds = new HashMap<>();
+        Map<LocalDateTime, Integer> cloudMap = new HashMap<>();
         for (int i = 0; i < hourly.time().size(); i++) {
-            clouds.put(hourly.time().get(i), hourly.cloudCover().get(i));
+            cloudMap.put(hourly.time().get(i), hourly.cloudCover().get(i));
         }
 
         for (WeatherInfoEntity weather : weatherInfoRepository.findAllByRegionId(region.getRegionId())) {
-            Integer cloudCover = clouds.get(weather.getTargetAt());
+            Integer cloudCover = cloudMap.get(weather.getTargetAt());
             if (cloudCover != null) {
                 weather.updateCloudCover(cloudCover);
             }
@@ -93,10 +93,10 @@ public class WeatherService {
     private void collectAir(RegionEntity region) {
         // "서울특별시" -> "서울", "강원 춘천시" -> "강원"
         String sidoName = region.getRegionName().substring(0, 2);
-        List<AirResponse.Item> items = airClient.getAirQuality(sidoName);
+        List<AirResponse.Item> itemList = airClient.getAirQuality(sidoName);
 
-        Integer pm10 = average(items.stream().map(AirResponse.Item::pm10Value).toList());
-        Integer pm25 = average(items.stream().map(AirResponse.Item::pm25Value).toList());
+        Integer pm10 = average(itemList.stream().map(AirResponse.Item::pm10Value).toList());
+        Integer pm25 = average(itemList.stream().map(AirResponse.Item::pm25Value).toList());
 
         LocalDateTime start = LocalDateTime.now().minusHours(1);
         LocalDateTime end = LocalDateTime.now().plusHours(24);
@@ -110,10 +110,10 @@ public class WeatherService {
     }
 
     // 측정소 값들의 평균 (숫자가 아닌 값은 제외)
-    private Integer average(List<String> values) {
+    private Integer average(List<String> valueList) {
         int sum = 0;
         int count = 0;
-        for (String value : values) {
+        for (String value : valueList) {
             if (value != null && value.matches("[0-9]+")) {
                 sum += Integer.parseInt(value);
                 count++;
