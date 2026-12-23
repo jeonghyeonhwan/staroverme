@@ -30,6 +30,7 @@
     const reportBody = document.getElementById("reportBody");
     const listMsg = document.getElementById("listMsg");
     const paging = document.getElementById("paging");
+    const sizeButtons = document.querySelectorAll("[data-size]");
     const pendingBadge = document.getElementById("pendingBadge");
 
     const modal = document.getElementById("reportModal");
@@ -41,6 +42,7 @@
 
     let currentStatus = "";     // 선택한 탭 ("" = 전체)
     let currentSort = DEFAULT_SORT;
+    let currentSize = 10;       // 한 페이지에 표시할 개수
     let reportList = [];        // 현재 페이지의 신고 목록
     let selectedReport = null;  // 모달에서 처리 중인 신고
     let selectedResult = null;  // 모달에서 선택한 처리 결과 (DELETE / KEEP)
@@ -95,7 +97,7 @@
     async function loadReports(page) {
         const no = ++requestNo;
         try {
-            const data = await fetchReports(currentStatus, [["page", page], ...sortParams()]);
+            const data = await fetchReports(currentStatus, [["page", page], ["size", currentSize], ...sortParams()]);
             if (no !== requestNo) {
                 return;
             }
@@ -272,6 +274,17 @@
             return button;
         }));
     }
+
+    // 표시 개수가 바뀌면 페이지 구성이 달라지므로 첫 페이지부터 다시 조회
+    sizeButtons.forEach(button => button.addEventListener("click", () => {
+        currentSize = Number(button.dataset.size);
+        sizeButtons.forEach(other => {
+            const active = other === button;
+            other.classList.toggle("btn--primary", active);
+            other.setAttribute("aria-pressed", String(active));
+        });
+        loadReports(0);
+    }));
 
     function selectTab(status) {
         currentStatus = status;
