@@ -3,12 +3,11 @@ package starsoverme.domain.admin.converter;
 import lombok.NoArgsConstructor;
 import starsoverme.domain.admin.dto.AdminUserSummaryResponse;
 import starsoverme.domain.admin.dto.PostReportSummaryResponse;
+import starsoverme.domain.report.entity.ReportEntity;
 import starsoverme.domain.auth.entity.AuthEntity;
-import starsoverme.domain.post.entity.PostReportEntity;
 
 @NoArgsConstructor
 public final class AdminConverter {
-
     public static AdminUserSummaryResponse toAdminUserSummaryResponse(AuthEntity entity) {
         return AdminUserSummaryResponse.builder()
                 .userId(entity.getUserId())
@@ -21,7 +20,7 @@ public final class AdminConverter {
                 .build();
     }
 
-    public static PostReportSummaryResponse toPostReportSummaryResponse(PostReportEntity entity) {
+    public static PostReportSummaryResponse toPostReportSummaryResponse(ReportEntity entity) {
         return PostReportSummaryResponse.builder()
                 .reportId(entity.getReportId())
                 .postTitle(entity.getPost().getTitle())

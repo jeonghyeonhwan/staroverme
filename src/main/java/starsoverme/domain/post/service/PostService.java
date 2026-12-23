@@ -11,32 +11,32 @@ import org.springframework.web.multipart.MultipartFile;
 import starsoverme.domain.auth.entity.AuthEntity;
 import starsoverme.domain.auth.repository.AuthRepository;
 import starsoverme.domain.follow.repository.FollowRepository;
+import starsoverme.domain.like.repository.LikeRepository;
 import starsoverme.domain.post.converter.PostConverter;
 import starsoverme.domain.post.dto.PostCreateRequest;
 import starsoverme.domain.post.dto.PostCreateResponse;
 import starsoverme.domain.post.dto.PostDetailResponse;
-import starsoverme.domain.post.dto.PostLikeResponse;
 import starsoverme.domain.post.dto.PostListResponse;
-import starsoverme.domain.post.dto.PostReportRequest;
 import starsoverme.domain.post.dto.PostUpdateRequest;
 import starsoverme.domain.post.entity.HashtagEntity;
 import starsoverme.domain.post.entity.PostEntity;
 import starsoverme.domain.post.entity.PostHashtagEntity;
-import starsoverme.domain.post.entity.PostLikeEntity;
 import starsoverme.domain.post.entity.PostPhotoEntity;
 import starsoverme.domain.post.entity.PostStatus;
 import starsoverme.domain.post.entity.PostVisibility;
 import starsoverme.domain.post.entity.ShootingSettingEntity;
 import starsoverme.domain.post.repository.HashtagRepository;
 import starsoverme.domain.post.repository.PostHashtagRepository;
-import starsoverme.domain.post.repository.PostLikeRepository;
 import starsoverme.domain.post.repository.PostPhotoRepository;
-import starsoverme.domain.post.repository.PostReportRepository;
 import starsoverme.domain.post.repository.PostRepository;
 import starsoverme.domain.post.repository.ShootingSettingRepository;
+import starsoverme.domain.region.entity.RegionEntity;
+import starsoverme.domain.region.repository.RegionRepository;
 import starsoverme.exceptions.BusinessException;
 import starsoverme.exceptions.ErrorCode;
 
+import java.math.BigDecimal;
+import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -55,9 +55,9 @@ public class PostService {
     private final AuthRepository authRepository;
     private final HashtagRepository hashtagRepository;
     private final PostPhotoStorage postPhotoStorage;
-    private final PostLikeRepository postLikeRepository;
-    private final PostReportRepository postReportRepository;
+    private final LikeRepository likeRepository;
     private final FollowRepository followRepository;
+    private final RegionRepository regionRepository;
 
     // 게시글 상세 조회
     @Transactional
@@ -77,7 +77,7 @@ public class PostService {
         boolean owner = loginUserId != null && post.isOwner(loginUserId);
         boolean canViewSetting = owner || isPremiumUser(loginUserId);
         boolean liked = loginUserId != null
-                && postLikeRepository.existsByPost_PostIdAndUser_UserId(postId, loginUserId);
+                && likeRepository.existsByPost_PostIdAndUser_UserId(postId, loginUserId);
         ShootingSettingEntity shootingSetting = null;
         if (canViewSetting) {
             shootingSetting = shootingSettingRepository.findById(postId).orElse(null);
@@ -160,7 +160,8 @@ public class PostService {
         }
 
         // 3. 게시글 저장
-        PostEntity post = postRepository.save(PostConverter.toEntity(request, user));
+        Long regionId = findNearestRegionId(request.getLatitude(), request.getLongitude());
+        PostEntity post = postRepository.save(PostConverter.toEntity(request, user, regionId));
 
         // 4. 사진 저장: 대표 사진 먼저 → 추가 사진 순서
         savePhoto(post, user, representativePhoto, true);
@@ -194,6 +195,7 @@ public class PostService {
                 .representative(representative)
                 .build());
     }
+
     // 기타 사진 여러 장 저장
     private void savePhotoList(
             PostEntity post,
@@ -299,6 +301,7 @@ public class PostService {
 
         // 2. 게시글 내용 수정
         post.update(
+                findNearestRegionId(request.getLatitude(), request.getLongitude()),
                 request.getTitle(),
                 request.getContent(),
                 request.getVisibility(),
@@ -326,76 +329,14 @@ public class PostService {
         post.delete();
     }
 
-    // 좋아요 등록
-    @Transactional
-    public PostLikeResponse likePost(Long postId, Long loginUserId) {
-        // 1. 로그인 확인 + 삭제되지 않은 게시글 조회
-        requireLogin(loginUserId);
-        PostEntity post = getViewablePost(postId, loginUserId);
-
-        // 2. 이미 눌렀으면 거절 (같은 회원·게시글 중복 방지)
-        if (postLikeRepository.existsByPost_PostIdAndUser_UserId(postId, loginUserId)) {
-            throw new BusinessException(ErrorCode.DUPLICATE_LIKE);
-        }
-
-        // 3. 좋아요 저장 + 게시글 좋아요 수 증가
-        AuthEntity user = authRepository.getReferenceById(loginUserId);
-        postLikeRepository.save(PostLikeEntity.builder()
-                .post(post)
-                .user(user)
-                .build());
-        post.increaseLikeCount();
-
-        return PostConverter.toLikeResponse(post, true);
-    }
-
-    // 좋아요 취소
-    @Transactional
-    public PostLikeResponse unlikePost(Long postId, Long loginUserId) {
-        // 1. 로그인 확인 + 삭제되지 않은 게시글 조회
-        requireLogin(loginUserId);
-        PostEntity post = getNormalPost(postId);
-
-        // 2. 누른 적 없으면 거절
-        PostLikeEntity postLike = postLikeRepository.findByPost_PostIdAndUser_UserId(postId, loginUserId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_LIKE));
-
-        // 3. 좋아요 삭제 + 게시글 좋아요 수 감소
-        postLikeRepository.delete(postLike);
-        post.decreaseLikeCount();
-
-        return PostConverter.toLikeResponse(post, false);
-    }
-
-    // 게시글 신고
-    @Transactional
-    public void reportPost(
-            Long postId,
-            PostReportRequest request,
-            Long loginUserId
-    ) {
-        // 1. 로그인 확인 + 게시글 조회
-        requireLogin(loginUserId);
-        PostEntity post = getViewablePost(postId, loginUserId);
-
-        // 2. 신고 2번 거절
-        if (postReportRepository.existsByPost_PostIdAndReporter_UserId(postId, loginUserId)) {
-            throw new BusinessException(ErrorCode.DUPLICATE_REPORT);
-        }
-
-        // 3. 신고 저장
-        AuthEntity reporter = authRepository.getReferenceById(loginUserId);
-        postReportRepository.save(PostConverter.toReportEntity(request, post, reporter));
-    }
-
     // 삭제되지 않은 게시글 조회
-    private PostEntity getNormalPost(Long postId) {
+    public PostEntity getNormalPost(Long postId) {
         return postRepository.findByPostIdAndStatus(postId, PostStatus.NORMAL)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_POST));
     }
 
     // 볼수있는 게시글 조회
-    private PostEntity getViewablePost(Long postId, Long loginUserId) {
+    public PostEntity getViewablePost(Long postId, Long loginUserId) {
         PostEntity post = getNormalPost(postId);
         if (post.getVisibility() == PostVisibility.PUBLIC) {
             return post;
@@ -447,9 +388,33 @@ public class PostService {
     }
 
     // 로그인하지 않았으면 401 (토큰이 없으면 loginUserId가 null)
-    private void requireLogin(Long loginUserId) {
+    public void requireLogin(Long loginUserId) {
         if (loginUserId == null) {
             throw new BusinessException(ErrorCode.LOGIN_REQUIRED);
         }
+    }
+
+    // 좌표에서 가장 가까운 지역 번호 찾기 (좌표가 없으면 null)
+    private Long findNearestRegionId(BigDecimal latitude, BigDecimal longitude) {
+        if (latitude == null || longitude == null) {
+            return null;
+        }
+
+        return regionRepository.findAll().stream()
+                .min(Comparator.comparingDouble(region -> calculateDistance(region, latitude, longitude)))
+                .map(RegionEntity::getRegionId)
+                .orElse(null);
+    }
+
+    // 두 좌표의 거리 비교
+    private double calculateDistance(
+            RegionEntity region,
+            BigDecimal latitude,
+            BigDecimal longitude
+    ) {
+        double latitudeGap = region.getLatitude().subtract(latitude).doubleValue();
+        double longitudeGap = region.getLongitude().subtract(longitude).doubleValue()
+                * Math.cos(Math.toRadians(latitude.doubleValue()));
+        return Math.hypot(latitudeGap, longitudeGap);
     }
 }

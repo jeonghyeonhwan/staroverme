@@ -18,8 +18,8 @@ import starsoverme.domain.admin.repository.AdminRepository;
 import starsoverme.domain.auth.entity.AuthEntity;
 import starsoverme.domain.auth.repository.AuthRepository;
 import starsoverme.domain.post.entity.PostEntity;
-import starsoverme.domain.post.entity.PostReportEntity;
-import starsoverme.domain.post.entity.ReportStatus;
+import starsoverme.domain.report.entity.ReportEntity;
+import starsoverme.domain.report.entity.ReportStatus;
 import starsoverme.domain.post.repository.PostRepository;
 import starsoverme.exceptions.BusinessException;
 import starsoverme.exceptions.ErrorCode;
@@ -69,13 +69,13 @@ public class AdminService {
     @Transactional
     public void viewReport(Long reportId) {
         adminRepository.findByReportIdAndStatus(reportId, ReportStatus.PENDING)
-                .ifPresent(PostReportEntity::startReportProcess);
+                .ifPresent(ReportEntity::startReportProcess);
     }
 
     // 게시글 삭제 처리(소프트 삭제)
     @Transactional
     public void processReport(PostReportProcessRequest req, Long reportId) {
-        PostReportEntity reportEntity = adminRepository.findById(reportId)
+        ReportEntity reportEntity = adminRepository.findById(reportId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_REPORT));
         // 게시글 아이디가 안 들어온 경우
         if (req.getPostId() == null) {
@@ -100,7 +100,7 @@ public class AdminService {
     // 신고된 게시글 목록 페이지단위 조회
     public PostReportListResponse getPostReportSummary(ReportStatus status, Pageable pageable) {
         // 신고된 게시글 상태별 전체 조회. null/신고접수/처리중/처리완료
-        Page<PostReportEntity> reportPageEntity =
+        Page<ReportEntity> reportPageEntity =
                 (status == null) ? adminRepository.findAllBy(pageable)
                         : adminRepository.findAllByStatus(status, pageable);
 

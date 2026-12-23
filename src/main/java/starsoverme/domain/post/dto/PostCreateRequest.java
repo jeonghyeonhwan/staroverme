@@ -35,10 +35,12 @@ public class PostCreateRequest {
 
     @DecimalMin(value = "-90", message = "위도가 올바르지 않습니다.")
     @DecimalMax(value = "90", message = "위도가 올바르지 않습니다.")
+    @NotNull(message = "장소를 검색해서 선택해 주세요.")
     private BigDecimal latitude;
 
     @DecimalMin(value = "-180", message = "경도가 올바르지 않습니다.")
     @DecimalMax(value = "180", message = "경도가 올바르지 않습니다.")
+    @NotNull(message = "장소를 검색해서 선택해 주세요.")
     private BigDecimal longitude;
 
     @NotNull(message = "촬영 일시를 입력해 주세요.")

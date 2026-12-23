@@ -1,4 +1,4 @@
-package starsoverme.domain.post.entity;
+package starsoverme.domain.report.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -17,6 +17,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import starsoverme.domain.admin.dto.ReportResult;
 import starsoverme.domain.auth.entity.AuthEntity;
+import starsoverme.domain.post.entity.PostEntity;
 
 import java.time.LocalDateTime;
 
@@ -24,7 +25,7 @@ import java.time.LocalDateTime;
 @Table(name = "post_report")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class PostReportEntity {
+public class ReportEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long reportId;
@@ -53,7 +54,7 @@ public class PostReportEntity {
     private LocalDateTime processedAt;
 
     @Builder
-    private PostReportEntity(
+    private ReportEntity(
             PostEntity post,
             AuthEntity reporter,
             String reason

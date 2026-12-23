@@ -84,6 +84,7 @@ public class PostEntity {
 
     // 게시글 수정
     public void update(
+            Long regionId,
             String title,
             String content,
             PostVisibility visibility,
@@ -99,6 +100,7 @@ public class PostEntity {
         this.latitude = latitude;
         this.longitude = longitude;
         this.shootingDate = shootingDate;
+        this.regionId = regionId;
     }
 
     // 좋아요 증가

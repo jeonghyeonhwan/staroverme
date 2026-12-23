@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 import starsoverme.domain.admin.dto.PostReportListResponse;
 import starsoverme.domain.admin.dto.PostReportProcessRequest;
 import starsoverme.domain.admin.service.AdminService;
-import starsoverme.domain.post.entity.ReportStatus;
+import starsoverme.domain.report.entity.ReportStatus;
 
 @Slf4j
 @RestController

@@ -1,4 +1,4 @@
-package starsoverme.domain.post.dto;
+package starsoverme.domain.like.dto;
 
 import lombok.Builder;
 import lombok.Getter;
@@ -6,7 +6,7 @@ import lombok.Getter;
 // 좋아요
 @Getter
 @Builder
-public class PostLikeResponse {
+public class LikeResponse {
     private Long postId;
     private boolean liked;
     private int likeCount;
