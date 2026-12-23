@@ -8,6 +8,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -35,8 +37,17 @@ public class AdminUserApiController {
         return ResponseEntity.ok(adminService.getUserSummary(keyword, role, status, pageable));
     }
 
-    // 회원 정지
+    // 회원 정지(SUSPENDED)
+    @PostMapping("/{userid}/suspend")
+    public void suspendUser(@PathVariable Long userid) {
+        adminService.suspendUser(userid);
+    }
 
-    // 회원 정지해제
+    // 회원 정지해제(ACTIVE)
+    @PostMapping("/{userid}/active")
+    public void activeUser(@PathVariable Long userid) {
+        adminService.activeUser(userid);
+    }
+
 
 }

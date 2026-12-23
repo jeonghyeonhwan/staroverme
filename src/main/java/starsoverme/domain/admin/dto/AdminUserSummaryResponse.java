@@ -23,4 +23,6 @@ public class AdminUserSummaryResponse {
     private String suspendReason;
     private LocalDateTime createdAt;
 
+//    private Long postCount;
+//TODO    private Long reportedPostCount;
 }

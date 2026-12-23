@@ -18,9 +18,9 @@ import starsoverme.domain.admin.repository.AdminRepository;
 import starsoverme.domain.auth.entity.AuthEntity;
 import starsoverme.domain.auth.repository.AuthRepository;
 import starsoverme.domain.post.entity.PostEntity;
+import starsoverme.domain.post.repository.PostRepository;
 import starsoverme.domain.report.entity.ReportEntity;
 import starsoverme.domain.report.entity.ReportStatus;
-import starsoverme.domain.post.repository.PostRepository;
 import starsoverme.exceptions.BusinessException;
 import starsoverme.exceptions.ErrorCode;
 
@@ -35,7 +35,24 @@ public class AdminService {
     private final PostRepository postRepository;
     private final AuthRepository authRepository;
 
-    // TODO 유저 목록 페이지단위 조회
+    // TODO 회원 정지 해제
+    @Transactional
+    public void activeUser(Long userId) {
+        AuthEntity user = authRepository.findById(userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_USER));
+        user.changeStatus("ACTIVE");
+    }
+
+    // TODO 회원 정지
+    @Transactional
+    public void suspendUser(Long userId) {
+        AuthEntity user = authRepository.findById(userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_USER));
+        user.changeStatus("SUSPENDED");
+    }
+
+    // TODO 회원의 게시글 수, 신고된 게시글 수 같이 전달
+    // 유저 목록 페이지단위 조회
     public AdminUserListResponse getUserSummary(String keyword, String role, String status, Pageable pageable) {
         Page<AuthEntity> userPage = authRepository.searchUsers(keyword, role, status, pageable);
 
@@ -59,11 +76,7 @@ public class AdminService {
 
     // -------------------------------------------------------
 
-    // TODO 모달에 쓸 게시글/내용/사진 조회
-
     // TODO 신고자에게 알림 이벤트
-
-    // TODO 신고 처리 시 메시지 저장 & 게시글 상태 변경
 
     // 단순히 '처리하기' 버튼을 누름으로써, '처리중' 상태로 변환
     @Transactional

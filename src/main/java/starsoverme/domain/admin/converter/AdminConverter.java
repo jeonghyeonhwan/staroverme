@@ -3,8 +3,8 @@ package starsoverme.domain.admin.converter;
 import lombok.NoArgsConstructor;
 import starsoverme.domain.admin.dto.AdminUserSummaryResponse;
 import starsoverme.domain.admin.dto.PostReportSummaryResponse;
-import starsoverme.domain.report.entity.ReportEntity;
 import starsoverme.domain.auth.entity.AuthEntity;
+import starsoverme.domain.report.entity.ReportEntity;
 
 @NoArgsConstructor
 public final class AdminConverter {
@@ -17,6 +17,8 @@ public final class AdminConverter {
                 .status(entity.getStatus())
                 .suspendReason(entity.getSuspendReason())
                 .createdAt(entity.getCreatedAt())
+//TODO                .postCount()
+//TODO                .reportedPostCount()
                 .build();
     }
 
