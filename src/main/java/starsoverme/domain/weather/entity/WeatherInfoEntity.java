@@ -41,6 +41,12 @@ public class WeatherInfoEntity {
     // 구름량(%)
     private Integer cloudCover;
 
+    // 미세먼지
+    private Integer pm10;
+
+    // 초미세먼지
+    private Integer pm25;
+
     // 수집한 시각
     private LocalDateTime collectedAt;
 
@@ -66,6 +72,13 @@ public class WeatherInfoEntity {
     // 구름량 반영
     public void updateCloudCover(Integer cloudCover) {
         this.cloudCover = cloudCover;
+        this.collectedAt = LocalDateTime.now();
+    }
+
+    // 미세먼지 반영
+    public void updateAirQuality(Integer pm10, Integer pm25) {
+        this.pm10 = pm10;
+        this.pm25 = pm25;
         this.collectedAt = LocalDateTime.now();
     }
 }

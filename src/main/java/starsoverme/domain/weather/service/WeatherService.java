@@ -13,6 +13,9 @@ import starsoverme.domain.weather.repository.WeatherInfoRepository;
 import starsoverme.exceptions.BusinessException;
 import starsoverme.domain.weather.client.CloudClient;
 import starsoverme.domain.weather.dto.CloudResponse;
+import starsoverme.domain.weather.client.AirClient;
+import starsoverme.domain.weather.dto.AirResponse;
+import starsoverme.exceptions.ErrorCode;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -27,6 +30,7 @@ public class WeatherService {
     private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("yyyyMMddHHmm");
     private final WeatherClient weatherClient;
     private final CloudClient cloudClient;
+    private final AirClient airClient;
     private final WeatherInfoRepository weatherInfoRepository;
     private final RegionRepository regionRepository;
 
@@ -35,6 +39,7 @@ public class WeatherService {
         for (RegionEntity region : regionRepository.findAll()) {
             try {
                 collect(region);
+                collectAir(region);
                 collectCloud(region);
                 log.info("[날씨 수집] {} 완료", region.getRegionName());
             } catch (BusinessException e) {
@@ -82,5 +87,43 @@ public class WeatherService {
                 weather.updateCloudCover(cloudCover);
             }
         }
+    }
+
+    // 지역 한 곳의 미세먼지 수집 (현재 측정값을 앞으로 24시간에 채움)
+    private void collectAir(RegionEntity region) {
+        // "서울특별시" -> "서울", "강원 춘천시" -> "강원"
+        String sidoName = region.getRegionName().substring(0, 2);
+        List<AirResponse.Item> items = airClient.getAirQuality(sidoName);
+
+        Integer pm10 = average(items.stream().map(AirResponse.Item::pm10Value).toList());
+        Integer pm25 = average(items.stream().map(AirResponse.Item::pm25Value).toList());
+
+        LocalDateTime start = LocalDateTime.now().minusHours(1);
+        LocalDateTime end = LocalDateTime.now().plusHours(24);
+
+        for (WeatherInfoEntity weather : weatherInfoRepository.findAllByRegionId(region.getRegionId())) {
+            LocalDateTime targetAt = weather.getTargetAt();
+            if (targetAt.isAfter(start) && targetAt.isBefore(end)) {
+                weather.updateAirQuality(pm10, pm25);
+            }
+        }
+    }
+
+    // 측정소 값들의 평균 (숫자가 아닌 값은 제외)
+    private Integer average(List<String> values) {
+        int sum = 0;
+        int count = 0;
+        for (String value : values) {
+            if (value != null && value.matches("[0-9]+")) {
+                sum += Integer.parseInt(value);
+                count++;
+            }
+        }
+
+        if (count == 0) {
+            log.error("[에어코리아 API] 쓸 수 있는 측정값이 없음");
+            throw new BusinessException(ErrorCode.WEATHER_API_ERROR);
+        }
+        return sum / count;
     }
 }
