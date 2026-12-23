@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<!-- 작성자 : 박지훈, 작성일 : 2026-12-22 -->
+<!-- SCR-09 게시글 상세 -->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="|${post.title} - Stars over me|">게시글 - Stars over me</title>
+    <link rel="stylesheet" th:href="@{/css/header.css}">
+    <link rel="stylesheet" th:href="@{/css/comment.css}">
+    <link rel="stylesheet" th:href="@{/css/post.css}">
+</head>
+<body>
+
+<div th:replace="~{fragments/header :: header}"></div>
+
+<main id="postDetail" class="post-page post-detail"
+      th:data-post-id="${post.postId}"
+      th:data-writer-id="${post.writerId}">
+    <article class="post-main">
+        <!-- ① 작성자 · 신고 / 수정 · 삭제 -->
+        <div class="post-box post-writer">
+            <div class="post-avatar"></div>
+            <div class="post-writer-info">
+                <strong th:text="${post.writerNickname}">작성자</strong>
+                <span th:text="|${#temporals.format(post.createdAt, 'yyyy.MM.dd')} 작성 · 조회 ${post.viewCount}|">작성일</span>
+            </div>
+            <span class="post-badge" th:if="${post.visibility.name() == 'FOLLOWER'}">팔로우 공개</span>
+            <th:block th:if="${post.owner}">
+                <a class="post-button small" th:href="@{/posts/{id}/edit(id=${post.postId})}">수정</a>
+                <button id="deleteOpenButton" class="post-button small danger" type="button">삭제</button>
+            </th:block>
+            <th:block th:unless="${post.owner}">
+                <button id="followButton" class="post-button small" type="button">팔로우</button>
+                <button id="chatStartButton" class="post-button small" type="button">채팅</button>
+            </th:block>
+            <button id="reportOpenButton" class="post-button small" type="button" th:unless="${post.owner}">신고</button>
+        </div>
+
+        <!-- ② 사진 · 본문 -->
+        <div class="post-photo">
+            <img id="mainPhoto" th:if="${!post.photoList.isEmpty()}" th:src="@{${post.photoList[0].photoUrl}}"
+                 th:alt="${post.title}" onerror="this.hidden = true" onload="this.hidden = false">
+        </div>
+        <div class="post-thumb-list" th:if="${post.photoList.size() > 1}">
+            <button class="post-thumb" type="button" th:each="photo, stat : ${post.photoList}"
+                    th:classappend="${stat.first} ? 'active'" th:aria-label="|${stat.count}번째 사진 보기|">
+                <img th:src="@{${photo.photoUrl}}" alt="" onerror="this.hidden = true">
+            </button>
+        </div>
+
+        <h1 class="post-title" th:text="${post.title}">제목</h1>
+        <div class="post-tag-list">
+            <span class="post-badge" th:text="${post.shootingLocationAddress}">촬영 장소</span>
+            <span class="post-badge" th:if="${post.shootingDate != null}"
+                  th:text="${#temporals.format(post.shootingDate, 'yyyy.MM.dd HH:mm')}">촬영 일시</span>
+            <span class="post-tag" th:each="hashtag : ${post.hashtagList}" th:text="|#${hashtag}|">#태그</span>
+        </div>
+        <p class="post-content" th:text="${post.content}">설명</p>
+    </article>
+
+    <aside class="post-side">
+        <!-- ③ 촬영 설정값 : 잠금이면 서버가 값을 보내지 않음 -->
+        <section class="post-box">
+            <div class="post-box-heading">
+                <h2>촬영 설정값</h2>
+                <span class="post-badge dark">유료</span>
+            </div>
+            <div class="post-lock" th:if="${post.shootingSettingLocked}">
+                <span aria-hidden="true">🔒</span>
+                <strong>유료회원만 볼 수 있어요</strong>
+                <p>유료회원과 작성자 본인에게만 공개됩니다</p>
+            </div>
+            <th:block th:unless="${post.shootingSettingLocked}">
+                <p class="post-empty small" th:if="${post.shootingSetting == null}">입력된 촬영 설정값이 없습니다.</p>
+                <dl class="post-setting" th:if="${post.shootingSetting != null}" th:object="${post.shootingSetting}">
+                    <div><dt>카메라</dt><dd th:text="*{camera} ?: '-'">-</dd></div>
+                    <div><dt>렌즈</dt><dd th:text="*{lens} ?: '-'">-</dd></div>
+                    <div><dt>ISO</dt><dd th:text="*{iso} ?: '-'">-</dd></div>
+                    <div><dt>조리개</dt><dd th:text="*{aperture} ?: '-'">-</dd></div>
+                    <div><dt>노출 시간</dt><dd th:text="*{shutterSpeed} ?: '-'">-</dd></div>
+                    <div><dt>초점 거리</dt><dd th:text="*{focalLength} ?: '-'">-</dd></div>
+                </dl>
+            </th:block>
+        </section>
+
+        <!-- ④ 좋아요 -->
+        <button id="likeButton" class="post-button post-like" type="button"
+                th:classappend="${post.liked} ? 'active'" th:aria-pressed="${post.liked}">
+            ♥ 좋아요 <span id="likeCount" th:text="${post.likeCount}">0</span>
+        </button>
+
+        <!-- ⑥ 댓글 -->
+        <section th:replace="~{fragments/comments :: comments}"></section>
+    </aside>
+</main>
+
+<!-- 삭제 확인 -->
+<dialog id="deleteDialog" class="post-dialog" th:if="${post.owner}">
+    <h2>게시글을 삭제할까요?</h2>
+    <p>삭제한 게시글은 다시 볼 수 없습니다.</p>
+    <p id="deleteError" class="post-field-msg is-error" role="alert"></p>
+    <div class="post-dialog-actions">
+        <button class="post-button" type="button" data-close>취소</button>
+        <button id="deleteButton" class="post-button danger" type="button">삭제하기</button>
+    </div>
+</dialog>
+
+<!-- 신고 -->
+<dialog id="reportDialog" class="post-dialog" th:unless="${post.owner}">
+    <form id="reportForm" novalidate>
+        <h2>게시글 신고</h2>
+        <label for="reportReason">신고 사유</label>
+        <textarea id="reportReason" class="post-input" maxlength="300" placeholder="신고 사유를 입력해 주세요 (300자 이하)"></textarea>
+        <p id="reportReasonMsg" class="post-field-msg" role="alert"></p>
+        <div class="post-dialog-actions">
+            <button class="post-button" type="button" data-close>취소</button>
+            <button id="reportButton" class="post-button primary" type="submit">신고하기</button>
+        </div>
+    </form>
+</dialog>
+
+<script th:src="@{/js/common/auth/api.js}"></script>
+<script th:src="@{/js/post/detail.js}"></script>
+<script th:src="@{/js/comment/comment.js}"></script>
+<script th:src="@{/js/post/follow.js}"></script>
+</body>
+</html>

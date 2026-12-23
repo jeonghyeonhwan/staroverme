@@ -27,7 +27,11 @@ public enum ErrorCode {
     INVALID_PHOTO_EXTENSION(HttpStatus.BAD_REQUEST, 1204, "jpg, jpeg, png, webp 사진만 올릴 수 있습니다."),
     FAILED_PHOTO_UPLOAD(HttpStatus.INTERNAL_SERVER_ERROR, 1205, "사진 저장에 실패했습니다."),
     DUPLICATE_REPORT(HttpStatus.CONFLICT, 1206, "이미 신고한 게시글입니다."),
+    FOLLOWER_ONLY_POST(HttpStatus.FORBIDDEN, 1207, "팔로워만 볼 수 있는 게시글입니다."),
 
+    NULL_POST_ID(HttpStatus.NOT_FOUND, 1210, "id 가 null 입니다."),
+    NOT_FOUND_REPORT(HttpStatus.NOT_FOUND,1211,"존재하지 않는 신고입니다."),
+    
     // 댓글 : 1300 ~ 1399
     NOT_FOUND_COMMENT(HttpStatus.NOT_FOUND, 1300, "존재하지 않는 댓글입니다."),
     FORBIDDEN_COMMENT(HttpStatus.FORBIDDEN, 1301, "댓글 권한이 없습니다."),
@@ -43,6 +47,8 @@ public enum ErrorCode {
     // 결제 : 1600 ~ 1699
 
     // 지도 : 1700 ~ 1799
+    LIGHT_POLLUTION_API_ERROR(HttpStatus.BAD_GATEWAY, 1700, "빛공해 정보를 가져오지 못했습니다."),
+    NOT_FOUND_LIGHT_POLLUTION(HttpStatus.NOT_FOUND, 1701, "해당 지역의 빛공해 정보가 없습니다."),
 
     // 알림 : 1800 ~ 1899
 

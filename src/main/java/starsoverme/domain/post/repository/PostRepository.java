@@ -16,12 +16,20 @@ public interface PostRepository extends JpaRepository<PostEntity, Long> {
     // 삭제되지 않은 게시글 조회
     Optional<PostEntity> findByPostIdAndStatus(Long postId, PostStatus status);
 
-    // 게시글 목록 검색
+    // 게시글 목록 검색 (전체 공개 + 내 글 + 내가 팔로우한 회원의 팔로우 공개 글)
     @Query("""
             SELECT p FROM PostEntity p
             JOIN FETCH p.user
             WHERE p.status = :status
-              AND p.visibility = :visibility
+              AND (p.visibility = :publicVisibility
+                   OR p.user.userId = :loginUserId
+                   OR EXISTS (SELECT f FROM FollowEntity f
+                              WHERE f.toUserId = p.user.userId
+                                AND f.fromUserId = :loginUserId))
+              AND (:followOnly = FALSE
+                   OR EXISTS (SELECT f FROM FollowEntity f
+                              WHERE f.toUserId = p.user.userId
+                                AND f.fromUserId = :loginUserId))
               AND (:regionId IS NULL OR p.regionId = :regionId)
               AND (:keyword IS NULL
                    OR p.title LIKE CONCAT('%', :keyword, '%')
@@ -29,7 +37,9 @@ public interface PostRepository extends JpaRepository<PostEntity, Long> {
             """)
     Slice<PostEntity> searchPostList(
             @Param("status") PostStatus status,
-            @Param("visibility") PostVisibility visibility,
+            @Param("publicVisibility") PostVisibility publicVisibility,
+            @Param("loginUserId") Long loginUserId,
+            @Param("followOnly") boolean followOnly,
             @Param("regionId") Long regionId,
             @Param("keyword") String keyword,
             Pageable pageable

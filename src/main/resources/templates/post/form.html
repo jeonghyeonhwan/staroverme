@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<!-- 작성자 : 박지훈, 작성일 : 2026-12-22 -->
+<!-- SCR-08 게시글 작성 · SCR-10 게시글 수정 (post가 있으면 수정, 없으면 작성) -->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${post == null} ? '게시글 작성 - Stars over me' : '게시글 수정 - Stars over me'">게시글 작성</title>
+    <link rel="stylesheet" th:href="@{/css/header.css}">
+    <link rel="stylesheet" th:href="@{/css/post.css}">
+</head>
+<body>
+
+<div th:replace="~{fragments/header :: header}"></div>
+
+<main class="post-page">
+    <div class="post-form-heading">
+        <h1 th:text="${post == null} ? '게시글 작성' : '게시글 수정'">게시글 작성</h1>
+        <span><em class="required">*</em> 필수 항목</span>
+    </div>
+
+    <form id="postForm" class="post-form" th:data-post-id="${post?.postId}" novalidate>
+        <div class="post-form-column">
+            <!-- 사진 -->
+            <section class="post-box">
+                <h2 class="post-label">사진 <em class="required">*</em></h2>
+                <div class="post-photo-form">
+                    <div>
+                        <p class="post-sub-label">대표 사진 (1장)</p>
+                        <div id="representativeBox"></div>
+                        <label id="representativeDrop" class="post-drop large">
+                            <strong>+ 대표 사진 업로드</strong>
+                            <span>목록·지도에 표시되는 사진</span>
+                            <input id="representativeInput" type="file" accept=".jpg,.jpeg,.png,.webp">
+                        </label>
+                    </div>
+                    <div>
+                        <p class="post-sub-label">추가 사진 (<span id="photoCount">0</span> / 9)</p>
+                        <label id="photoDrop" class="post-drop">
+                            <span>+ 사진을 끌어다 놓거나 클릭해서 추가</span>
+                            <input id="photoInput" type="file" accept=".jpg,.jpeg,.png,.webp" multiple>
+                        </label>
+                        <div id="photoBox" class="post-photo-list"></div>
+                    </div>
+                </div>
+                <p id="photoMsg" class="post-field-msg" role="alert"></p>
+
+                <!-- 수정 화면 : 이미 저장된 사진 (form.js가 읽어서 위 칸에 보여 줌) -->
+                <ul id="savedPhotoList" th:if="${post != null}" hidden>
+                    <li th:each="photo : ${post.photoList}" th:data-photo-id="${photo.photoId}"
+                        th:data-photo-url="@{${photo.photoUrl}}" th:data-representative="${photo.representative}"></li>
+                </ul>
+            </section>
+
+            <!-- 제목 · 설명 · 해시태그 · 공개 범위 -->
+            <section class="post-box">
+                <label class="post-label" for="title">제목 <em class="required">*</em></label>
+                <input id="title" class="post-input" type="text" maxlength="100" placeholder="제목을 입력하세요"
+                       th:value="${post?.title}">
+                <p id="titleMsg" class="post-field-msg"></p>
+
+                <label class="post-label" for="content">설명 <em class="required">*</em></label>
+                <textarea id="content" class="post-input" maxlength="5000" placeholder="촬영 후기와 사진 설명을 적어 주세요"
+                          th:text="${post?.content}"></textarea>
+                <p id="contentMsg" class="post-field-msg"></p>
+
+                <label class="post-label" for="hashtagInput">해시태그 <small>직접 입력 · Enter로 추가</small></label>
+                <div class="post-hashtag-box">
+                    <ul id="hashtagList">
+                        <li th:each="hashtag : ${post?.hashtagList}" th:data-tag="${hashtag}"></li>
+                    </ul>
+                    <input id="hashtagInput" type="text" maxlength="51" placeholder="#태그 입력">
+                </div>
+                <p id="hashtagInputMsg" class="post-field-msg"></p>
+
+                <fieldset class="post-visibility">
+                    <legend class="post-label">공개 범위</legend>
+                    <label><input type="radio" name="visibility" value="PUBLIC"
+                                  th:checked="${post == null or post.visibility.name() == 'PUBLIC'}"> 전체 공개</label>
+                    <label><input type="radio" name="visibility" value="FOLLOWER"
+                                  th:checked="${post != null and post.visibility.name() == 'FOLLOWER'}"> 팔로우 공개</label>
+                    <p>팔로우 공개를 고르면 나를 팔로우한 회원에게만 보여요</p>
+                </fieldset>
+            </section>
+        </div>
+
+        <div class="post-form-column">
+            <!-- 촬영 장소 · 촬영 일시 -->
+            <section class="post-box">
+                <label class="post-label" for="placeKeyword">촬영 장소 <em class="required">*</em></label>
+                <div class="post-input-row">
+                    <input id="placeKeyword" class="post-input" type="text"
+                           placeholder="장소명 검색 (예: 안반데기)">
+                    <button id="placeSearchButton" class="post-button" type="button">검색</button>
+                </div>
+                <ul id="placeResultList" class="place-result-list"></ul>
+                <input id="shootingLocationAddress" class="post-input" type="text" maxlength="255"
+                       placeholder="선택한 장소 주소" th:value="${post?.shootingLocationAddress}">
+                <p id="shootingLocationAddressMsg" class="post-field-msg"></p>
+                <div id="placeMap" class="place-map"></div>
+
+                <input id="latitude" type="hidden" th:value="${post?.latitude}">
+                <input id="longitude" type="hidden" th:value="${post?.longitude}">
+                <p id="latitudeMsg" class="post-field-msg"></p>
+
+                <label class="post-label" for="shootingDay">촬영 일시 <em class="required">*</em></label>
+                <div class="post-input-row">
+                    <input id="shootingDay" class="post-input" type="date" max="9999-12-31" aria-label="촬영 날짜"
+                           th:value="${post?.shootingDate != null} ? ${#temporals.format(post.shootingDate, 'yyyy-MM-dd')}">
+                    <input id="shootingTime" class="post-input" type="time" aria-label="촬영 시각"
+                           th:value="${post?.shootingDate != null} ? ${#temporals.format(post.shootingDate, 'HH:mm')}">
+                </div>
+                <p id="shootingDayMsg" class="post-field-msg"></p>
+            </section>
+
+            <!-- 촬영 설정값 (선택) -->
+            <section class="post-box" th:with="setting=${post?.shootingSetting}">
+                <div class="post-box-heading">
+                    <h2>대표 사진 촬영 설정값</h2>
+                    <span class="post-badge">유료회원·작성자 본인만 조회</span>
+                </div>
+                <div class="post-setting-form">
+                    <input id="camera" class="post-input" type="text" maxlength="100" placeholder="카메라"
+                           aria-label="카메라" th:value="${setting?.camera}">
+                    <input id="lens" class="post-input" type="text" maxlength="100" placeholder="렌즈"
+                           aria-label="렌즈" th:value="${setting?.lens}">
+                    <input id="iso" class="post-input" type="number" min="1" step="1" placeholder="ISO"
+                           aria-label="ISO" th:value="${setting?.iso}">
+                    <input id="aperture" class="post-input" type="text" maxlength="20" placeholder="조리개 (F)"
+                           aria-label="조리개" th:value="${setting?.aperture}">
+                    <input id="shutterSpeed" class="post-input" type="text" maxlength="20" placeholder="노출 시간 (초)"
+                           aria-label="노출 시간" th:value="${setting?.shutterSpeed}">
+                    <input id="focalLength" class="post-input" type="text" maxlength="20" placeholder="초점 거리 (mm)"
+                           aria-label="초점 거리" th:value="${setting?.focalLength}">
+                </div>
+                <p id="isoMsg" class="post-field-msg"></p>
+            </section>
+
+            <p id="formError" class="post-form-error" role="alert" hidden></p>
+            <div class="post-form-actions">
+                <button id="deleteOpenButton" class="post-button danger" type="button" th:if="${post != null}">삭제하기</button>
+                <a class="post-button" th:href="${post == null} ? @{/posts} : @{/posts/{id}(id=${post.postId})}">취소</a>
+                <button id="submitButton" class="post-button primary" type="submit"
+                        th:text="${post == null} ? '등록하기' : '수정 완료'">등록하기</button>
+            </div>
+        </div>
+    </form>
+</main>
+
+<!-- 삭제 확인 -->
+<dialog id="deleteDialog" class="post-dialog" th:if="${post != null}">
+    <h2>게시글을 삭제할까요?</h2>
+    <p>삭제한 게시글은 다시 볼 수 없습니다.</p>
+    <p id="deleteError" class="post-field-msg is-error" role="alert"></p>
+    <div class="post-dialog-actions">
+        <button id="deleteCloseButton" class="post-button" type="button">취소</button>
+        <button id="deleteButton" class="post-button danger" type="button">삭제하기</button>
+    </div>
+</dialog>
+
+<script th:src="@{https://dapi.kakao.com/v2/maps/sdk.js(appkey=${kakaoJavascriptKey},libraries=services)}"></script>
+<script th:src="@{/js/common/auth/api.js}"></script>
+<script th:src="@{/js/post/place.js}"></script>
+<script th:src="@{/js/post/form.js}"></script>
+</body>
+</html>

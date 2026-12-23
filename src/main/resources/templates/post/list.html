@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<!-- 작성자 : 박지훈, 작성일 : 2026-12-22 -->
+<!-- SCR-07 게시글 목록 -->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>게시판 - Stars over me</title>
+    <link rel="stylesheet" th:href="@{/css/header.css}">
+    <link rel="stylesheet" th:href="@{/css/post.css}">
+</head>
+<body>
+
+<div th:replace="~{fragments/header :: header}"></div>
+
+<main class="post-page">
+    <!-- ① 검색 · ② 글쓰기 -->
+    <div class="post-toolbar">
+        <form class="post-search" th:action="@{/posts}" method="get">
+            <input type="hidden" name="regionId" th:if="${regionId != null}" th:value="${regionId}">
+            <input type="hidden" name="sort" th:value="${sort}">
+            <input type="hidden" name="followOnly" th:value="${followOnly}">
+            <input class="post-input" type="search" name="keyword" th:value="${keyword}"
+                   placeholder="제목·장소로 검색" aria-label="제목·장소로 검색">
+            <button class="post-button" type="submit">검색</button>
+        </form>
+        <a class="post-button primary" th:href="@{/posts/new}">+ 글쓰기</a>
+    </div>
+
+    <div class="post-filter">
+        <!-- ③ 지역 필터 : 번호는 region 테이블의 region_id -->
+        <nav class="post-chip-list" aria-label="지역">
+            <a class="post-chip" th:classappend="${regionId == null} ? 'active'"
+               th:href="@{/posts(keyword=${keyword},sort=${sort},followOnly=${followOnly})}">전체 지역</a>
+            <a class="post-chip"
+               th:each="region : ${ {{1,'서울'},{2,'춘천'},{3,'강릉'},{5,'대전'},{6,'청주'},{4,'안동'},{8,'대구'},{9,'부산'},{7,'전주'},{10,'제주'}} }"
+               th:classappend="${regionId == region[0]} ? 'active'"
+               th:href="@{/posts(keyword=${keyword},regionId=${region[0]},sort=${sort},followOnly=${followOnly})}"
+               th:text="${region[1]}">서울</a>
+        </nav>
+
+        <div class="post-filter-right">
+            <!-- ⑦ 팔로우 글만 (비회원은 로그인 화면으로 이동) -->
+            <a class="post-chip" th:classappend="${followOnly} ? 'active'"
+               th:href="@{/posts(keyword=${keyword},regionId=${regionId},sort=${sort},followOnly=${!followOnly})}">팔로우 글만</a>
+
+            <!-- ④ 정렬 -->
+            <nav class="post-sort" aria-label="정렬">
+                <a th:each="option : ${ {{'latest','최신순'},{'likes','좋아요순'},{'views','조회순'}} }"
+                   th:classappend="${sort == option[0]} ? 'active'"
+                   th:href="@{/posts(keyword=${keyword},regionId=${regionId},sort=${option[0]},followOnly=${followOnly})}"
+                   th:text="${option[1]}">최신순</a>
+            </nav>
+        </div>
+    </div>
+
+    <!-- ⑤ 게시글 카드 -->
+    <div id="postList" class="post-card-list">
+        <a class="post-card" th:each="post : ${result.postList}" th:href="@{/posts/{id}(id=${post.postId})}">
+            <div class="post-card-photo">
+                <img th:if="${post.thumbnailUrl != null}" th:src="@{${post.thumbnailUrl}}" th:alt="${post.title}"
+                     loading="lazy" onerror="this.remove()">
+            </div>
+            <div class="post-card-body">
+                <h2 th:text="${post.title}">제목</h2>
+                <p th:text="|${post.writerNickname} · ${post.shootingLocationAddress}|">작성자 · 장소</p>
+                <p th:text="|♥ ${post.likeCount} · 조회 ${post.viewCount}|">♥ 0 · 조회 0</p>
+            </div>
+        </a>
+    </div>
+
+    <p class="post-empty" th:if="${result.postList.isEmpty()}">조건에 맞는 게시글이 없습니다.</p>
+
+    <!-- ⑥ 더 보기 -->
+    <a id="moreButton" class="post-button post-more" th:if="${result.hasNext}"
+       th:href="@{/posts(keyword=${keyword},regionId=${regionId},sort=${sort},followOnly=${followOnly},page=${result.page + 1})}">더 보기</a>
+</main>
+
+<script th:src="@{/js/post/list.js}"></script>
+</body>
+</html>

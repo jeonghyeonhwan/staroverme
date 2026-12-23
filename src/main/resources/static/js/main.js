@@ -1,7 +1,12 @@
-async function loadPopularPosts() {
+async function loadPopularPosts(regionId) {
     const list = document.getElementById('popularPostList');
 
-    const response = await fetch('/api/posts?sort=likes&page=0');
+    let url = '/api/posts?sort=likes&page=0';
+    if (regionId) {
+        url += `&regionId=${regionId}`;
+    }
+
+    const response = await fetch(url);
     if (!response.ok) {
         return;
     }
@@ -40,6 +45,8 @@ async function loadPopularPosts() {
 
     if (data.postList.length > 0) {
         renderSelectedPost(data.postList[0]);
+    } else {
+        document.getElementById('selectedPost').innerHTML = '';
     }
 }
 
@@ -60,7 +67,66 @@ function renderSelectedPost(post) {
     const meta = document.createElement('p');
     meta.textContent = `${post.writerNickname} · 좋아요 ${post.likeCount} · 조회 ${post.viewCount}`;
 
-    box.append(title, meta);
+    const link = document.createElement('a');
+    link.href = `/posts/${post.postId}`;
+    link.textContent = '상세보기';
+
+    box.append(title, meta, link);
 }
 
+async function loadObservationIndex(regionId) {
+    const box = document.getElementById('observationIndex');
+    if (!box) {
+        return;
+    }
+
+    const url = regionId
+        ? `/api/light-pollution/${regionId}`
+        : '/api/light-pollution';
+
+    const response = await fetch(url);
+    if (!response.ok) {
+        box.textContent = '관측 정보를 불러오지 못했습니다.';
+        return;
+    }
+
+    const data = await response.json();
+    const list = Array.isArray(data) ? data : [data];
+    const values = list
+        .map(item => Number(item.lightValue))
+        .filter(value => !Number.isNaN(value));
+
+    if (values.length === 0) {
+        box.textContent = '아직 수집된 관측 정보가 없습니다.';
+        return;
+    }
+
+    const average = values.reduce((sum, value) => sum + value, 0) / values.length;
+
+    box.innerHTML = '';
+
+    const row = document.createElement('div');
+    row.className = 'observation-index-row';
+
+    const name = document.createElement('span');
+    name.textContent = regionId ? '광공해' : '광공해 평균';
+
+    const value = document.createElement('strong');
+    value.textContent = average.toFixed(2);
+
+    row.append(name, value);
+    box.appendChild(row);
+}
+
+document.querySelectorAll('.region-filter button').forEach(button => {
+    button.addEventListener('click', () => {
+        document.querySelectorAll('.region-filter button').forEach(other => {
+            other.classList.toggle('active', other === button);
+        });
+        loadPopularPosts(button.dataset.regionId);
+        loadObservationIndex(button.dataset.regionId);
+    });
+});
+
 loadPopularPosts();
+loadObservationIndex();

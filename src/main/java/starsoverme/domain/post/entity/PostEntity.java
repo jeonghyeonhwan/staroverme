@@ -1,5 +1,6 @@
 package starsoverme.domain.post.entity;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -33,7 +34,9 @@ public class PostEntity {
     private AuthEntity user;
 
     private Long regionId;
+    @Column(nullable = false, length = 100)
     private String title;
+    @Column(nullable = false, columnDefinition = "TEXT")
     private String content;
 
     @Enumerated(EnumType.STRING)
@@ -43,7 +46,9 @@ public class PostEntity {
     private PostStatus status;
 
     private String shootingLocationAddress;
+    @Column(precision = 10, scale = 7)
     private BigDecimal latitude;
+    @Column(precision = 10, scale = 7)
     private BigDecimal longitude;
     private LocalDateTime shootingDate;
     private int viewCount;
@@ -79,6 +84,7 @@ public class PostEntity {
 
     // 게시글 수정
     public void update(
+            Long regionId,
             String title,
             String content,
             PostVisibility visibility,
@@ -94,6 +100,7 @@ public class PostEntity {
         this.latitude = latitude;
         this.longitude = longitude;
         this.shootingDate = shootingDate;
+        this.regionId = regionId;
     }
 
     // 좋아요 증가
@@ -114,6 +121,13 @@ public class PostEntity {
 
     public void delete() {
         this.status = PostStatus.DELETED;
+    }
+
+    // 관리자 삭제 - 박도영
+    public void deleteByAdmin() {
+        if (this.status == PostStatus.NORMAL) {
+            this.status = PostStatus.ADMIN_DELETED;
+        }
     }
 
     public boolean isOwner(Long userId) {

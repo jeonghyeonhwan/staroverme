@@ -13,8 +13,7 @@
     <p class="side__logo">☆ 관리자</p>
     <p class="side__sub">Stars over me</p>
     <nav class="side__menu">
-        <!-- TODO 회원 관리(SCR-16) 화면 구현 후 링크 연결 -->
-        <span class="side__item side__item--disabled">회원 관리</span>
+        <a class="side__item" href="/admin/users">회원 관리</a>
         <a class="side__item side__item--active" href="/admin/reports" aria-current="page">
             신고 게시글 관리 <span class="side__badge" id="pendingBadge" hidden></span>
         </a>
@@ -34,7 +33,16 @@
     </div>
 
     <section class="panel">
-        <h2 class="panel__title">신고 목록</h2>
+        <div class="panel__head">
+            <h2 class="panel__title">신고 목록</h2>
+            <!-- 한 페이지에 표시할 개수 : data-size 는 BE Pageable 의 size 값 (기본 10) -->
+            <div class="sizes" role="group" aria-labelledby="sizeLabel">
+                <span class="sizes__label" id="sizeLabel">한 화면 게시글 수</span>
+                <button type="button" class="btn btn--sm btn--primary" data-size="10" aria-pressed="true">10개</button>
+                <button type="button" class="btn btn--sm" data-size="20" aria-pressed="false">20개</button>
+                <button type="button" class="btn btn--sm" data-size="50" aria-pressed="false">50개</button>
+            </div>
+        </div>
         <div class="panel__scroll">
             <table class="table">
                 <thead>
@@ -55,8 +63,9 @@
 
     <div data-step="1" hidden>
         <p class="modal__reason"><strong>신고 사유</strong> <span id="modalReason"></span></p>
-        <!-- TODO 관리자용 게시글 조회 API 구현 후 게시글 내용 표시 -->
-        <div class="modal__post">여기에 게시글 나올 예정</div>
+        <!-- 게시글 상세 화면(/posts/{id})을 그대로 표시 -->
+        <p class="modal__post-msg" id="postPreviewMsg" role="status" hidden></p>
+        <iframe class="modal__post" id="postPreview" title="신고된 게시글"></iframe>
         <div class="modal__btns">
             <button type="button" class="btn" data-close>닫기</button>
             <button type="button" class="btn btn--danger" data-result="DELETE">게시글 삭제</button>

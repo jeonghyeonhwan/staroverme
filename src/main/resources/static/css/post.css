@@ -1,0 +1,782 @@
+/* 작성자 : 박지훈, 작성일 : 2026-12-22 */
+/* 게시판 화면 (SCR-07 ~ SCR-10) : 색상·모서리는 header.css, main.css와 같게 맞춤 */
+
+[hidden] {
+    display: none !important;
+}
+
+.post-page {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 24px 32px 56px;
+}
+
+/* ---------- 버튼 · 입력칸 · 상자 ---------- */
+.post-button {
+    height: 42px;
+    padding: 0 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #191919;
+    border-radius: 7px;
+    background: #ffffff;
+    color: #191919;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.post-button:hover {
+    background: #f3f3f3;
+}
+
+.post-button.primary,
+.post-button.primary:hover {
+    background: #191919;
+    color: #ffffff;
+}
+
+.post-button.danger {
+    border-color: #d93025;
+    color: #d93025;
+}
+
+.post-button.small {
+    height: 34px;
+    padding: 0 14px;
+    font-size: 13px;
+}
+
+.post-button:disabled,
+.post-button.disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.post-input {
+    width: 100%;
+    height: 42px;
+    padding: 0 14px;
+    border: 1px solid #999999;
+    border-radius: 7px;
+    background: #ffffff;
+    font: inherit;
+    font-size: 15px;
+    outline: none;
+}
+
+textarea.post-input {
+    height: 150px;
+    padding: 12px 14px;
+    line-height: 1.6;
+    resize: vertical;
+}
+
+.post-input:focus {
+    border-color: #191919;
+}
+
+.post-input.is-invalid {
+    border-color: #d93025;
+}
+
+.post-box {
+    padding: 20px;
+    border: 1px solid #cccccc;
+    border-radius: 12px;
+}
+
+.post-box-heading {
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.post-box-heading h2 {
+    margin: 0;
+    font-size: 17px;
+}
+
+.post-badge {
+    padding: 5px 9px;
+    border-radius: 6px;
+    background: #eeeeee;
+    color: #555555;
+    font-size: 12px;
+}
+
+.post-badge.dark {
+    background: #191919;
+    color: #ffffff;
+    font-weight: 700;
+}
+
+.post-tag {
+    padding: 5px 11px;
+    border: 1px solid #cccccc;
+    border-radius: 999px;
+    font-size: 12px;
+}
+
+.post-empty {
+    padding: 80px 0;
+    color: #777777;
+    text-align: center;
+}
+
+.post-empty.small {
+    margin: 0;
+    padding: 24px 0;
+    font-size: 14px;
+}
+
+.post-notice {
+    padding-top: 120px;
+    text-align: center;
+}
+
+.post-notice h1 {
+    margin: 0 0 24px;
+    font-size: 20px;
+}
+
+/* ---------- 목록 ---------- */
+.post-toolbar,
+.post-search {
+    display: flex;
+    gap: 10px;
+}
+
+.post-search {
+    flex: 1;
+}
+
+.post-filter {
+    margin: 16px 0 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.post-chip-list,
+.post-filter-right {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.post-chip {
+    padding: 8px 15px;
+    border: 1px solid #999999;
+    border-radius: 999px;
+    font-size: 13px;
+}
+
+.post-chip.active,
+.post-sort a.active {
+    border-color: #191919;
+    background: #191919;
+    color: #ffffff;
+    font-weight: 700;
+}
+
+.post-sort {
+    display: flex;
+    overflow: hidden;
+    border: 1px solid #999999;
+    border-radius: 999px;
+    font-size: 13px;
+}
+
+.post-sort a {
+    padding: 8px 15px;
+}
+
+.post-sort a + a {
+    border-left: 1px solid #999999;
+}
+
+.post-card-list {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.post-card {
+    overflow: hidden;
+    border: 1px solid #dddddd;
+    border-radius: 10px;
+}
+
+.post-card:hover {
+    border-color: #191919;
+}
+
+.post-card-photo {
+    aspect-ratio: 4 / 3;
+    background: #dddddd;
+}
+
+.post-card-photo img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+}
+
+.post-card-body {
+    padding: 14px;
+}
+
+.post-card-body h2,
+.post-card-body p {
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.post-card-body h2 {
+    font-size: 16px;
+}
+
+.post-card-body p {
+    margin-top: 7px;
+    color: #777777;
+    font-size: 13px;
+}
+
+.post-more {
+    width: 240px;
+    margin: 28px auto 0;
+    display: flex;
+}
+
+/* ---------- 상세 ---------- */
+.post-detail {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(340px, 1fr);
+    align-items: start;
+    gap: 22px;
+}
+
+.post-side {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.post-writer {
+    margin-bottom: 14px;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.post-avatar {
+    width: 42px;
+    height: 42px;
+    flex: 0 0 42px;
+    border-radius: 50%;
+    background: #dddddd;
+}
+
+.post-writer-info {
+    margin-right: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.post-writer-info span {
+    color: #777777;
+    font-size: 13px;
+}
+
+.post-photo {
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: 12px;
+    background: #dddddd;
+}
+
+.post-photo img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: contain;
+    background: #191919;
+}
+
+.post-thumb-list {
+    margin-top: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.post-thumb {
+    width: 92px;
+    height: 66px;
+    padding: 0;
+    overflow: hidden;
+    border: 2px solid transparent;
+    border-radius: 7px;
+    background: #dddddd;
+    cursor: pointer;
+}
+
+.post-thumb.active {
+    border-color: #191919;
+}
+
+.post-thumb img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+}
+
+.post-title {
+    margin: 24px 0 12px;
+    font-size: 24px;
+    overflow-wrap: anywhere;
+}
+
+.post-tag-list {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.post-content {
+    margin: 20px 0 0;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.post-setting {
+    margin: 0;
+    font-size: 14px;
+}
+
+.post-setting div {
+    padding: 10px 0;
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    border-bottom: 1px dashed #dddddd;
+}
+
+.post-setting dt {
+    color: #777777;
+}
+
+.post-setting dd {
+    margin: 0;
+    font-weight: 700;
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+.post-lock {
+    padding: 28px 0;
+    text-align: center;
+}
+
+.post-lock span {
+    margin-bottom: 10px;
+    display: block;
+    font-size: 28px;
+}
+
+.post-lock p {
+    margin: 6px 0 0;
+    color: #777777;
+    font-size: 13px;
+}
+
+.post-like {
+    height: 48px;
+    gap: 6px;
+    font-size: 16px;
+}
+
+.post-like.active {
+    border-color: #d93025;
+    color: #d93025;
+}
+
+/* 댓글 조각(comment.css)을 오른쪽 칸 너비에 맞춤 */
+.post-side .comment-section {
+    width: 100%;
+    margin: 0;
+    padding: 20px;
+    border: 1px solid #cccccc;
+    border-radius: 12px;
+}
+
+/* ---------- 확인 창 ---------- */
+.post-dialog {
+    width: min(440px, calc(100% - 32px));
+    padding: 24px;
+    border: 0;
+    border-radius: 12px;
+}
+
+.post-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.5);
+}
+
+.post-dialog h2 {
+    margin: 0 0 12px;
+    font-size: 18px;
+}
+
+.post-dialog label {
+    margin-bottom: 8px;
+    display: block;
+    font-size: 14px;
+}
+
+.post-dialog-actions {
+    margin-top: 12px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+/* ---------- 작성 · 수정 ---------- */
+.required {
+    color: #d93025;
+    font-style: normal;
+}
+
+.post-form-heading {
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.post-form-heading h1 {
+    margin: 0;
+    font-size: 24px;
+}
+
+.post-form-heading span {
+    color: #777777;
+    font-size: 13px;
+}
+
+.post-form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 22px;
+}
+
+.post-form-column {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.post-label {
+    margin: 0 0 8px;
+    padding: 0;
+    display: block;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.post-label small {
+    margin-left: 8px;
+    color: #777777;
+    font-weight: 400;
+}
+
+.post-sub-label {
+    margin: 0 0 6px;
+    color: #555555;
+    font-size: 13px;
+}
+
+.post-field-msg {
+    min-height: 18px;
+    margin: 6px 0 10px;
+    font-size: 12px;
+}
+
+.post-field-msg.is-error,
+.post-form-error {
+    color: #d93025;
+}
+
+.post-form-error {
+    margin: 0;
+    font-size: 14px;
+    text-align: right;
+}
+
+.post-photo-form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.post-drop {
+    min-height: 72px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: 1px dashed #777777;
+    border-radius: 8px;
+    background: #fafafa;
+    color: #777777;
+    font-size: 13px;
+    text-align: center;
+    cursor: pointer;
+}
+
+.post-drop.large {
+    aspect-ratio: 4 / 3;
+}
+
+.post-drop.dragover,
+.post-drop:focus-within {
+    border-color: #191919;
+    background: #eeeeee;
+}
+
+/* 화면에서는 숨기되 키보드로는 고를 수 있게 둠 */
+.post-drop input {
+    width: 1px;
+    height: 1px;
+    position: absolute;
+    opacity: 0;
+}
+
+.post-photo-list {
+    margin-top: 10px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.post-photo-item {
+    aspect-ratio: 1;
+    position: relative;
+    overflow: hidden;
+    border-radius: 7px;
+    background: #dddddd;
+}
+
+.post-photo-item.large {
+    aspect-ratio: 4 / 3;
+}
+
+.post-photo-item img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+}
+
+.post-photo-item button {
+    position: absolute;
+    border: 0;
+    background: rgba(25, 25, 25, 0.8);
+    color: #ffffff;
+    font: inherit;
+    cursor: pointer;
+}
+
+.post-photo-remove {
+    width: 26px;
+    height: 26px;
+    top: 6px;
+    right: 6px;
+    border-radius: 50%;
+    line-height: 1;
+}
+
+.post-photo-item .post-photo-promote {
+    padding: 4px 8px;
+    left: 6px;
+    bottom: 6px;
+    border-radius: 5px;
+    font-size: 12px;
+}
+
+.post-hashtag-box {
+    min-height: 42px;
+    padding: 6px 12px;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    border: 1px solid #999999;
+    border-radius: 7px;
+}
+
+.post-hashtag-box ul {
+    margin: 0;
+    padding: 0;
+    display: contents;
+    list-style: none;
+}
+
+.post-hashtag-box li {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+
+.post-hashtag-box li button {
+    margin-left: 5px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+}
+
+.post-hashtag-box input {
+    min-width: 120px;
+    height: 28px;
+    flex: 1;
+    border: 0;
+    font: inherit;
+    font-size: 14px;
+    outline: none;
+}
+
+.post-hashtag-box:focus-within {
+    border-color: #191919;
+}
+
+.post-visibility {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font-size: 14px;
+}
+
+.post-visibility label {
+    margin-right: 20px;
+    cursor: pointer;
+}
+
+.post-visibility p {
+    margin: 10px 0 0;
+    color: #777777;
+    font-size: 12px;
+}
+
+.post-input-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.post-setting-form {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.post-form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.post-form-actions .post-button {
+    min-width: 120px;
+}
+
+/* ---------- 반응형 ---------- */
+@media (max-width: 1000px) {
+    .post-detail,
+    .post-form {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .post-card-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    .post-page {
+        padding: 18px;
+    }
+
+    .post-toolbar {
+        flex-direction: column;
+    }
+
+    .post-card-list,
+    .post-photo-form {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .post-setting-form {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.post-input-row:has(#placeKeyword) {
+    display: flex;
+    gap: 8px;
+}
+
+#placeKeyword {
+    flex: 1;
+}
+
+#placeSearchButton {
+    flex: 0 0 auto;
+    padding: 0 18px;
+}
+
+.place-result-list {
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.place-result-list button {
+    width: 100%;
+    padding: 10px 12px;
+    border: 0;
+    border-bottom: 1px solid #eeeeee;
+    background: #ffffff;
+    text-align: left;
+    cursor: pointer;
+}
+
+.place-result-list button:hover {
+    background: #f7f7f7;
+}
+
+.place-map {
+    height: 260px;
+    margin-top: 12px;
+    border: 1px solid #dddddd;
+    border-radius: 10px;
+    overflow: hidden;
+}

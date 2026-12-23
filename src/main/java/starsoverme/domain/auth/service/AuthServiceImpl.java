@@ -35,6 +35,13 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
+    public String getEmail(Long userId) {
+        return authRepository.findById(userId)
+                .map(AuthEntity::getEmail)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_USER));
+    }
+
+    @Override
     public Map<Long, String> getNicknameMap(List<Long> userIdList) {
         if (userIdList.isEmpty()) {
             return Map.of();
@@ -74,6 +81,11 @@ public class AuthServiceImpl implements AuthService {
         log.info("[회원검증] 회원 상태 확인 완료");
 
         return entity.get();
+    }
+
+    @Override
+    public Optional<AuthEntity> findById(Long userId) {
+        return authRepository.findById(userId);
     }
 
     @Override

@@ -24,7 +24,7 @@ public class PostDetailResponse {
     private int viewCount;
     private int likeCount;
     private LocalDateTime createdAt;
-    private List<String> photoUrlList;
+    private List<PostPhotoResponse> photoList;
     private List<String> hashtagList;
     // 로그인 사용자가 작성자인지
     private boolean owner;

@@ -5,22 +5,19 @@ import starsoverme.domain.auth.entity.AuthEntity;
 import starsoverme.domain.post.dto.PostCreateRequest;
 import starsoverme.domain.post.dto.PostCreateResponse;
 import starsoverme.domain.post.dto.PostDetailResponse;
-import starsoverme.domain.post.dto.PostLikeResponse;
 import starsoverme.domain.post.dto.PostListResponse;
-import starsoverme.domain.post.dto.PostReportRequest;
+import starsoverme.domain.post.dto.PostPhotoResponse;
 import starsoverme.domain.post.dto.PostSummaryResponse;
 import starsoverme.domain.post.dto.PostUpdateRequest;
 import starsoverme.domain.post.dto.ShootingSettingResponse;
 import starsoverme.domain.post.entity.PostEntity;
 import starsoverme.domain.post.entity.PostHashtagEntity;
 import starsoverme.domain.post.entity.PostPhotoEntity;
-import starsoverme.domain.post.entity.PostReportEntity;
 import starsoverme.domain.post.entity.ShootingSettingEntity;
 
 import java.util.List;
 import java.util.Map;
 
-// 게시글 Entity <-> DTO 변환
 public final class PostConverter {
     private PostConverter() {
     }
@@ -36,8 +33,8 @@ public final class PostConverter {
             boolean shootingSettingLocked
     ) {
         // 사진 엔티티 목록 -> 파일 경로 문자열 목록
-        List<String> photoUrlList = photoList.stream()
-                .map(PostPhotoEntity::getFilePath)
+        List<PostPhotoResponse> photoResponseList = photoList.stream()
+                .map(PostConverter::toPhotoResponse)
                 .toList();
 
         // 해시태그 연결 목록 -> 태그 이름 문자열 목록
@@ -59,7 +56,7 @@ public final class PostConverter {
                 .viewCount(post.getViewCount())
                 .likeCount(post.getLikeCount())
                 .createdAt(post.getCreatedAt())
-                .photoUrlList(photoUrlList)
+                .photoList(photoResponseList)
                 .hashtagList(hashtagList)
                 .owner(owner)
                 .liked(liked)
@@ -111,9 +108,14 @@ public final class PostConverter {
     }
 
     // [DTO] 작성 요청 + 작성자 -> [Entity] 게시글
-    public static PostEntity toEntity(PostCreateRequest request, AuthEntity user) {
+    public static PostEntity toEntity(
+            PostCreateRequest request,
+            AuthEntity user,
+            Long regionId
+    ) {
         return PostEntity.builder()
                 .user(user)
+                .regionId(regionId)
                 .title(request.getTitle())
                 .content(request.getContent())
                 .visibility(request.getVisibility())
@@ -166,25 +168,12 @@ public final class PostConverter {
                 .build();
     }
 
-    // [Entity] 게시글 + 좋아요 -> [DTO] 좋아요
-    public static PostLikeResponse toLikeResponse(PostEntity post, boolean liked) {
-        return PostLikeResponse.builder()
-                .postId(post.getPostId())
-                .liked(liked)
-                .likeCount(post.getLikeCount())
-                .build();
-    }
-
-    // [DTO] 신고 요청 + 게시글 + 신고자 -> [Entity] 신고
-    public static PostReportEntity toReportEntity(
-            PostReportRequest request,
-            PostEntity post,
-            AuthEntity reporter
-    ) {
-        return PostReportEntity.builder()
-                .post(post)
-                .reporter(reporter)
-                .reason(request.getReason().trim())
+    // [Entity] 게시글 사진 -> DTO
+    public static PostPhotoResponse toPhotoResponse(PostPhotoEntity photo) {
+        return PostPhotoResponse.builder()
+                .photoId(photo.getPhotoId())
+                .photoUrl(photo.getFilePath())
+                .representative(photo.isRepresentative())
                 .build();
     }
 }

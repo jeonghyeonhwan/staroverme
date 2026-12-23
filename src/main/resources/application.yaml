@@ -18,6 +18,28 @@ spring:
     properties:
       hibernate:
         dialect: org.hibernate.dialect.MySQLDialect
+  rabbitmq:
+    listener:
+      simple:
+        # 컨슈머 예외 시 바로 재시도 (1초 → 2초, 총 3번)
+        retry:
+          enabled: true
+          max-attempts: 3
+          initial-interval: 1000
+          multiplier: 2
+        # 재시도 다 실패하면 큐에 다시 넣지 않고 DLX → mail_dlq 로 보냄
+        default-requeue-rejected: false
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: ${MAIL_USERNAME}
+    password: ${MAIL_PASSWORD}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
 server:
   port: ${PORT}
 jwt:
@@ -25,3 +47,10 @@ jwt:
   expiration: 3600000
 
 
+light-pollution:
+  base-url: https://www.lightpollutionmap.info/api/queryraster
+  api-key: ${LIGHT_POLLUTION_API_KEY}
+  layer: viirs_2025
+
+kakao:
+  javascript-key: ${KAKAO_JAVASCRIPT_KEY}

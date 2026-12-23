@@ -9,6 +9,7 @@ import starsoverme.domain.auth.entity.AuthEntity;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 public interface AuthService {
 
@@ -19,4 +20,8 @@ public interface AuthService {
     String getNickname(Long userId);
 
     Map<Long, String> getNicknameMap(List<Long> userIdList);
+
+    Optional<AuthEntity> findById(Long userId);
+
+    String getEmail(Long userId);
 }
