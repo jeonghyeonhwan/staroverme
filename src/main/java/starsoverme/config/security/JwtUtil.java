@@ -1,5 +1,6 @@
 package starsoverme.config.security;
 // 작성자 : 박도영, 작성일 : 2026-12-19, 수정일 : 2026-12-20
+
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
@@ -19,16 +20,34 @@ import java.util.Date;
 public class JwtUtil {
     private final SecretKey key;
     private final long expiration;
+    private final long refreshExpiration;
 
     // application.yaml 에서 데이터 주입
-    public JwtUtil(@Value("${jwt.secret}") String secret, @Value("${jwt.expiration}") long expiration) {
+    public JwtUtil(
+            @Value("${jwt.secret}") String secret,
+            @Value("${jwt.expiration}") long expiration,
+            @Value("${jwt.refreshExpiration}") long refreshExpiration
+            ) {
         this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
         this.expiration = expiration;
+        this.refreshExpiration = refreshExpiration;
     }
 
-    // 토큰 발급 메서드
+    // 리프레시 토큰 발급 메서드
+    public String generateRefreshToken(Long userId) {
+        log.info("[JWT] 리프레시 토큰 생성");
+        return Jwts.builder()
+                .subject(userId.toString())
+                .claim("type", "refresh")
+                .issuedAt(new Date())
+                .expiration(new Date(refreshExpiration))
+                .signWith(key)
+                .compact();
+    }
+
+    // 액세스 토큰 발급 메서드
     public String generateToken(Long userId, String role) {
-        log.info("[JWT] 액세스 토큰 생성 중...");
+        log.info("[JWT] 액세스 토큰 생성");
         return Jwts.builder()
                 .subject(userId.toString())
                 .claim("role", role)
