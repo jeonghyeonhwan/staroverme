@@ -54,7 +54,7 @@ public class AdminPostApiController {
     public ResponseEntity<PostReportListResponse> getPostReportSummary(
             @Nullable ReportStatus status,
             @ParameterObject   // swagger
-            @PageableDefault(page = 0, size = 7, sort = "reportId", direction = Sort.Direction.DESC)
+            @PageableDefault(page = 0, size = 10, sort = "reportId", direction = Sort.Direction.DESC)
             Pageable pageable
     ) {
 

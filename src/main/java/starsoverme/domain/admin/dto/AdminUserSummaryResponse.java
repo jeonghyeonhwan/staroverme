@@ -23,4 +23,6 @@ public class AdminUserSummaryResponse {
     private String suspendReason;
     private LocalDateTime createdAt;
 
+    private Long postCount;             // 게시글 수 (삭제된 글 제외)
+    private Long reportedPostCount;     // 신고된 게시글 수 (삭제된 글 포함)
 }
