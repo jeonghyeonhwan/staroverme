@@ -13,8 +13,7 @@
     <p class="side__logo">☆ 관리자</p>
     <p class="side__sub">Stars over me</p>
     <nav class="side__menu">
-        <!-- TODO 회원 관리(SCR-16) 화면 구현 후 링크 연결 -->
-        <span class="side__item side__item--disabled">회원 관리</span>
+        <a class="side__item" href="/admin/users">회원 관리</a>
         <a class="side__item side__item--active" href="/admin/reports" aria-current="page">
             신고 게시글 관리 <span class="side__badge" id="pendingBadge" hidden></span>
         </a>
@@ -55,8 +54,9 @@
 
     <div data-step="1" hidden>
         <p class="modal__reason"><strong>신고 사유</strong> <span id="modalReason"></span></p>
-        <!-- TODO 관리자용 게시글 조회 API 구현 후 게시글 내용 표시 -->
-        <div class="modal__post">여기에 게시글 나올 예정</div>
+        <!-- 게시글 상세 화면(/posts/{id})을 그대로 표시 -->
+        <p class="modal__post-msg" id="postPreviewMsg" role="status" hidden></p>
+        <iframe class="modal__post" id="postPreview" title="신고된 게시글"></iframe>
         <div class="modal__btns">
             <button type="button" class="btn" data-close>닫기</button>
             <button type="button" class="btn btn--danger" data-result="DELETE">게시글 삭제</button>

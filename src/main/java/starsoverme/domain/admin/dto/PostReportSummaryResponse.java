@@ -24,5 +24,7 @@ public class PostReportSummaryResponse {
     private ReportStatus status;
     private LocalDateTime reportedAt;
     private LocalDateTime processedAt;
+    private String message;
+    private ReportResult result;
 
 }

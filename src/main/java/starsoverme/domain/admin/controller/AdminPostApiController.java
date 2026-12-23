@@ -1,54 +1,62 @@
 package starsoverme.domain.admin.controller;
 
+import jakarta.annotation.Nullable;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import starsoverme.domain.admin.dto.PostReportListResponse;
 import starsoverme.domain.admin.dto.PostReportProcessRequest;
 import starsoverme.domain.admin.service.AdminService;
 import starsoverme.domain.report.entity.ReportStatus;
 
+@Slf4j
 @RestController
 @RequestMapping("/api/admin")
 @RequiredArgsConstructor
-public class AdminApiController {
+public class AdminPostApiController {
 
     private final AdminService adminService;
 
-    /*
-    샘플 요청
-    POST /api/admin/reports/{reportId}/process
-    { "result": "DELETE", "message": "확인 후 삭제했습니다." }
-     */
+    // 신고 게시글 확인 시 상태 변경(PENDING -> IN_PROGRESS
+    @PostMapping("/reports/{reportId}/view")
+    public void viewReport(@PathVariable Long reportId){
+        adminService.viewReport(reportId);
+        log.info("[관리자] {}번 신고 접수->처리 중으로 변경", reportId);
+    }
+
     // 게시글 삭제/유지 처리
-    @DeleteMapping("/reports")
-    public ResponseEntity processReport(@Valid PostReportProcessRequest req){
+    @PostMapping("/reports/{reportId}/process")
+    public ResponseEntity processReport(
+            @PathVariable Long reportId,
+            @RequestBody @Valid PostReportProcessRequest req){
 
-        if (!adminService.deletePost(req)){
-            return ResponseEntity.badRequest().build();
-        }
+        // 게시글 삭제/유지 처리
+        adminService.processReport(req, reportId);
 
+
+        log.info("[관리자] 게시글 삭제 완료 | reportId : {}", reportId);
         return ResponseEntity.ok().build();
     }
 
     // 신고된 게시글 목록 조회
     @GetMapping("/reports")
     public ResponseEntity<PostReportListResponse> getPostReportSummary(
-            @RequestParam(required = false) ReportStatus status
-            ,@ParameterObject   // swagger
+            @Nullable ReportStatus status,
+            @ParameterObject   // swagger
             @PageableDefault(page = 0, size = 7, sort = "reportId", direction = Sort.Direction.DESC)
             Pageable pageable
     ) {
-        // 유효성 검사
 
         // 페이지 조회
         return ResponseEntity.ok(adminService.getPostReportSummary(status, pageable));

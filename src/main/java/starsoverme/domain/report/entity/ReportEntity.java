@@ -15,6 +15,7 @@ import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import starsoverme.domain.admin.dto.ReportResult;
 import starsoverme.domain.auth.entity.AuthEntity;
 import starsoverme.domain.post.entity.PostEntity;
 
@@ -40,6 +41,12 @@ public class ReportEntity {
     @Column(nullable = false, length = 300)
     private String reason;
 
+    @Column(length = 300)   // 박도영
+    private String message;
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private ReportResult result;    // DELETE, KEEP
+
     @Enumerated(EnumType.STRING)
     private ReportStatus status;
 
@@ -57,5 +64,18 @@ public class ReportEntity {
         this.reason = reason;
         this.status = ReportStatus.PENDING;
         this.reportedAt = LocalDateTime.now();
+    }
+
+    // 게시글 처리 완료(후처리) - 박도영
+    public void completeReportProcess(String message, ReportResult result) {
+        this.status = ReportStatus.DONE;
+        this.processedAt = LocalDateTime.now();
+        this.message = message;
+        this.result = result;
+    }
+
+    // 처리하기 버튼 클릭 시 '처리중'으로 변경 - 박도영
+    public void startReportProcess() {
+        this.status = ReportStatus.IN_PROGRESS;
     }
 }

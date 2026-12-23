@@ -13,15 +13,17 @@
 
     // 목록 컬럼. tabs : 해당 탭에서만 표시 ("" = 전체), 없으면 모든 탭에 표시
     //          link : 값이 있으면 해당 주소로 이동하는 링크로 표시
+    //          sort : 제목을 눌러 정렬할 때 BE 에 보내는 필드 이름 (PostReportEntity 기준), 없으면 정렬 불가
     const COLUMNS = [
-        {title: "신고 번호", text: r => r.reportId ?? "-"},
-        { title: "대상 게시글", text: postLabel, link: postLink },
-        { title: "신고 사유", text: r => r.reason ?? "-", className: "table__reason" },
-        { title: "신고자", text: reporterLabel },
-        { title: "신고일", text: r => formatDate(r.reportedAt) },
-        {title: "처리일", text: r => formatDate(r.processedAt), tabs: ["", "DONE"]},
-        { title: "처리 상태", text: r => STATUS_LABELS[r.status] ?? "-", statusColor: true }
+        {title: "신고 번호", text: r => r.reportId ?? "-", sort: "reportId"},
+        {title: "대상 게시글", text: postLabel, link: postLink, sort: "post.title"},
+        {title: "신고 사유", text: r => r.reason ?? "-", className: "table__reason", sort: "reason"},
+        {title: "신고자", text: reporterLabel, sort: "reporter.userId"},
+        {title: "신고일", text: r => formatDate(r.reportedAt), sort: "reportedAt"},
+        {title: "처리일", text: r => formatDate(r.processedAt), tabs: ["", "DONE"], sort: "processedAt"},
+        {title: "처리 상태", text: r => STATUS_LABELS[r.status] ?? "-", statusColor: true, sort: "status"}
     ];
+    const DEFAULT_SORT = {field: "reportId", direction: "desc"};  // BE 기본 정렬과 동일 (최신 신고 먼저)
 
     const tabs = document.querySelectorAll(".tab");
     const reportHead = document.getElementById("reportHead");
@@ -31,15 +33,19 @@
     const pendingBadge = document.getElementById("pendingBadge");
 
     const modal = document.getElementById("reportModal");
+    const postPreview = document.getElementById("postPreview");
+    const postPreviewMsg = document.getElementById("postPreviewMsg");
     const noticeForm = document.getElementById("noticeForm");
     const noticeMessage = document.getElementById("noticeMessage");
     const noticeError = document.getElementById("noticeError");
 
     let currentStatus = "";     // 선택한 탭 ("" = 전체)
+    let currentSort = DEFAULT_SORT;
     let reportList = [];        // 현재 페이지의 신고 목록
     let selectedReport = null;  // 모달에서 처리 중인 신고
     let selectedResult = null;  // 모달에서 선택한 처리 결과 (DELETE / KEEP)
     let requestNo = 0;          // 탭을 빠르게 바꿀 때 늦게 온 이전 응답 무시용
+    let previewNo = 0;          // 다른 신고를 열었을 때 늦게 온 이전 게시글 무시용
 
     // 게시글 제목 (제목이 없으면 번호로 표시)
     function postLabel(report) {
@@ -76,10 +82,20 @@
         return response.json();
     }
 
+    // 정렬 요청값 : sort=필드,방향. 값이 같은 신고는 신고 번호순으로 고정해 페이지 간 중복·누락 방지
+    function sortParams() {
+        const {field, direction} = currentSort;
+        const params = [["sort", field + "," + direction]];
+        if (field !== DEFAULT_SORT.field) {
+            params.push(["sort", DEFAULT_SORT.field + "," + DEFAULT_SORT.direction]);
+        }
+        return params;
+    }
+
     async function loadReports(page) {
         const no = ++requestNo;
         try {
-            const data = await fetchReports(currentStatus, { page });
+            const data = await fetchReports(currentStatus, [["page", page], ...sortParams()]);
             if (no !== requestNo) {
                 return;
             }
@@ -121,14 +137,47 @@
         listMsg.hidden = !message;
     }
 
-    function renderTable() {
-        const columns = COLUMNS.filter(column => !column.tabs || column.tabs.includes(currentStatus));
+    function visibleColumns() {
+        return COLUMNS.filter(column => !column.tabs || column.tabs.includes(currentStatus));
+    }
 
-        const headCells = columns.map(column => {
-            const th = document.createElement("th");
+    // 정렬 가능한 제목은 버튼으로 표시. 같은 제목을 다시 누르면 방향 전환
+    function createHeadCell(column) {
+        const th = document.createElement("th");
+        if (!column.sort) {
             th.textContent = column.title;
             return th;
-        });
+        }
+        const active = column.sort === currentSort.field;
+        const ascending = currentSort.direction === "asc";
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "sort" + (active ? " sort--active" : "");
+        button.dataset.field = column.sort;
+        const arrow = document.createElement("span");
+        arrow.setAttribute("aria-hidden", "true");
+        arrow.textContent = !active ? "↕" : ascending ? "▲" : "▼";
+        button.append(column.title, arrow);
+        button.addEventListener("click", () => changeSort(column.sort));
+        if (active) {
+            th.setAttribute("aria-sort", ascending ? "ascending" : "descending");
+        }
+        th.append(button);
+        return th;
+    }
+
+    async function changeSort(field) {
+        const direction = field === currentSort.field && currentSort.direction === "desc" ? "asc" : "desc";
+        currentSort = {field, direction};
+        await loadReports(0);
+        // 제목을 다시 그리면 포커스가 사라지므로 누른 제목으로 복원 (키보드 사용)
+        reportHead.querySelector(`[data-field="${field}"]`)?.focus();
+    }
+
+    function renderTable() {
+        const columns = visibleColumns();
+
+        const headCells = columns.map(createHeadCell);
         reportHead.replaceChildren(...headCells, document.createElement("td")); // 버튼 열은 제목 없음
 
         reportBody.replaceChildren(...reportList.flatMap(report => {
@@ -184,7 +233,7 @@
         return button;
     }
 
-    // TODO BE 응답에 처리 결과, 안내 메시지가 추가되면 임시 문구 대신 표시
+    // 처리 결과(result), 안내 메시지(message)는 신고 목록 응답 값 사용
     function createDetailRow(report, colSpan) {
         const tr = document.createElement("tr");
         tr.className = "detail";
@@ -194,12 +243,23 @@
 
         const title = document.createElement("strong");
         title.textContent = "신고자에게 보낸 처리 내용";
-        const result = document.createElement("p");
-        result.textContent = "처리 결과: " + (RESULT_LABELS[report.result] ?? "여기에 처리 결과 나올 예정");
-        const message = document.createElement("p");
-        message.textContent = "안내 메시지: " + (report.message ?? "여기에 안내 메시지 나올 예정");
-        td.append(title, result, message);
+        td.append(
+            title,
+            createDetailItem("처리 결과", RESULT_LABELS[report.result]),
+            createDetailItem("안내 메시지", report.message)
+        );
         return tr;
+    }
+
+    function createDetailItem(label, value) {
+        const p = document.createElement("p");
+        const name = document.createElement("span");
+        name.className = "detail__label";
+        name.textContent = label;
+        const text = document.createElement("span");
+        text.textContent = value || "정보 없음";
+        p.append(name, text);
+        return p;
     }
 
     function renderPaging({ page, totalPage }) {
@@ -215,6 +275,10 @@
 
     function selectTab(status) {
         currentStatus = status;
+        // 정렬 중인 컬럼이 없는 탭으로 이동하면 기본 정렬로 변경 (예: 처리일)
+        if (!visibleColumns().some(column => column.sort === currentSort.field)) {
+            currentSort = DEFAULT_SORT;
+        }
         tabs.forEach(tab => {
             const active = tab.dataset.status === status;
             tab.classList.toggle("tab--active", active);
@@ -233,6 +297,37 @@
         modal.classList.toggle("modal--wide", step === 1);  // 게시글 보는 화면만 크게
     }
 
+    // 게시글 상세 화면(/posts/{id})을 그대로 표시. 게시글 화면이 바뀌면 여기에도 자동 반영
+    // 서버가 iframe 직접 접속을 막고 있어(X-Frame-Options: DENY) HTML 을 받아서 넣음
+    async function loadPostPreview(report) {
+        const no = ++previewNo;
+        postPreview.srcdoc = "";
+        postPreviewMsg.textContent = "게시글을 불러오는 중입니다.";
+        postPreviewMsg.hidden = false;
+        try {
+            const url = postLink(report);
+            // 삭제된 게시글 등은 게시글 에러 화면이 오므로 응답 상태와 관계없이 표시
+            const response = await fetch(url);
+            const page = new DOMParser().parseFromString(await response.text(), "text/html");
+            if (no !== previewNo) {
+                return;
+            }
+            // 게시글 안의 링크는 새 탭으로 열어 처리 중인 모달 유지
+            const base = page.createElement("base");
+            base.href = url;
+            base.target = "_blank";
+            page.head.prepend(base);
+            postPreview.srcdoc = "<!DOCTYPE html>" + page.documentElement.outerHTML;
+            postPreviewMsg.hidden = true;
+        } catch (err) {
+            if (no !== previewNo) {
+                return;
+            }
+            console.error(err);
+            postPreviewMsg.textContent = "게시글을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.";
+        }
+    }
+
     function openModal(report) {
         selectedReport = report;
         document.getElementById("modalTarget").textContent =
@@ -242,12 +337,26 @@
         noticeError.hidden = true;
         showStep(1);
         modal.showModal();
+        loadPostPreview(report);
 
         // 게시글을 확인하면 '접수' → '처리 중'
-        // TODO 처리 상태 변경 API 연동 (지금은 화면에서만 변경)
         if (report.status === "PENDING") {
+            startReport(report);
+        }
+    }
+
+    // 처리 상태 변경 API : 저장에 성공했을 때만 화면에 반영
+    async function startReport(report) {
+        try {
+            const response = await fetch("/api/admin/reports/" + report.reportId + "/view", { method: "POST" });
+            if (!response.ok) {
+                throw new Error("처리 상태 변경 실패 : " + response.status);
+            }
             report.status = "IN_PROGRESS";
             renderTable();
+            loadCounts();
+        } catch (err) {
+            console.error(err);
         }
     }
 
@@ -272,25 +381,56 @@
         button.addEventListener("click", () => modal.close());
     });
 
+    const EMPTY_MESSAGE_ERROR = noticeError.textContent;  // "안내 메시지를 입력해 주세요."
+
+    function showNoticeError(message) {
+        noticeError.textContent = message;
+        noticeError.hidden = false;
+    }
+
     noticeMessage.addEventListener("input", () => {
         noticeError.hidden = true;
     });
 
-    noticeForm.addEventListener("submit", (e) => {
+    // 신고 처리 API : 처리 결과(DELETE / KEEP)와 안내 메시지 전송
+    async function processReport(report, result, message) {
+        const response = await fetch("/api/admin/reports/" + report.reportId + "/process", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ postId: report.post, result, message })
+        });
+        if (!response.ok) {
+            throw new Error("신고 처리 실패 : " + response.status);
+        }
+    }
+
+    noticeForm.addEventListener("submit", async (e) => {
         e.preventDefault();
-        if (!noticeMessage.value.trim()) {
-            noticeError.hidden = false;
+        const message = noticeMessage.value.trim();
+        if (!message) {
+            showNoticeError(EMPTY_MESSAGE_ERROR);
             noticeMessage.focus();
             return;
         }
 
-        // TODO 신고 처리 API 연동 : 처리 결과(selectedResult)와 안내 메시지 전송
-        //      연동 후에는 아래 화면 변경 대신 loadReports(), loadCounts() 로 다시 조회
-        selectedReport.status = "DONE";
-        selectedReport.result = selectedResult;
-        selectedReport.message = noticeMessage.value.trim();
-        renderTable();
-        modal.close();
+        const submitButton = noticeForm.querySelector("[type=submit]");
+        if (submitButton) {
+            submitButton.disabled = true;   // 중복 전송 방지
+        }
+        try {
+            await processReport(selectedReport, selectedResult, message);
+            modal.close();
+            // 서버 기준으로 목록과 탭 건수 다시 조회
+            loadReports(0);
+            loadCounts();
+        } catch (err) {
+            console.error(err);
+            showNoticeError("신고 처리에 실패했습니다. 잠시 후 다시 시도해 주세요.");
+        } finally {
+            if (submitButton) {
+                submitButton.disabled = false;
+            }
+        }
     });
 
     /* ---------- 시작 ---------- */
