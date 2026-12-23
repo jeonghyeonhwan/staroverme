@@ -17,7 +17,6 @@ import starsoverme.domain.post.entity.PostPhotoEntity;
 import starsoverme.domain.post.entity.PostStatus;
 import starsoverme.domain.post.entity.PostVisibility;
 import starsoverme.domain.post.repository.PostPhotoRepository;
-import starsoverme.domain.post.service.PostPhotoStorage;
 import starsoverme.domain.user.converter.UserConverter;
 import starsoverme.domain.user.dto.UserAlarmUpdateRequest;
 import starsoverme.domain.user.dto.UserCommentListResponse;
@@ -49,7 +48,7 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final PostPhotoRepository postPhotoRepository;
-    private final PostPhotoStorage postPhotoStorage;
+    private final UserPhotoStorage userPhotoStorage;
     private final PasswordEncoder passwordEncoder;
 
     // 내 정보 조회
@@ -148,7 +147,7 @@ public class UserService {
     @Transactional
     public UserPhotoResponse updatePhoto(Long loginUserId, MultipartFile photo) {
         AuthEntity user = getLoginUser(loginUserId);
-        String newPhotoUrl = postPhotoStorage.store(photo, "profiles");
+        String newPhotoUrl = userPhotoStorage.store(photo);
         deletePhotoFile(user);
         user.changeProfileImage(newPhotoUrl);
         log.info("[프로필 사진 변경] 회원 id : {}", loginUserId);
@@ -209,7 +208,7 @@ public class UserService {
     // 등록된 프로필 사진 파일 삭제 (DB 저장이 끝난 뒤에 지워짐)
     private void deletePhotoFile(AuthEntity user) {
         if (user.getProfileImageUrl() != null) {
-            postPhotoStorage.deleteAfterCommit(user.getProfileImageUrl());
+            userPhotoStorage.deleteAfterCommit(user.getProfileImageUrl());
         }
     }
 

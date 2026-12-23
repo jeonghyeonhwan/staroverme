@@ -21,7 +21,7 @@
 
     const ROLE_LABELS = {FREE: "무료회원", PREMIUM: "유료회원", ADMIN: "관리자"};
     const PASSWORD_REGEX = /^(?=.*[A-Za-z])(?=.*\d).{8,72}$/;     // BE 회원가입 규칙과 동일
-    const PHOTO_EXTENSIONS = ["jpg", "jpeg", "png", "webp"];        // BE PostPhotoStorage 와 동일
+    const PHOTO_EXTENSIONS = ["jpg", "jpeg", "png", "webp"];        // BE UserPhotoStorage 와 동일
     const PHOTO_MAX_SIZE = 10 * 1024 * 1024;
 
     // 목록이 있는 탭 : 처음 열 때 조회
