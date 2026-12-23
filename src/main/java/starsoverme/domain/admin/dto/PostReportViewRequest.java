@@ -4,7 +4,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import starsoverme.domain.post.entity.ReportStatus;
+import starsoverme.domain.report.entity.ReportStatus;
 
 @Getter
 @NoArgsConstructor
