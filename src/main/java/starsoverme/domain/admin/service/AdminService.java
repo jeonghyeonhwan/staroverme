@@ -4,17 +4,19 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import starsoverme.domain.admin.converter.AdminConverter;
+import starsoverme.domain.admin.dto.AdminUserListResponse;
+import starsoverme.domain.admin.dto.AdminUserSummaryResponse;
 import starsoverme.domain.admin.dto.PostReportListResponse;
 import starsoverme.domain.admin.dto.PostReportProcessRequest;
 import starsoverme.domain.admin.dto.PostReportSummaryResponse;
 import starsoverme.domain.admin.dto.ReportResult;
 import starsoverme.domain.admin.page.AdminPagination;
 import starsoverme.domain.admin.repository.AdminRepository;
+import starsoverme.domain.auth.entity.AuthEntity;
+import starsoverme.domain.auth.repository.AuthRepository;
 import starsoverme.domain.post.entity.PostEntity;
 import starsoverme.domain.post.entity.PostReportEntity;
 import starsoverme.domain.post.entity.ReportStatus;
@@ -23,7 +25,6 @@ import starsoverme.exceptions.BusinessException;
 import starsoverme.exceptions.ErrorCode;
 
 import java.util.List;
-import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -32,6 +33,31 @@ public class AdminService {
 
     private final AdminRepository adminRepository;
     private final PostRepository postRepository;
+    private final AuthRepository authRepository;
+
+    // TODO 유저 목록 페이지단위 조회
+    public AdminUserListResponse getUserSummary(String keyword, String role, String status, Pageable pageable) {
+        Page<AuthEntity> userPage = authRepository.searchUsers(keyword, role, status, pageable);
+
+        List<AdminUserSummaryResponse> userList = userPage.getContent().stream()
+                .map(AdminConverter::toAdminUserSummaryResponse)
+                .toList();
+
+        AdminPagination pagination = AdminPagination.builder()
+                .page(userPage.getNumber())
+                .size(userPage.getSize())
+                .totalPage(userPage.getTotalPages())
+                .currentElements(userPage.getNumberOfElements())
+                .totalElements(userPage.getTotalElements())
+                .build();
+
+        return AdminUserListResponse.builder()
+                .userList(userList)
+                .pagination(pagination)
+                .build();
+    }
+
+    // -------------------------------------------------------
 
     // TODO 모달에 쓸 게시글/내용/사진 조회
 
@@ -39,28 +65,22 @@ public class AdminService {
 
     // TODO 신고 처리 시 메시지 저장 & 게시글 상태 변경
 
-    // 단순히 '처리하기' 버튼을 누름으로써, '처리중' 상태로 변환하는 로직
+    // 단순히 '처리하기' 버튼을 누름으로써, '처리중' 상태로 변환
     @Transactional
     public void viewReport(Long reportId) {
         adminRepository.findByReportIdAndStatus(reportId, ReportStatus.PENDING)
                 .ifPresent(PostReportEntity::startReportProcess);
     }
 
-    // TODO 게시글 삭제 처리 로직(소프트 삭제)
+    // 게시글 삭제 처리(소프트 삭제)
     @Transactional
-    public void processReport(PostReportProcessRequest req, Long reportId) { // req = postId result message
+    public void processReport(PostReportProcessRequest req, Long reportId) {
         PostReportEntity reportEntity = adminRepository.findById(reportId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_REPORT));
         // 게시글 아이디가 안 들어온 경우
         if (req.getPostId() == null) {
             throw new BusinessException(ErrorCode.NULL_POST_ID);
         }
-
-        // 게시글이 없는 경우 거절
-
-        // 이미 삭제된 게시글 거절
-
-        // 이미 처리 완료된 신고 거절
 
         // result(DELETE, KEEP) = KEEP 일 경우. '처리중'상태만 변경 -> '처리완료'
         if (req.getResult() == ReportResult.KEEP) {
@@ -79,12 +99,12 @@ public class AdminService {
 
     // 신고된 게시글 목록 페이지단위 조회
     public PostReportListResponse getPostReportSummary(ReportStatus status, Pageable pageable) {
-        // 신고된 게시글. 상태별 전체 조회. 게시글 status =null/신고접수/처리중/처리완료
+        // 신고된 게시글 상태별 전체 조회. null/신고접수/처리중/처리완료
         Page<PostReportEntity> reportPageEntity =
                 (status == null) ? adminRepository.findAllBy(pageable)
                         : adminRepository.findAllByStatus(status, pageable);
 
-        // 응답용 DTO로 변환
+        // 응답용 DTO로
         List<PostReportSummaryResponse> reportList = reportPageEntity.getContent().stream()
                 .map(AdminConverter::toPostReportSummaryResponse)
                 .toList();

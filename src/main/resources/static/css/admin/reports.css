@@ -62,10 +62,6 @@ body {
     text-decoration: none;
 }
 
-.side__item--disabled {
-    color: var(--color-sub);
-}
-
 .side__item--active {
     background: var(--color-primary);
     color: #fff;
@@ -77,6 +73,7 @@ body {
     padding: 0 5px;
     border-radius: 9px;
     background: #e5484d;
+    color: #fff;
     font-size: 11px;
     line-height: 18px;
     text-align: center;
@@ -167,6 +164,27 @@ body {
     border-bottom-color: var(--color-text);
     background: #f2f2f2;
     font-size: 13px;
+}
+
+/* 정렬 버튼 (목록 제목) */
+.sort {
+    display: inline-flex;
+    gap: 4px;
+    padding: 4px 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+}
+
+.sort span {
+    color: #767676;
+    font-weight: 400;
+}
+
+.sort--active span {
+    color: inherit;
 }
 
 .table td.table__reason {

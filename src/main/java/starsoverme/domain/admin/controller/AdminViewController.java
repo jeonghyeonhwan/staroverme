@@ -6,6 +6,12 @@ import org.springframework.web.bind.annotation.GetMapping;
 @Controller
 public class AdminViewController {
 
+    // 회원 관리 화면
+    @GetMapping("/admin/users")
+    public String users() {
+        return "admin/users";
+    }
+
     // 신고 게시글 관리 화면
     @GetMapping("/admin/reports")
     public String reports() {

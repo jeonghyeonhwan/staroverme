@@ -24,7 +24,7 @@ import starsoverme.domain.post.entity.ReportStatus;
 @RestController
 @RequestMapping("/api/admin")
 @RequiredArgsConstructor
-public class AdminApiController {
+public class AdminPostApiController {
 
     private final AdminService adminService;
 
@@ -49,7 +49,7 @@ public class AdminApiController {
         return ResponseEntity.ok().build();
     }
 
-    // TODO 신고된 게시글 목록 조회
+    // 신고된 게시글 목록 조회
     @GetMapping("/reports")
     public ResponseEntity<PostReportListResponse> getPostReportSummary(
             @Nullable ReportStatus status,

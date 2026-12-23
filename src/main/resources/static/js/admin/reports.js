@@ -13,15 +13,17 @@
 
     // 목록 컬럼. tabs : 해당 탭에서만 표시 ("" = 전체), 없으면 모든 탭에 표시
     //          link : 값이 있으면 해당 주소로 이동하는 링크로 표시
+    //          sort : 제목을 눌러 정렬할 때 BE 에 보내는 필드 이름 (PostReportEntity 기준), 없으면 정렬 불가
     const COLUMNS = [
-        {title: "신고 번호", text: r => r.reportId ?? "-"},
-        { title: "대상 게시글", text: postLabel, link: postLink },
-        { title: "신고 사유", text: r => r.reason ?? "-", className: "table__reason" },
-        { title: "신고자", text: reporterLabel },
-        { title: "신고일", text: r => formatDate(r.reportedAt) },
-        {title: "처리일", text: r => formatDate(r.processedAt), tabs: ["", "DONE"]},
-        { title: "처리 상태", text: r => STATUS_LABELS[r.status] ?? "-", statusColor: true }
+        {title: "신고 번호", text: r => r.reportId ?? "-", sort: "reportId"},
+        {title: "대상 게시글", text: postLabel, link: postLink, sort: "post.title"},
+        {title: "신고 사유", text: r => r.reason ?? "-", className: "table__reason", sort: "reason"},
+        {title: "신고자", text: reporterLabel, sort: "reporter.userId"},
+        {title: "신고일", text: r => formatDate(r.reportedAt), sort: "reportedAt"},
+        {title: "처리일", text: r => formatDate(r.processedAt), tabs: ["", "DONE"], sort: "processedAt"},
+        {title: "처리 상태", text: r => STATUS_LABELS[r.status] ?? "-", statusColor: true, sort: "status"}
     ];
+    const DEFAULT_SORT = {field: "reportId", direction: "desc"};  // BE 기본 정렬과 동일 (최신 신고 먼저)
 
     const tabs = document.querySelectorAll(".tab");
     const reportHead = document.getElementById("reportHead");
@@ -38,6 +40,7 @@
     const noticeError = document.getElementById("noticeError");
 
     let currentStatus = "";     // 선택한 탭 ("" = 전체)
+    let currentSort = DEFAULT_SORT;
     let reportList = [];        // 현재 페이지의 신고 목록
     let selectedReport = null;  // 모달에서 처리 중인 신고
     let selectedResult = null;  // 모달에서 선택한 처리 결과 (DELETE / KEEP)
@@ -79,10 +82,20 @@
         return response.json();
     }
 
+    // 정렬 요청값 : sort=필드,방향. 값이 같은 신고는 신고 번호순으로 고정해 페이지 간 중복·누락 방지
+    function sortParams() {
+        const {field, direction} = currentSort;
+        const params = [["sort", field + "," + direction]];
+        if (field !== DEFAULT_SORT.field) {
+            params.push(["sort", DEFAULT_SORT.field + "," + DEFAULT_SORT.direction]);
+        }
+        return params;
+    }
+
     async function loadReports(page) {
         const no = ++requestNo;
         try {
-            const data = await fetchReports(currentStatus, { page });
+            const data = await fetchReports(currentStatus, [["page", page], ...sortParams()]);
             if (no !== requestNo) {
                 return;
             }
@@ -124,14 +137,47 @@
         listMsg.hidden = !message;
     }
 
-    function renderTable() {
-        const columns = COLUMNS.filter(column => !column.tabs || column.tabs.includes(currentStatus));
+    function visibleColumns() {
+        return COLUMNS.filter(column => !column.tabs || column.tabs.includes(currentStatus));
+    }
 
-        const headCells = columns.map(column => {
-            const th = document.createElement("th");
+    // 정렬 가능한 제목은 버튼으로 표시. 같은 제목을 다시 누르면 방향 전환
+    function createHeadCell(column) {
+        const th = document.createElement("th");
+        if (!column.sort) {
             th.textContent = column.title;
             return th;
-        });
+        }
+        const active = column.sort === currentSort.field;
+        const ascending = currentSort.direction === "asc";
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "sort" + (active ? " sort--active" : "");
+        button.dataset.field = column.sort;
+        const arrow = document.createElement("span");
+        arrow.setAttribute("aria-hidden", "true");
+        arrow.textContent = !active ? "↕" : ascending ? "▲" : "▼";
+        button.append(column.title, arrow);
+        button.addEventListener("click", () => changeSort(column.sort));
+        if (active) {
+            th.setAttribute("aria-sort", ascending ? "ascending" : "descending");
+        }
+        th.append(button);
+        return th;
+    }
+
+    async function changeSort(field) {
+        const direction = field === currentSort.field && currentSort.direction === "desc" ? "asc" : "desc";
+        currentSort = {field, direction};
+        await loadReports(0);
+        // 제목을 다시 그리면 포커스가 사라지므로 누른 제목으로 복원 (키보드 사용)
+        reportHead.querySelector(`[data-field="${field}"]`)?.focus();
+    }
+
+    function renderTable() {
+        const columns = visibleColumns();
+
+        const headCells = columns.map(createHeadCell);
         reportHead.replaceChildren(...headCells, document.createElement("td")); // 버튼 열은 제목 없음
 
         reportBody.replaceChildren(...reportList.flatMap(report => {
@@ -229,6 +275,10 @@
 
     function selectTab(status) {
         currentStatus = status;
+        // 정렬 중인 컬럼이 없는 탭으로 이동하면 기본 정렬로 변경 (예: 처리일)
+        if (!visibleColumns().some(column => column.sort === currentSort.field)) {
+            currentSort = DEFAULT_SORT;
+        }
         tabs.forEach(tab => {
             const active = tab.dataset.status === status;
             tab.classList.toggle("tab--active", active);
