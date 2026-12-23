@@ -1,0 +1,71 @@
+package starsoverme.domain.weather.entity;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+@Entity
+@Table(name = "weather_info")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class WeatherInfoEntity {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long weatherId;
+
+    private Long regionId;
+
+    private LocalDateTime targetAt;
+
+    // 기온
+    @Column(precision = 4, scale = 1)
+    private BigDecimal temperature;
+
+    // 습도(%)
+    private Integer humidity;
+
+    // 강수확률(%)
+    private Integer precipitationProb;
+
+    // 구름량(%)
+    private Integer cloudCover;
+
+    // 수집한 시각
+    private LocalDateTime collectedAt;
+
+    @Builder
+    public WeatherInfoEntity(Long regionId, LocalDateTime targetAt) {
+        this.regionId = regionId;
+        this.targetAt = targetAt;
+    }
+
+    // 기상청 값 하나 반영
+    public void updateForecast(String category, String value) {
+        switch (category) {
+            case "TMP" -> this.temperature = new BigDecimal(value);
+            case "REH" -> this.humidity = Integer.valueOf(value);
+            case "POP" -> this.precipitationProb = Integer.valueOf(value);
+            default -> {
+                return;     // 안 쓰는 값은 무시
+            }
+        }
+        this.collectedAt = LocalDateTime.now();
+    }
+
+    // 구름량 반영
+    public void updateCloudCover(Integer cloudCover) {
+        this.cloudCover = cloudCover;
+        this.collectedAt = LocalDateTime.now();
+    }
+}
