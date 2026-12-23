@@ -148,8 +148,15 @@ body {
 /* 페이지당 표시 개수 선택 */
 .sizes {
     display: flex;
+    align-items: center;
     gap: 6px;
     margin-left: auto;
+}
+
+.sizes__label {
+    margin-right: 4px;
+    font-size: 13px;
+    color: var(--color-sub);
 }
 
 .panel__scroll {

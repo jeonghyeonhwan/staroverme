@@ -5,7 +5,7 @@
     // - 목록 : GET  /api/admin/users?keyword=&role=&status=&page=&size=
     //          → { userList: [{ userId, nickname, email, role, status, suspendReason, postCount, reportedPostCount, createdAt }], pagination }
     // - 차단 : POST /api/admin/users/{userId}/suspend     { suspendReason }  TODO BE 에서 정지 사유 저장
-    // - 해제 : POST /api/admin/users/{userId}/unsuspend   TODO BE 구현 예정
+    // - 해제 : POST /api/admin/users/{userId}/active
     const USERS_API = "/api/admin/users";
 
     const ROLE_LABELS = {FREE: "무료", PREMIUM: "유료", ADMIN: "관리자"};
@@ -27,7 +27,7 @@
 
     let currentFilter = {};     // 검색 버튼을 눌렀을 때의 조건 (페이지 이동 시 유지)
     let currentPage = 0;
-    let currentSize = 7;        // 한 페이지에 표시할 개수
+    let currentSize = 10;       // 한 페이지에 표시할 개수
     let selectedUser = null;    // 모달에서 처리 중인 회원
     let requestNo = 0;          // 늦게 온 이전 응답 무시용
 
@@ -219,7 +219,7 @@
         try {
             const url = USERS_API + "/" + user.userId;
             if (suspended) {
-                await Api.post(url + "/unsuspend");
+                await Api.post(url + "/active");
             } else {
                 await Api.post(url + "/suspend", {suspendReason: reason});
             }

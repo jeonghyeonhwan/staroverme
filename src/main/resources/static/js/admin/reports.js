@@ -42,7 +42,7 @@
 
     let currentStatus = "";     // 선택한 탭 ("" = 전체)
     let currentSort = DEFAULT_SORT;
-    let currentSize = 7;        // 한 페이지에 표시할 개수
+    let currentSize = 10;       // 한 페이지에 표시할 개수
     let reportList = [];        // 현재 페이지의 신고 목록
     let selectedReport = null;  // 모달에서 처리 중인 신고
     let selectedResult = null;  // 모달에서 선택한 처리 결과 (DELETE / KEEP)
