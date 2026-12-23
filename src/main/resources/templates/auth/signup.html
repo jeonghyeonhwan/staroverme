@@ -56,9 +56,11 @@
                 </div>
                 <div class="terms__item">
                     <label><input type="checkbox" class="agree-required" id="agreeTerms"> (필수) 이용약관 동의</label>
+                    <button type="button" class="terms__view" id="termsOpenBtn">보기</button>
                 </div>
                 <div class="terms__item">
                     <label><input type="checkbox" class="agree-required" id="agreePrivacy"> (필수) 개인정보 수집·이용 동의</label>
+                    <button type="button" class="terms__view" id="privacyOpenBtn">보기</button>
                 </div>
             </div>
 
@@ -71,6 +73,24 @@
         </form>
     </section>
 </main>
+
+<!-- 이용약관 모달 : 내용은 auth/terms.html 에 작성 -->
+<dialog class="terms-dialog" id="termsDialog" aria-labelledby="termsTitle">
+    <h2 class="terms-dialog__title" id="termsTitle">이용약관</h2>
+    <div class="terms-dialog__body" tabindex="0">
+        <th:block th:replace="~{auth/terms :: content}"></th:block>
+    </div>
+    <button type="button" class="btn btn--primary btn--block" id="termsCloseBtn">닫기</button>
+</dialog>
+
+<!-- 개인정보 수집·이용 동의 모달 : 내용은 auth/privacy.html 에 작성 -->
+<dialog class="terms-dialog" id="privacyDialog" aria-labelledby="privacyTitle">
+    <h2 class="terms-dialog__title" id="privacyTitle">개인정보 수집·이용 동의</h2>
+    <div class="terms-dialog__body" tabindex="0">
+        <th:block th:replace="~{auth/privacy :: content}"></th:block>
+    </div>
+    <button type="button" class="btn btn--primary btn--block" id="privacyCloseBtn">닫기</button>
+</dialog>
 
 <script th:src="@{/js/common/auth/api.js}"></script>
 <script th:src="@{/js/auth/signup.js}"></script>
