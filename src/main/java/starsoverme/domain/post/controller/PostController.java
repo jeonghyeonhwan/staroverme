@@ -11,7 +11,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
@@ -21,7 +20,6 @@ import starsoverme.domain.post.dto.PostCreateRequest;
 import starsoverme.domain.post.dto.PostCreateResponse;
 import starsoverme.domain.post.dto.PostDetailResponse;
 import starsoverme.domain.post.dto.PostListResponse;
-import starsoverme.domain.post.dto.PostReportRequest;
 import starsoverme.domain.post.dto.PostUpdateRequest;
 import starsoverme.domain.post.service.PostService;
 
@@ -100,16 +98,5 @@ public class PostController {
     ) {
         postService.deletePost(postId, loginUserId);
         return ResponseEntity.noContent().build();
-    }
-
-    // 게시글 신고
-    @PostMapping("/{postId}/reports")
-    public ResponseEntity<Void> reportPost(
-            @PathVariable Long postId,
-            @RequestBody @Valid PostReportRequest request,
-            @AuthenticationPrincipal Long loginUserId
-    ) {
-        postService.reportPost(postId, request, loginUserId);
-        return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 }

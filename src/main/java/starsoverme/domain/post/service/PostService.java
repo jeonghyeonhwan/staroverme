@@ -17,7 +17,6 @@ import starsoverme.domain.post.dto.PostCreateRequest;
 import starsoverme.domain.post.dto.PostCreateResponse;
 import starsoverme.domain.post.dto.PostDetailResponse;
 import starsoverme.domain.post.dto.PostListResponse;
-import starsoverme.domain.post.dto.PostReportRequest;
 import starsoverme.domain.post.dto.PostUpdateRequest;
 import starsoverme.domain.post.entity.HashtagEntity;
 import starsoverme.domain.post.entity.PostEntity;
@@ -29,7 +28,6 @@ import starsoverme.domain.post.entity.ShootingSettingEntity;
 import starsoverme.domain.post.repository.HashtagRepository;
 import starsoverme.domain.post.repository.PostHashtagRepository;
 import starsoverme.domain.post.repository.PostPhotoRepository;
-import starsoverme.domain.post.repository.PostReportRepository;
 import starsoverme.domain.post.repository.PostRepository;
 import starsoverme.domain.post.repository.ShootingSettingRepository;
 import starsoverme.domain.region.entity.RegionEntity;
@@ -58,7 +56,6 @@ public class PostService {
     private final HashtagRepository hashtagRepository;
     private final PostPhotoStorage postPhotoStorage;
     private final LikeRepository likeRepository;
-    private final PostReportRepository postReportRepository;
     private final FollowRepository followRepository;
     private final RegionRepository regionRepository;
 
@@ -332,27 +329,6 @@ public class PostService {
         post.delete();
     }
 
-    // 게시글 신고
-    @Transactional
-    public void reportPost(
-            Long postId,
-            PostReportRequest request,
-            Long loginUserId
-    ) {
-        // 1. 로그인 확인 + 게시글 조회
-        requireLogin(loginUserId);
-        PostEntity post = getViewablePost(postId, loginUserId);
-
-        // 2. 신고 2번 거절
-        if (postReportRepository.existsByPost_PostIdAndReporter_UserId(postId, loginUserId)) {
-            throw new BusinessException(ErrorCode.DUPLICATE_REPORT);
-        }
-
-        // 3. 신고 저장
-        AuthEntity reporter = authRepository.getReferenceById(loginUserId);
-        postReportRepository.save(PostConverter.toReportEntity(request, post, reporter));
-    }
-
     // 삭제되지 않은 게시글 조회
     public PostEntity getNormalPost(Long postId) {
         return postRepository.findByPostIdAndStatus(postId, PostStatus.NORMAL)
@@ -430,7 +406,7 @@ public class PostService {
                 .orElse(null);
     }
 
-    // 두 좌표의 거리 비교 (경도 1도는 위도 1도보다 짧아서 cos으로 보정)
+    // 두 좌표의 거리 비교
     private double calculateDistance(
             RegionEntity region,
             BigDecimal latitude,

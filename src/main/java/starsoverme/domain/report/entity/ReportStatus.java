@@ -1,4 +1,4 @@
-package starsoverme.domain.post.entity;
+package starsoverme.domain.report.entity;
 
 public enum ReportStatus {
     PENDING,

@@ -2,11 +2,11 @@ package starsoverme.domain.admin.converter;
 
 import lombok.NoArgsConstructor;
 import starsoverme.domain.admin.dto.PostReportSummaryResponse;
-import starsoverme.domain.post.entity.PostReportEntity;
+import starsoverme.domain.report.entity.ReportEntity;
 
 @NoArgsConstructor
 public final class AdminConverter {
-    public static PostReportSummaryResponse toPostReportSummaryResponse(PostReportEntity entity) {
+    public static PostReportSummaryResponse toPostReportSummaryResponse(ReportEntity entity) {
         return PostReportSummaryResponse.builder()
                 .reportId(entity.getReportId())
                 .postTitle(entity.getPost().getTitle())
