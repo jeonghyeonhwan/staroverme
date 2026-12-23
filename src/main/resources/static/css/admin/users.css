@@ -30,12 +30,6 @@
 }
 
 /* ---------- 목록 ---------- */
-.panel__head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-}
-
 .panel__count {
     font-size: 13px;
     color: var(--color-sub);

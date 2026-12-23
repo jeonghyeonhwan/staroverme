@@ -1,11 +1,11 @@
 // 작성자 : 박도영, 작성일 : 2026-12-22
 // SCR-16 회원 관리
 (() => {
-    // TODO BE 회원 관리 API 구현 후 주소·필드 이름 확인 (아직 BE 가 없어 신고 관리 API 형식에 맞춰 정한 값)
-    // - 목록 : GET  /api/admin/users?keyword=&role=&status=&page=
-    //          → { userList: [{ userId, nickname, email, role, status, suspendReason, postCount, createdAt }], pagination }
-    // - 차단 : POST /api/admin/users/{userId}/suspend   { suspendReason }
-    // - 해제 : POST /api/admin/users/{userId}/activate
+    // BE API (AdminUserApiController)
+    // - 목록 : GET  /api/admin/users?keyword=&role=&status=&page=&size=
+    //          → { userList: [{ userId, nickname, email, role, status, suspendReason, postCount, reportedPostCount, createdAt }], pagination }
+    // - 차단 : POST /api/admin/users/{userId}/suspend     { suspendReason }  TODO BE 에서 정지 사유 저장
+    // - 해제 : POST /api/admin/users/{userId}/unsuspend   TODO BE 구현 예정
     const USERS_API = "/api/admin/users";
 
     const ROLE_LABELS = {FREE: "무료", PREMIUM: "유료", ADMIN: "관리자"};
@@ -17,6 +17,7 @@
     const userCount = document.getElementById("userCount");
     const listMsg = document.getElementById("listMsg");
     const paging = document.getElementById("paging");
+    const sizeButtons = document.querySelectorAll("[data-size]");
 
     const modal = document.getElementById("userModal");
     const userForm = document.getElementById("userForm");
@@ -26,6 +27,7 @@
 
     let currentFilter = {};     // 검색 버튼을 눌렀을 때의 조건 (페이지 이동 시 유지)
     let currentPage = 0;
+    let currentSize = 7;        // 한 페이지에 표시할 개수
     let selectedUser = null;    // 모달에서 처리 중인 회원
     let requestNo = 0;          // 늦게 온 이전 응답 무시용
 
@@ -43,7 +45,11 @@
     async function loadUsers(page) {
         const no = ++requestNo;
         try {
-            const data = await Api.get(USERS_API + "?" + new URLSearchParams({...currentFilter, page}));
+            const data = await Api.get(USERS_API + "?" + new URLSearchParams({
+                ...currentFilter,
+                page,
+                size: currentSize
+            }));
             if (no !== requestNo) {
                 return;
             }
@@ -81,6 +87,7 @@
 
     function createRow(user) {
         const tr = document.createElement("tr");
+        tr.insertCell().textContent = user.userId;
         const nameCell = tr.insertCell();
         nameCell.className = "table__name";
         nameCell.textContent = user.nickname ?? "-";
@@ -88,6 +95,7 @@
             user.email ?? "-",
             ROLE_LABELS[user.role] ?? "-",
             user.postCount ?? "-",
+            user.reportedPostCount ?? "-",
             formatDate(user.createdAt)
         ].forEach(text => tr.insertCell().textContent = text);
 
@@ -140,6 +148,17 @@
         button.addEventListener("click", () => loadUsers(page));
         return button;
     }
+
+    // 표시 개수가 바뀌면 페이지 구성이 달라지므로 첫 페이지부터 다시 조회
+    sizeButtons.forEach(button => button.addEventListener("click", () => {
+        currentSize = Number(button.dataset.size);
+        sizeButtons.forEach(other => {
+            const active = other === button;
+            other.classList.toggle("btn--primary", active);
+            other.setAttribute("aria-pressed", String(active));
+        });
+        loadUsers(0);
+    }));
 
     searchForm.addEventListener("submit", (e) => {
         e.preventDefault();
@@ -200,7 +219,7 @@
         try {
             const url = USERS_API + "/" + user.userId;
             if (suspended) {
-                await Api.post(url + "/activate");
+                await Api.post(url + "/unsuspend");
             } else {
                 await Api.post(url + "/suspend", {suspendReason: reason});
             }

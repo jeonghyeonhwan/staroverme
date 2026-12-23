@@ -33,7 +33,16 @@
     </div>
 
     <section class="panel">
-        <h2 class="panel__title">신고 목록</h2>
+        <div class="panel__head">
+            <h2 class="panel__title">신고 목록</h2>
+            <!-- 한 페이지에 표시할 개수 : data-size 는 BE Pageable 의 size 값 (기본 7) -->
+            <div class="sizes" role="group" aria-label="페이지당 표시 개수">
+                <button type="button" class="btn btn--sm btn--primary" data-size="7" aria-pressed="true">7개</button>
+                <button type="button" class="btn btn--sm" data-size="10" aria-pressed="false">10개</button>
+                <button type="button" class="btn btn--sm" data-size="20" aria-pressed="false">20개</button>
+                <button type="button" class="btn btn--sm" data-size="50" aria-pressed="false">50개</button>
+            </div>
+        </div>
         <div class="panel__scroll">
             <table class="table">
                 <thead>

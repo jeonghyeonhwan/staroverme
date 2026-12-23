@@ -133,6 +133,25 @@ body {
     font-size: 16px;
 }
 
+.panel__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 12px;
+    margin-bottom: 12px;
+}
+
+.panel__head .panel__title {
+    margin: 0;
+}
+
+/* 페이지당 표시 개수 선택 */
+.sizes {
+    display: flex;
+    gap: 6px;
+    margin-left: auto;
+}
+
 .panel__scroll {
     overflow-x: auto;
 }
