@@ -1,14 +1,17 @@
 package starsoverme.domain.like.service;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import starsoverme.common.event.NotificationCreatedEvent;
 import starsoverme.domain.auth.entity.AuthEntity;
 import starsoverme.domain.auth.repository.AuthRepository;
 import starsoverme.domain.like.converter.LikeConverter;
 import starsoverme.domain.like.dto.LikeResponse;
 import starsoverme.domain.like.entity.LikeEntity;
 import starsoverme.domain.like.repository.LikeRepository;
+import starsoverme.domain.notification.type.NotificationType;
 import starsoverme.domain.post.entity.PostEntity;
 import starsoverme.domain.post.service.PostService;
 import starsoverme.exceptions.BusinessException;
@@ -20,6 +23,7 @@ public class LikeService {
     private final LikeRepository likeRepository;
     private final AuthRepository authRepository;
     private final PostService postService;
+    private final ApplicationEventPublisher publisher;
 
     // 좋아요 등록
     @Transactional
@@ -40,6 +44,15 @@ public class LikeService {
                 .user(user)
                 .build());
         post.increaseLikeCount();
+
+        NotificationCreatedEvent event = NotificationCreatedEvent.builder()
+                .receiverId(post.getUser().getUserId())
+                .senderId(loginUserId)
+                .targetId(postId)
+                .type(NotificationType.LIKE)
+                .build();
+
+        publisher.publishEvent(event);
 
         return LikeConverter.toLikeResponse(post, true);
     }

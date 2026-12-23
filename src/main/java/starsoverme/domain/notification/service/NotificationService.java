@@ -24,6 +24,7 @@ public class NotificationService {
     private final ApplicationEventPublisher applicationEventPublisher;
 
 
+    @Transactional
     public void create(NotificationCreatedEvent event) {
         Notification notification = Notification.builder()
                         .receiverId(event.getReceiverId())
