@@ -5,9 +5,11 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import starsoverme.domain.map.dto.MapConfigResponse;
-import starsoverme.domain.map.dto.MapPhotoMarkerResponse;
+import starsoverme.domain.map.dto.MapPostMarkerResponse;
+import starsoverme.domain.map.dto.MapRegionResponse;
 import starsoverme.domain.map.service.MapService;
 
 import java.util.List;
@@ -28,10 +30,17 @@ public class MapController {
         return ResponseEntity.ok(new MapConfigResponse(kakaoJavascriptKey));
     }
 
-    // 지도 사진 마커 조회
-    @GetMapping("/markers")
-    public ResponseEntity<List<MapPhotoMarkerResponse>> getMapMarkers() {
-        return ResponseEntity.ok(mapService.findAll());
+    // 지도 지역별 대표 좌표 조회
+    @GetMapping("/regions")
+    public ResponseEntity<List<MapRegionResponse>> getRegions() {
+        return ResponseEntity.ok(mapService.getRegions());
     }
 
+    // 메인 지도 인기 사진 마커 조회
+    @GetMapping("/markers")
+    public ResponseEntity<List<MapPostMarkerResponse>> getMapMarkers(
+            @RequestParam(required = false) Long regionId
+    ) {
+        return ResponseEntity.ok(mapService.getPopularMarkers(regionId));
+    }
 }
