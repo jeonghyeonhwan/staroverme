@@ -50,12 +50,17 @@ public enum ErrorCode {
     // 지도 : 1700 ~ 1799
     LIGHT_POLLUTION_API_ERROR(HttpStatus.BAD_GATEWAY, 1700, "빛공해 정보를 가져오지 못했습니다."),
     NOT_FOUND_LIGHT_POLLUTION(HttpStatus.NOT_FOUND, 1701, "해당 지역의 빛공해 정보가 없습니다."),
+    NOT_FOUND_SPOT(HttpStatus.NOT_FOUND, 1702, "존재하지 않는 관측 명소입니다."),
+    FORBIDDEN_SPOT(HttpStatus.FORBIDDEN, 1703, "유료 회원만 관심 관측지를 등록할 수 있습니다."),
 
     // 알림 : 1800 ~ 1899
 
-    // 메일 : 1900 ~ 1999
-    NOT_FOUND_MAIL(HttpStatus.NOT_FOUND, 1900, "해당 메일 정보가 없습니다."),
+    // 날씨 : 1900~ 1999
+    WEATHER_API_ERROR(HttpStatus.BAD_GATEWAY, 1900, "날씨 정보를 가져오지 못했습니다."),
+    NOT_FOUND_WEATHER(HttpStatus.NOT_FOUND, 1901, "해당 지역의 날씨 정보가 없습니다."),
 
+    // 메일 : 2000 ~ 2999
+    NOT_FOUND_MAIL(HttpStatus.NOT_FOUND, 1900, "해당 메일 정보가 없습니다."),
     ;   // ENUM 상수 끝
 
     private final HttpStatus status;

@@ -1,4 +1,6 @@
-async function loadPopularPosts(regionId) {
+let regionRequestId = 0;
+
+async function loadPopularPosts(regionId, requestId) {
     const list = document.getElementById('popularPostList');
 
     let url = '/api/posts?sort=likes&page=0';
@@ -12,6 +14,9 @@ async function loadPopularPosts(regionId) {
     }
 
     const data = await response.json();
+    if (requestId !== regionRequestId) {
+        return;
+    }
     list.innerHTML = '';
 
     data.postList.slice(0, 8).forEach(post => {
@@ -43,10 +48,8 @@ async function loadPopularPosts(regionId) {
         list.appendChild(card);
     });
 
-    if (data.postList.length > 0) {
+    if (data.postList.length > 0 && !document.getElementById('selectedPost').hasChildNodes()) {
         renderSelectedPost(data.postList[0]);
-    } else {
-        document.getElementById('selectedPost').innerHTML = '';
     }
 }
 
@@ -74,59 +77,87 @@ function renderSelectedPost(post) {
     box.append(title, meta, link);
 }
 
-async function loadObservationIndex(regionId) {
-    const box = document.getElementById('observationIndex');
+// 관측 정보(날씨, 광공해) 표시 : 지역 버튼과 지도 마커가 함께 사용
+function loadObservation(regionId) {
+    loadObservationIndex(document.getElementById('observationIndex'), regionId);
+}
+
+async function loadObservationSpots(regionId) {
+    const box = document.getElementById('observationSpotList');
     if (!box) {
         return;
     }
 
-    const url = regionId
-        ? `/api/light-pollution/${regionId}`
-        : '/api/light-pollution';
+    let url = '/api/observation-spots';
+    if (regionId) {
+        url += `?regionId=${regionId}`;
+    }
 
     const response = await fetch(url);
     if (!response.ok) {
-        box.textContent = '관측 정보를 불러오지 못했습니다.';
+        box.textContent = '관측 명소를 불러오지 못했습니다.';
         return;
     }
 
-    const data = await response.json();
-    const list = Array.isArray(data) ? data : [data];
-    const values = list
-        .map(item => Number(item.lightValue))
-        .filter(value => !Number.isNaN(value));
-
-    if (values.length === 0) {
-        box.textContent = '아직 수집된 관측 정보가 없습니다.';
-        return;
-    }
-
-    const average = values.reduce((sum, value) => sum + value, 0) / values.length;
-
+    const spots = await response.json();
     box.innerHTML = '';
 
-    const row = document.createElement('div');
-    row.className = 'observation-index-row';
+    if (spots.length === 0) {
+        box.textContent = '등록된 관측 명소가 없습니다.';
+        return;
+    }
 
-    const name = document.createElement('span');
-    name.textContent = regionId ? '광공해' : '광공해 평균';
+    spots.forEach(spot => {
+        const card = document.createElement('article');
+        card.className = 'observation-spot-card';
 
-    const value = document.createElement('strong');
-    value.textContent = average.toFixed(2);
+        const title = document.createElement('h3');
+        title.textContent = spot.spotName;
 
-    row.append(name, value);
-    box.appendChild(row);
+        const address = document.createElement('p');
+        address.textContent = spot.address || '';
+
+        card.append(title, address);
+        card.addEventListener('click', () => {
+            location.href = `/spots/${spot.spotId}`;
+        });
+        box.appendChild(card);
+    });
 }
 
-document.querySelectorAll('.region-filter button').forEach(button => {
-    button.addEventListener('click', () => {
-        document.querySelectorAll('.region-filter button').forEach(other => {
-            other.classList.toggle('active', other === button);
-        });
-        loadPopularPosts(button.dataset.regionId);
-        loadObservationIndex(button.dataset.regionId);
+const regionButtons = document.querySelectorAll('.region-filter button');
+
+function loadRegionContent(regionId) {
+    const requestId = ++regionRequestId;
+    document.getElementById('selectedPost').replaceChildren();
+    document.getElementById('popularPostList').replaceChildren();
+    loadPopularPosts(regionId, requestId).catch(error => console.error('인기 사진 조회 실패', error));
+    loadObservation(regionId);
+    loadObservationSpots(regionId);
+}
+
+function selectRegion(regionId, moveMap) {
+    const selected = Array.from(regionButtons).find(button => button.dataset.regionId === regionId);
+    if (!selected || (!moveMap && selected.classList.contains('active'))) {
+        return;
+    }
+
+    regionButtons.forEach(button => {
+        button.classList.toggle('active', button === selected);
+        button.setAttribute('aria-pressed', String(button === selected));
     });
+    const filter = selected.parentElement;
+    if (filter.scrollWidth > filter.clientWidth) {
+        filter.scrollLeft += selected.getBoundingClientRect().left - filter.getBoundingClientRect().left
+            - (filter.clientWidth - selected.offsetWidth) / 2;
+    }
+    loadRegionContent(regionId);
+    loadPhotoMarkers(regionId, moveMap);
+}
+
+regionButtons.forEach(button => {
+    button.setAttribute('aria-pressed', String(button.classList.contains('active')));
+    button.addEventListener('click', () => selectRegion(button.dataset.regionId, true));
 });
 
-loadPopularPosts();
-loadObservationIndex();
+loadRegionContent('');

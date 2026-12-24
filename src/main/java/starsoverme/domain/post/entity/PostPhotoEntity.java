@@ -62,4 +62,9 @@ public class PostPhotoEntity {
         this.sido = sido;
         this.sigungu = sigungu;
     }
+
+    // 대표 사진 여부 변경
+    public void changeRepresentative(boolean representative) {
+        this.representative = representative;
+    }
 }

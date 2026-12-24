@@ -5,6 +5,7 @@
 }
 
 .region-filter {
+    overflow-x: auto;
     padding: 14px 18px;
     display: flex;
     align-items: center;
@@ -18,6 +19,7 @@
 }
 
 .region-filter button {
+    white-space: nowrap;
     padding: 8px 16px;
     border: 1px solid #999999;
     border-radius: 999px;
@@ -190,10 +192,6 @@
         padding: 18px;
     }
 
-    .region-filter {
-        overflow-x: auto;
-    }
-
     .main-map {
         min-height: 380px;
     }
@@ -257,6 +255,12 @@
     transform: translateY(-3px);
     box-shadow: 0 10px 24px rgba(0, 0, 0, 0.12);
 }
+.observation-index-text {
+    margin: 0 0 6px;
+    color: #777777;
+    font-size: 13px;
+}
+
 .observation-index-row {
     display: flex;
     justify-content: space-between;
@@ -267,4 +271,75 @@
 
 .observation-index-row strong {
     font-size: 16px;
+}
+
+.observation-spot-card {
+    padding: 14px 0;
+    border-bottom: 1px solid #eeeeee;
+}
+
+.observation-spot-card img {
+    width: 100%;
+    height: 140px;
+    object-fit: cover;
+    border-radius: 10px;
+}
+
+.observation-spot-card h3 {
+    margin: 10px 0 4px;
+    font-size: 16px;
+}
+
+.observation-spot-card p {
+    margin: 0;
+    color: #666666;
+    font-size: 13px;
+}
+
+.observation-spot-list {
+    max-height: 720px;
+    overflow-y: auto;
+    padding-right: 6px;
+}
+
+.observation-spot-card {
+    padding: 12px 0;
+    border-bottom: 1px solid #eeeeee;
+}
+
+.observation-spot-card img {
+    width: 100%;
+    height: 120px;
+    object-fit: cover;
+    border-radius: 10px;
+}
+
+.observation-spot-card h3 {
+    margin: 8px 0 3px;
+    font-size: 15px;
+}
+
+.observation-spot-card p {
+    margin: 0;
+    color: #666666;
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.observation-spot-card {
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.observation-spot-card:hover {
+    background-color: #f3f7ff;
+}
+
+.observation-index-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 12px 0;
+    border-bottom: 1px solid #eef1f5;
 }
