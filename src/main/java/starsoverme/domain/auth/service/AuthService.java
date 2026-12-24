@@ -24,4 +24,8 @@ public interface AuthService {
     Optional<AuthEntity> findById(Long userId);
 
     String getEmail(Long userId);
+
+    String issueRefreshToken(AuthEntity user);
+
+    void deleteRefreshToken(String refreshToken);
 }

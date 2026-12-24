@@ -55,6 +55,7 @@ server:
 jwt:
   secret: ${JWT_SECRET}
   expiration: 3600000
+  refreshExpiration: 1209600000
 
 
 light-pollution:

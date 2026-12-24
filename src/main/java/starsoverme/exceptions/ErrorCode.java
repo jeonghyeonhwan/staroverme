@@ -19,6 +19,8 @@ public enum ErrorCode {
 
     // 인증 및 인가 : 1100 ~ 1199
     LOGIN_REQUIRED(HttpStatus.UNAUTHORIZED, 1100, "로그인이 필요합니다."),
+    INVALID_TOKEN(HttpStatus.UNAUTHORIZED, 1101, "유효하지 않은 토큰입니다."),
+    NOT_FOUND_TOKEN(HttpStatus.NOT_FOUND, 1102, "DB에 존재하지 않은 리프레시 토큰입니다."),
 
     // 게시글 : 1200 ~ 1299
     NOT_FOUND_POST(HttpStatus.NOT_FOUND, 1200, "존재하지 않거나 삭제된 게시글입니다."),
