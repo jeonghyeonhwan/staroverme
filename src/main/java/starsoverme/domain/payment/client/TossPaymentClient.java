@@ -23,20 +23,19 @@ import starsoverme.domain.payment.dto.BillingKeyIssueResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 
-@Slf4j //Lombok의 Logger 필드를 자동으로 생성
+@Slf4j
 @Component
-public class TossPaymentClient {//토스 서버에 요청을 보내는 클래스
+public class TossPaymentClient {
     private static final String BASE_URL = "https://api.tosspayments.com";
     private final RestClient restClient;
 
-    // application.yaml 의 toss.secret-key 주입
     public TossPaymentClient(@Value("${toss.secret-key}") String secretKey) {
         // 토스 인증 방식: "시크릿키:" 를 Base64 인코딩
         String encodedKey = Base64.getEncoder().encodeToString((secretKey + ":").getBytes(StandardCharsets.UTF_8));
 
         this.restClient = RestClient.builder()
                                     .baseUrl(BASE_URL)
-                                    .defaultHeader(HttpHeaders.AUTHORIZATION, "Basic " + encodedKey) // 토스 요청시 자동으로 붙일 기본 헤더
+                                    .defaultHeader(HttpHeaders.AUTHORIZATION, "Basic " + encodedKey)
                                     .defaultHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
                                     .build();
     }
