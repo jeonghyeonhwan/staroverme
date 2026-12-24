@@ -31,10 +31,10 @@ public class LightPollutionClient {
             @Value("${light-pollution.api-key}") String apiKey,
             @Value("${light-pollution.layer}") String layer
     ) {
-        // 외부 서버가 응답하지 않을 때 무한 대기하지 않도록 제한
+        // 외부 서버가 응답하지 않을 때 무한 대기하지 않도록 타임아웃 설정
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(Duration.ofSeconds(5)); // 서버 연결
-        factory.setReadTimeout(Duration.ofSeconds(10)); // 응답 읽기
+        factory.setConnectTimeout(Duration.ofSeconds(5));
+        factory.setReadTimeout(Duration.ofSeconds(10));
 
         this.restClient = RestClient.builder()
                 .baseUrl(baseUrl)
