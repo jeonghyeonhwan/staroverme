@@ -6,7 +6,19 @@ import starsoverme.domain.payment.client.TossPaymentClient;
 import starsoverme.domain.payment.dto.BillingKeyIssueRequest;
 import starsoverme.domain.payment.dto.BillingKeyIssueResponse;
 import starsoverme.domain.payment.dto.BillingPaymentRequest;
+import starsoverme.domain.payment.dto.BillingPaymentResponse;
+import starsoverme.domain.payment.entity.BillingKeyEntity;
+import starsoverme.domain.payment.entity.PaymentEntity;
+import starsoverme.domain.payment.entity.SubscriptionEntity;
+import starsoverme.domain.payment.entity.SubscriptionStatus;
+import starsoverme.domain.payment.repository.BillingKeyRepository;
+import starsoverme.domain.payment.repository.PaymentRepository;
+import starsoverme.domain.payment.repository.SubscriptionRepository;
+import starsoverme.exceptions.BusinessException;
+import starsoverme.exceptions.ErrorCode;
 
+import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.UUID;
 
 // 작성자 : 조성식, 작성일 : 2026-12-24
@@ -14,20 +26,66 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class PaymentService {
     private static final int MONTHLY_PRICE = 4900;
+    private static final String ORDER_NAME = "Stars Over Me 월 구독";   // 토스와 DB에 똑같이 쓰려고 상수로 뺌
 
     private final TossPaymentClient tossPaymentClient;
 
-    // 빌링키 발급 후 첫 결제
-    public void subscribe(BillingKeyIssueRequest request) {
-        BillingKeyIssueResponse billing = tossPaymentClient.issueBillingKey(request);
+    private final BillingKeyRepository billingKeyRepository;
+    private final PaymentRepository paymentRepository;
+    private final SubscriptionRepository subscriptionRepository;
 
+    // 빌링키 발급 → 첫 결제 → 구독 시작
+    // @Transactional을 붙이지 않음 : 붙이면 결제가 실패했을 때 앞에서 저장한 결제 기록까지 취소됨
+    public void subscribe(Long userId, BillingKeyIssueRequest request) {
+        // 1. 로그인 확인. 로그인하지 않았으면 userId가 null
+        if (userId == null) {
+            throw new BusinessException(ErrorCode.LOGIN_REQUIRED);
+        }
+
+        // 2. 이미 구독 중이면 중단 (돈이 두 번 나가지 않도록 토스에 요청하기 전에 확인)
+        if (subscriptionRepository.existsByUserIdAndStatus(userId, SubscriptionStatus.ACTIVE)) {
+            throw new BusinessException(ErrorCode.DUPLICATE_SUBSCRIPTION);
+        }
+
+        // 3. 토스에서 빌링키를 발급받아 저장
+        BillingKeyIssueResponse billing = tossPaymentClient.issueBillingKey(request);
+        BillingKeyEntity billingKey = billingKeyRepository.save(BillingKeyEntity.builder()
+                .userId(userId)
+                .customerKey(billing.getCustomerKey())
+                .billingKey(billing.getBillingKey())
+                .cardCompany(billing.getCardCompany())
+                .maskedCardNumber(billing.getCard().getNumber()) // 일부가 가려진 카드번호
+                .build());
+
+        // 4. 결제를 요청하기 "전에" READY로 저장 → 중간에 문제가 생겨도 시도한 기록이 남음
+        String orderId = UUID.randomUUID().toString(); // 토스와 DB에 같은 주문번호를 쓰려고 변수에 담음
+        PaymentEntity payment = paymentRepository.save(PaymentEntity.builder()
+                .userId(userId)
+                .orderId(orderId)
+                .description(ORDER_NAME)
+                .amount(MONTHLY_PRICE)
+                .autoRenewal(false) // 첫 결제는 자동 갱신이 아님
+                .build());
+
+        // 5. 토스에 결제 요청
         BillingPaymentRequest paymentRequest = BillingPaymentRequest.builder()
                 .customerKey(billing.getCustomerKey())
                 .amount(MONTHLY_PRICE)
-                .orderId(UUID.randomUUID().toString())
-                .orderName("Stars Over Me 월 구독")
+                .orderId(orderId)
+                .orderName(ORDER_NAME)
                 .build();
+        BillingPaymentResponse result = tossPaymentClient.payWithBillingKey(billing.getBillingKey(), paymentRequest);
 
-        tossPaymentClient.payWithBillingKey(billing.getBillingKey(), paymentRequest);
+        // 6. 결제에 성공했으니 구독을 만듦 (시작일, 만료일은 엔티티 안에서 자동으로 계산)
+        SubscriptionEntity subscription = subscriptionRepository.save(SubscriptionEntity.builder()
+                .userId(userId)
+                .billingKeyId(billingKey.getBillingKeyId())
+                .build());
+
+        // 7. 결제 기록을 DONE으로 변경
+        // 토스는 시각을 "2026-12-24T11:00:00+09:00" 형태의 글자로 줌 → 날짜 타입으로 변환
+        LocalDateTime paidAt = OffsetDateTime.parse(result.getApprovedAt()).toLocalDateTime();
+        payment.complete(subscription.getSubscriptionId(), result.getPaymentKey(), paidAt);
+        paymentRepository.save(payment); // 값만 바꾸면 DB에는 반영되지 않아서 다시 저장
     }
 }

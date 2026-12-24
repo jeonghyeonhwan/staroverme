@@ -42,7 +42,7 @@ public class TossPaymentClient {
                 .build();
     }
 
-    // 빌링키 발급 (authKey + customerKey → billingKey)
+    // 빌링키 발급 (authKey + customerKey → billingKey) // 테스트 결제는 앞 6자리(어느 카드사의 카드인지 구분하는 번호(BIN)) 만 있으면 됨
     public BillingKeyIssueResponse issueBillingKey(BillingKeyIssueRequest request) {
         log.info("[빌링키 발급 요청] customerKey : {}", request.getCustomerKey());
 
