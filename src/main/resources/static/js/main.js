@@ -1,5 +1,4 @@
 let regionRequestId = 0;
-let observationRequestId = 0;
 
 async function loadPopularPosts(regionId, requestId) {
     const list = document.getElementById('popularPostList');
@@ -78,17 +77,9 @@ function renderSelectedPost(post) {
     box.append(title, meta, link);
 }
 
+// 관측 정보(날씨, 광공해) 표시 : 지역 버튼과 지도 마커가 함께 사용
 function loadObservation(regionId) {
-    const requestId = ++observationRequestId;
-    const box = document.getElementById('observationIndex');
-    box.replaceChildren();
-
-    loadObservationIndex(box, regionId).catch(error => {
-        if (requestId === observationRequestId) {
-            box.textContent = error.message;
-        }
-    });
-    loadWeather(regionId);
+    loadObservationIndex(document.getElementById('observationIndex'), regionId);
 }
 
 async function loadObservationSpots(regionId) {
