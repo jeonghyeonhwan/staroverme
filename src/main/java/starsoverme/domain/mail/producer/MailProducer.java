@@ -10,8 +10,6 @@ import org.springframework.stereotype.Component;
 import starsoverme.config.rabbitmq.RabbitmqConfig;
 import starsoverme.domain.mail.dto.MailMessage;
 import starsoverme.domain.mail.service.MailService;
-import starsoverme.exceptions.BusinessException;
-import starsoverme.exceptions.ErrorCode;
 
 
 @Slf4j
@@ -29,7 +27,13 @@ public class MailProducer {
                                            cause) -> {
             String id = correlation != null ? correlation.getId() : null;
             if(ack) {
-                log.info("메일 발행 완료 : {}", id);
+                if (correlation != null && correlation.getReturned() != null) {
+                    // EXCHANGE까지는 갔지만 QUEUE를 못 찾아 반환된 경우
+                    mailService.publishFailed(Long.parseLong(id));
+                    log.warn("메일 라우팅 실패 : {}", id);
+                } else {
+                    log.info("메일 발행 완료 : {}", id);
+                }
             } else {
                 // ack = false : exchange에 넘기지 못 했을 때(exchange 없거나 보내는 도중 서버 종료) 메일 상태 변경.
                 if(id != null) {
@@ -37,17 +41,16 @@ public class MailProducer {
                     log.warn("메일 발행 실패 - {}", cause);
                 } else {
                     log.error("메일 발행 에러");
-                    throw new BusinessException(ErrorCode.NOT_FOUND_MAIL);
                 }
 
             }
                 });
 
         // Exchange -> QUEUE를 못 찾을 때 (이 때 ack = true)
-        rabbitTemplate.setReturnsCallback(returnedMessage -> {
-            log.warn("routing_key : {}, 내용 : {}",
-                    returnedMessage.getRoutingKey(), new String(returnedMessage.getMessage().getBody()));
-        });
+        rabbitTemplate.setReturnsCallback(returnedMessage ->
+                log.warn("큐를 찾지 못함 - routing_key : {}, 원인 : {}",
+                        returnedMessage.getRoutingKey(), returnedMessage.getReplyText())
+        );
 
     }
 

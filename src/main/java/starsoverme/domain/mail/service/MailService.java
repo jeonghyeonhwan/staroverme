@@ -10,6 +10,11 @@ import starsoverme.domain.mail.dto.MailMessage;
 import starsoverme.domain.mail.entity.MailEntity;
 import starsoverme.domain.mail.repository.MailRepository;
 import starsoverme.domain.mail.type.MailStatus;
+import starsoverme.exceptions.BusinessException;
+import starsoverme.exceptions.ErrorCode;
+
+import java.time.LocalDateTime;
+import java.util.List;
 
 @RequiredArgsConstructor
 @Service
@@ -43,5 +48,34 @@ public class MailService {
     @Transactional
     public void sendFailed(Long mailId) {
         mailRepository.updateStatusWhen(mailId, MailStatus.SENDING, MailStatus.FAILED);
+    }
+
+    public MailEntity getMailById(Long mailId) {
+        return mailRepository.findById(mailId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_MAIL));
+    }
+
+    @Transactional(readOnly = true)
+    public List<Long> findUnsentMailIds() {
+        List<MailStatus> statusList = List.of(MailStatus.PENDING, MailStatus.FAILED);
+        LocalDateTime before = LocalDateTime.now().minusMinutes(10);
+
+        return mailRepository.findUnsentMailId(statusList, before);
+    }
+
+    @Transactional
+    public void resend(Long mailId) {
+
+        MailEntity mailEntity = getMailById(mailId);
+
+        if(mailEntity.getStatus().equals(MailStatus.SENDING) || mailEntity.getStatus().equals(MailStatus.SENT)) {
+            return;
+        }
+
+        mailEntity.prepareResend();
+
+        MailMessage mailMessage = mailConverter.toMailMessage(mailEntity);
+
+        publisher.publishEvent(mailMessage);
     }
 }
