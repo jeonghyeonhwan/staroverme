@@ -77,7 +77,7 @@ public class JwtFilter extends OncePerRequestFilter {
 
     // RT 검증=유효 => AT 재발급 + 로그인 정보 저장
     private void reissueAccessToken(String refreshToken, HttpServletResponse response) {
-        log.info("[JWT] Access Token 이 만료되었으므로, 재발급을 진행합니다.");
+        log.info("[JWT] Access Token 이 만료되었으므로, 재발급을 진행합니다. 만약 리프레시 토큰이 없을 경우 로그아웃됩니다.");
         try {
             jwtUtil.validateToken(refreshToken, "refresh");
         } catch (JwtException | BusinessException e) {

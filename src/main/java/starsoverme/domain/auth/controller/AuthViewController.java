@@ -8,12 +8,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 @Controller
 public class AuthViewController {
 
-    // 메인 홈 대용
-    @GetMapping("/auth")
-    public String index() {
-        return "auth/index";
-    }
-
     @GetMapping("/login")
     public String login(Authentication authentication) {
         if (authentication != null) {
