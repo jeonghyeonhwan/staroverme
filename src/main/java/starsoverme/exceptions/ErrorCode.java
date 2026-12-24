@@ -60,7 +60,7 @@ public enum ErrorCode {
     NOT_FOUND_WEATHER(HttpStatus.NOT_FOUND, 1901, "해당 지역의 날씨 정보가 없습니다."),
 
     // 메일 : 2000 ~ 2999
-    NOT_FOUND_MAIL(HttpStatus.NOT_FOUND, 1900, "해당 메일 정보가 없습니다."),
+    NOT_FOUND_MAIL(HttpStatus.NOT_FOUND, 2000, "해당 메일 정보가 없습니다."),
     ;   // ENUM 상수 끝
 
     private final HttpStatus status;
