@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<!-- 작성자 : 박도영, 작성일 : 2026-12-23 -->
+<!-- SCR-06 다른 회원 프로필 -->
+<!-- TODO 소개글(회원 테이블에 칼럼 없음), 촬영 지도 탭(지도 파트 구현 후) 추가 -->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>회원 프로필 - Stars over me</title>
+    <link rel="stylesheet" th:href="@{/css/header.css}">
+    <!-- 버튼·게시글 카드·모달은 post.css, 프로필·탭·댓글 모양은 mypage.css 사용 -->
+    <link rel="stylesheet" th:href="@{/css/post.css}">
+    <link rel="stylesheet" th:href="@{/css/user/mypage.css}">
+    <link rel="stylesheet" th:href="@{/css/user/profile.css}">
+</head>
+<body>
+
+<div th:replace="~{fragments/header :: header}"></div>
+
+<main class="post-page" id="profilePage" th:data-login="${#authorization.expression('isAuthenticated()')}">
+    <!-- ① 프로필 -->
+    <section class="mypage-profile" aria-label="회원 프로필">
+        <div class="mypage-avatar" id="profileAvatar"></div>
+        <div>
+            <div class="mypage-name">
+                <h1 id="profileNickname"></h1>
+            </div>
+            <!-- ② 팔로워 · 팔로잉을 누르면 ⑤ 목록이 열림 -->
+            <p class="mypage-counts">
+                <span>게시글 <strong data-count="postCount">-</strong></span>
+                <button type="button" data-follow-open="followers">팔로워 <strong data-count="followerCount">-</strong>
+                </button>
+                <button type="button" data-follow-open="followings">팔로잉 <strong data-count="followingCount">-</strong>
+                </button>
+            </p>
+            <p class="post-field-msg is-error" id="profileError" role="alert" hidden></p>
+        </div>
+        <!-- ⑥ 채팅하기 · ③ 팔로우 : 본인이거나 탈퇴한 회원이면 숨김 -->
+        <div class="profile-actions" id="profileActions" hidden>
+            <button class="post-button" type="button" id="chatButton">채팅하기</button>
+            <button class="post-button" type="button" id="followButton">팔로우</button>
+        </div>
+    </section>
+
+    <!-- ④ 활동 탭 -->
+    <nav class="mypage-tabs" aria-label="회원 활동">
+        <a href="#posts">게시글 <span data-count="postCount"></span></a>
+        <a href="#comments">댓글 <span data-count="commentCount"></span></a>
+    </nav>
+
+    <section data-panel="posts" aria-label="게시글" hidden>
+        <div class="mypage-card-list" data-list></div>
+        <p class="post-empty" data-message role="status" hidden></p>
+        <button class="post-button post-more" type="button" data-more hidden>더 보기</button>
+    </section>
+
+    <section data-panel="comments" aria-label="댓글" hidden>
+        <div data-list></div>
+        <p class="post-empty" data-message role="status" hidden></p>
+        <button class="post-button post-more" type="button" data-more hidden>더 보기</button>
+    </section>
+</main>
+
+<!-- ⑤ 팔로워 · 팔로잉 목록 -->
+<dialog class="post-dialog" id="followDialog" aria-label="팔로워 · 팔로잉 목록">
+    <div class="mypage-tabs profile-follow-tabs">
+        <button type="button" data-follow-tab="followers">팔로워 <span data-count="followerCount"></span></button>
+        <button type="button" data-follow-tab="followings">팔로잉 <span data-count="followingCount"></span></button>
+        <button class="profile-follow-close" type="button" id="followCloseButton" aria-label="닫기">×</button>
+    </div>
+    <div class="profile-follow-body" id="followPanel">
+        <div data-list></div>
+        <p class="post-empty small" data-message role="status" hidden></p>
+        <button class="post-button small post-more" type="button" data-more hidden>더 보기</button>
+    </div>
+</dialog>
+
+<script th:src="@{/js/common/auth/api.js}"></script>
+<script th:src="@{/js/user/profile.js}"></script>
+</body>
+</html>
