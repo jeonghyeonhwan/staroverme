@@ -43,9 +43,9 @@ public class SecurityConfig {
                         .permitAll()    // css, js 파일 허용
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**")
                         .permitAll()    // swagger
-                        .requestMatchers("/**")
-                        .permitAll() // TODO 배포 전 삭제 필수) 개발 중 다른 파트 테스트 용
-                        .anyRequest().authenticated()
+                        .requestMatchers("/admin/**")
+                        .hasRole("ADMIN")
+                        .anyRequest().authenticated()   // 나머지 요청 = 인증 필요
                 ).addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
 //                .exceptionHandling(ex -> ex.authenticationEntryPoint((request, response, e) -> {  // TODO 일단 RT 필터링 작동 검사 후 사용
 //                    if (request.getRequestURI().startsWith("/api/")) {
