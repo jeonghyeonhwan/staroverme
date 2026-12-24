@@ -1,4 +1,5 @@
 let regionRequestId = 0;
+let observationRequestId = 0;
 
 async function loadPopularPosts(regionId, requestId) {
     const list = document.getElementById('popularPostList');
@@ -83,7 +84,37 @@ async function loadMainObservationIndex(regionId, requestId) {
     await loadObservationIndex(box, regionId);
     if (requestId !== regionRequestId) {
         box.replaceChildren();
+    if (!box) {
+        return;
     }
+
+    const url = regionId
+        ? `/api/light-pollution/${regionId}`
+        : '/api/light-pollution';
+
+    const response = await fetch(url);
+    if (!response.ok) {
+        throw new Error('관측 정보를 불러오지 못했습니다.');
+    }
+
+    const data = await response.json();
+    if (requestId !== observationRequestId) {
+        return;
+    }
+}
+
+// 관측 정보(날씨, 광공해) 표시 : 지역 버튼과 지도 마커가 함께 사용
+function loadObservation(regionId) {
+    const requestId = ++observationRequestId;
+    const box = document.getElementById('observationIndex');
+    box.replaceChildren();
+
+    loadObservationIndex(regionId, requestId).catch(error => {
+        if (requestId === observationRequestId) {
+            box.textContent = error.message;
+        }
+    });
+    loadWeather(regionId);
 }
 
 async function loadObservationSpots(regionId) {
@@ -142,6 +173,7 @@ function loadRegionContent(regionId) {
             document.getElementById('observationIndex').textContent = error.message;
         }
     });
+    loadObservation(regionId);
     loadObservationSpots(regionId);
 }
 
