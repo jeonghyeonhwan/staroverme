@@ -1,19 +1,20 @@
 package starsoverme.domain.map.dto;
 
-import lombok.Builder;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
-@Builder
 public record MapPhotoMarkerResponse(
+    Long photoId,
     Long postId,
     String title,
     String imageUrl,
     String location,
-    String shootingTime,
-    String description,
-    Double latitude,
-    Double longitude,
-    String postUrl
-    ) {
+    LocalDateTime shootingDate,
+    BigDecimal latitude,
+    BigDecimal longitude,
+    Long regionId,
+    boolean mapVisible,
+    int likeCount,
+    int viewCount
+) {
 }
-
-

@@ -127,16 +127,16 @@ async function loadObservationSpots(regionId) {
 
 const regionButtons = document.querySelectorAll('.region-filter button');
 
-function loadRegionContent(regionId) {
+function loadRegionContent(regionId, keepSelectedPost = false) {
     const requestId = ++regionRequestId;
-    document.getElementById('selectedPost').replaceChildren();
+    if (!keepSelectedPost) document.getElementById('selectedPost').replaceChildren();
     document.getElementById('popularPostList').replaceChildren();
     loadPopularPosts(regionId, requestId).catch(error => console.error('인기 사진 조회 실패', error));
     loadObservation(regionId);
     loadObservationSpots(regionId);
 }
 
-function selectRegion(regionId, moveMap) {
+function selectRegion(regionId, moveMap, keepSelectedPost = false) {
     const selected = Array.from(regionButtons).find(button => button.dataset.regionId === regionId);
     if (!selected || (!moveMap && selected.classList.contains('active'))) {
         return;
@@ -151,7 +151,7 @@ function selectRegion(regionId, moveMap) {
         filter.scrollLeft += selected.getBoundingClientRect().left - filter.getBoundingClientRect().left
             - (filter.clientWidth - selected.offsetWidth) / 2;
     }
-    loadRegionContent(regionId);
+    loadRegionContent(regionId, keepSelectedPost);
     loadPhotoMarkers(regionId, moveMap);
 }
 

@@ -48,6 +48,7 @@ import java.util.stream.Collectors;
 public class PostService {
     private static final int PAGE_SIZE = 12;
     private static final String PREMIUM_ROLE = "PREMIUM";
+    private static final String ADMIN_ROLE = "ADMIN";
     private final PostRepository postRepository;
     private final PostPhotoRepository postPhotoRepository;
     private final PostHashtagRepository postHashtagRepository;
@@ -75,7 +76,7 @@ public class PostService {
 
         // 4. 촬영 설정값: 권한이 있을 때만 조회
         boolean owner = loginUserId != null && post.isOwner(loginUserId);
-        boolean canViewSetting = owner || isPremiumUser(loginUserId);
+        boolean canViewSetting = owner || isPremiumOrAdmin(loginUserId);
         boolean liked = loginUserId != null
                 && likeRepository.existsByPost_PostIdAndUser_UserId(postId, loginUserId);
         ShootingSettingEntity shootingSetting = null;
@@ -292,16 +293,6 @@ public class PostService {
         return Sort.by(Sort.Direction.DESC, "createdAt", "postId");
     }
 
-    // 유료회원 여부
-    private boolean isPremiumUser(Long userId) {
-        if (userId == null) {
-            return false;
-        }
-        return authRepository.findById(userId)
-                .map(user -> PREMIUM_ROLE.equals(user.getRole()))
-                .orElse(false);
-    }
-
     // 게시글 수정
     @Transactional
     public void updatePost(
@@ -431,5 +422,15 @@ public class PostService {
         double longitudeGap = region.getLongitude().subtract(longitude).doubleValue()
                 * Math.cos(Math.toRadians(latitude.doubleValue()));
         return Math.hypot(latitudeGap, longitudeGap);
+    }
+
+    // 유료회원 또는 관리자 여부
+    private boolean isPremiumOrAdmin(Long userId) {
+        if (userId == null) {
+            return false;
+        }
+        return authRepository.findById(userId)
+                .map(user -> PREMIUM_ROLE.equals(user.getRole()) || ADMIN_ROLE.equals(user.getRole()))
+                .orElse(false);
     }
 }
