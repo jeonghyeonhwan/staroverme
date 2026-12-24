@@ -55,6 +55,9 @@ public enum ErrorCode {
 
     // 알림 : 1800 ~ 1899
 
+    // 날씨 : 1900~ 1999
+    WEATHER_API_ERROR(HttpStatus.BAD_GATEWAY, 1900, "날씨 정보를 가져오지 못했습니다."),
+
     ;   // ENUM 상수 끝
 
     private final HttpStatus status;

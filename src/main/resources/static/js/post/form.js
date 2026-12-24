@@ -82,7 +82,7 @@
         renderPhotos();
     }
 
-    // 새로 고른 추가 사진을 대표로 바꿈 (대표였던 새 사진은 추가 사진으로 내려감)
+    // 추가 사진을 대표로 바꿈 (대표였던 사진은 추가 사진으로 내려감)
     function promote(photo) {
         const index = photoList.indexOf(photo);
         if (representative) {
@@ -95,7 +95,10 @@
     }
 
     function removeRepresentative() {
-        representative = null;  // 저장된 대표 사진은 새 대표 사진을 보내면 서버가 지움
+        if (representative.photoId) {
+            deletePhotoIdList.push(representative.photoId);
+        }
+        representative = null;
         renderPhotos();
     }
 
@@ -139,15 +142,12 @@
 
         byId("photoBox").replaceChildren(...photoList.map(photo => {
             const item = createPhotoItem(photo, () => removePhoto(photo));
-            // 저장된 사진끼리 대표를 바꾸는 API는 없어서, 새로 고른 사진만 대표로 바꿀 수 있음
-            if (photo.file && !representative?.photoId) {
-                const promoteButton = document.createElement("button");
-                promoteButton.type = "button";
-                promoteButton.className = "post-photo-promote";
-                promoteButton.textContent = "대표로";
-                promoteButton.addEventListener("click", () => promote(photo));
-                item.append(promoteButton);
-            }
+            const promoteButton = document.createElement("button");
+            promoteButton.type = "button";
+            promoteButton.className = "post-photo-promote";
+            promoteButton.textContent = "대표로";
+            promoteButton.addEventListener("click", () => promote(photo));
+            item.append(promoteButton);
             return item;
         }));
         byId("photoCount").textContent = photoList.length;
@@ -316,6 +316,7 @@
         };
         if (postId) {
             request.deletePhotoIdList = deletePhotoIdList;
+            request.representativePhotoId = representative.photoId ?? null;     // 새 사진이 대표면 null
         }
 
         const formData = new FormData();
