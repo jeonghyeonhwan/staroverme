@@ -56,5 +56,13 @@ light-pollution:
 kakao:
   javascript-key: ${KAKAO_JAVASCRIPT_KEY}
 
+data-go-kr:
+  api-key: ${DATA_GO_KR_API_KEY:}
+  kma-base-url: https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0
+  air-base-url: https://apis.data.go.kr/B552584/ArpltnInforInqireSvc
+
+open-meteo:
+  base-url: https://api.open-meteo.com/v1/forecast
+
 tour-api:
   service-key: ${TOUR_API_KEY}
