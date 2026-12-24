@@ -78,23 +78,11 @@ async function loadNearbyPosts() {
 
 loadNearbyPosts();
 
-async function loadSpotObservationIndex() {
-    const box = document.getElementById('spotObservationIndex');
-    if (!box) {
-        return;
-    }
-
-    const response = await fetch(`/api/light-pollution/${box.dataset.regionId}`);
-    if (!response.ok) {
-        box.textContent = '아직 수집된 관측 정보가 없습니다.';
-        return;
-    }
-
-    const data = await response.json();
-    box.textContent = `광공해 ${Number(data.lightValue).toFixed(2)}`;
-}
-
-loadSpotObservationIndex();
+const spotObservationIndex = document.getElementById('spotObservationIndex');
+loadObservationIndex(spotObservationIndex, spotObservationIndex?.dataset.regionId)
+    .catch(() => {
+        spotObservationIndex.textContent = '아직 수집된 관측 정보가 없습니다.';
+    });
 
 const favoriteSpotButton = document.getElementById('favoriteSpotButton');
 

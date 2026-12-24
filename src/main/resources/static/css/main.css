@@ -330,3 +330,10 @@
 .observation-spot-card:hover {
     background-color: #f3f7ff;
 }
+
+.observation-index-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 12px 0;
+    border-bottom: 1px solid #eef1f5;
+}

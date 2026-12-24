@@ -18,4 +18,9 @@ public class ObservationSpotViewController {
         model.addAttribute("spot", observationSpotService.getObservationSpot(spotId));
         return "spot/detail";
     }
+
+    @GetMapping("/spots")
+    public String observationSpotList() {
+        return "spot/list";
+    }
 }

@@ -138,3 +138,59 @@
 .nearby-post-section {
     overflow: hidden;
 }
+.spot-list-page {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+}
+
+.spot-region-filter {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 8px;
+}
+
+.spot-region-filter button {
+    flex: 0 0 auto;
+    padding: 10px 16px;
+    border: 1px solid #ddd;
+    border-radius: 999px;
+    background: #fff;
+    cursor: pointer;
+}
+
+.spot-region-filter button.active {
+    border-color: #111;
+    background: #111;
+    color: #fff;
+}
+
+.spot-list {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-top: 24px;
+}
+
+.spot-list-card {
+    padding: 22px;
+    border: 1px solid #e5e8ee;
+    border-radius: 16px;
+    color: inherit;
+    text-decoration: none;
+}
+
+.spot-list-card:hover {
+    background: #f3f7ff;
+}
+
+.spot-list-card h2 {
+    margin: 0 0 8px;
+    font-size: 20px;
+}
+
+.spot-list-card p {
+    margin: 0;
+    color: #666;
+}

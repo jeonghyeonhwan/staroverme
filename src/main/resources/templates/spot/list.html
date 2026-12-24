@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>관측 명소</title>
+    <link rel="stylesheet" th:href="@{/css/header.css}">
+    <link rel="stylesheet" th:href="@{/css/spot.css}">
+</head>
+<body>
+
+<div th:replace="~{fragments/header :: header}"></div>
+
+<main class="spot-list-page">
+    <h1>관측 명소</h1>
+
+    <div class="spot-region-filter">
+        <button type="button" class="active" data-region-id="">전국</button>
+        <button type="button" data-region-id="1">서울특별시</button>
+        <button type="button" data-region-id="2">강원 춘천시</button>
+        <button type="button" data-region-id="3">강원 강릉시</button>
+        <button type="button" data-region-id="4">경북 안동시</button>
+        <button type="button" data-region-id="5">대전광역시</button>
+        <button type="button" data-region-id="6">충북 청주시</button>
+        <button type="button" data-region-id="7">전북 전주시</button>
+        <button type="button" data-region-id="8">대구광역시</button>
+        <button type="button" data-region-id="9">부산광역시</button>
+        <button type="button" data-region-id="10">제주특별자치도</button>
+    </div>
+
+    <div id="spotList" class="spot-list"></div>
+</main>
+
+<script th:src="@{/js/spot/list.js}"></script>
+</body>
+</html>

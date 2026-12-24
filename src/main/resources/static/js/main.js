@@ -78,50 +78,12 @@ function renderSelectedPost(post) {
     box.append(title, meta, link);
 }
 
-async function loadObservationIndex(regionId, requestId) {
+async function loadMainObservationIndex(regionId, requestId) {
     const box = document.getElementById('observationIndex');
-    if (!box) {
-        return;
-    }
-
-    const url = regionId
-        ? `/api/light-pollution/${regionId}`
-        : '/api/light-pollution';
-
-    const response = await fetch(url);
-    if (!response.ok) {
-        throw new Error('관측 정보를 불러오지 못했습니다.');
-    }
-
-    const data = await response.json();
+    await loadObservationIndex(box, regionId);
     if (requestId !== regionRequestId) {
-        return;
+        box.replaceChildren();
     }
-    const list = Array.isArray(data) ? data : [data];
-    const values = list
-        .map(item => Number(item.lightValue))
-        .filter(value => !Number.isNaN(value));
-
-    if (values.length === 0) {
-        box.textContent = '아직 수집된 관측 정보가 없습니다.';
-        return;
-    }
-
-    const average = values.reduce((sum, value) => sum + value, 0) / values.length;
-
-    box.innerHTML = '';
-
-    const row = document.createElement('div');
-    row.className = 'observation-index-row';
-
-    const name = document.createElement('span');
-    name.textContent = regionId ? '광공해' : '광공해 평균';
-
-    const value = document.createElement('strong');
-    value.textContent = average.toFixed(2);
-
-    row.append(name, value);
-    box.appendChild(row);
 }
 
 async function loadObservationSpots(regionId) {
@@ -175,7 +137,7 @@ function loadRegionContent(regionId) {
     document.getElementById('popularPostList').replaceChildren();
     document.getElementById('observationIndex').replaceChildren();
     loadPopularPosts(regionId, requestId).catch(error => console.error('인기 사진 조회 실패', error));
-    loadObservationIndex(regionId, requestId).catch(error => {
+    loadMainObservationIndex(regionId, requestId).catch(error => {
         if (requestId === regionRequestId) {
             document.getElementById('observationIndex').textContent = error.message;
         }
