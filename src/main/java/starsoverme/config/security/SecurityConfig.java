@@ -1,5 +1,6 @@
 package starsoverme.config.security;
 // 작성자 : 박도영, 작성일 : 2026-12-19, 수정일 : 2026-12-20
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -40,7 +41,15 @@ public class SecurityConfig {
                         .requestMatchers("/**")
                         .permitAll() // TODO 배포 전 삭제 필수) 개발 중 다른 파트 테스트 용
                         .anyRequest().authenticated()
-                ).addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
+                ).addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
+//                .exceptionHandling(ex -> ex.authenticationEntryPoint((request, response, e) -> {  // TODO 일단 RT 필터링 작동 검사 후 사용
+//                    if (request.getRequestURI().startsWith("/api/")) {
+//                        response.sendError(HttpServletResponse.SC_UNAUTHORIZED);  // API는 401
+//                    } else {
+//                        response.sendRedirect("/login");                          // 화면은 로그인 페이지로
+//                    }
+//                }))
+        ;
         return http.build();
     }
 
