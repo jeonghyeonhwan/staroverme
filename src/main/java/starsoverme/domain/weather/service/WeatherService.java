@@ -7,7 +7,9 @@ import org.springframework.transaction.annotation.Transactional;
 import starsoverme.domain.region.entity.RegionEntity;
 import starsoverme.domain.region.repository.RegionRepository;
 import starsoverme.domain.weather.client.WeatherClient;
+import starsoverme.domain.weather.converter.WeatherConverter;
 import starsoverme.domain.weather.dto.ForecastResponse;
+import starsoverme.domain.weather.dto.WeatherResponse;
 import starsoverme.domain.weather.entity.WeatherInfoEntity;
 import starsoverme.domain.weather.repository.WeatherInfoRepository;
 import starsoverme.exceptions.BusinessException;
@@ -19,6 +21,7 @@ import starsoverme.exceptions.ErrorCode;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -39,14 +42,25 @@ public class WeatherService {
         for (RegionEntity region : regionRepository.findAll()) {
             try {
                 collect(region);
-                collectAir(region);
                 collectCloud(region);
+                collectAir(region);
                 log.info("[날씨 수집] {} 완료", region.getRegionName());
             } catch (BusinessException e) {
                 // 한 지역이 실패해도 나머지는 계속 (실패한 지역은 전에 저장한 값 유지)
                 log.error("[날씨 수집] {} 실패", region.getRegionName());
             }
         }
+    }
+
+    // 지역 한 곳의 현재 날씨 조회
+    @Transactional(readOnly = true)
+    public WeatherResponse getCurrentWeather(Long regionId) {
+        LocalDateTime currentHour = LocalDateTime.now().truncatedTo(ChronoUnit.HOURS);
+
+        return weatherInfoRepository
+                .findFirstByRegionIdAndTargetAtGreaterThanEqualOrderByTargetAtAsc(regionId, currentHour)
+                .map(WeatherConverter::toResponse)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_WEATHER));
     }
 
     private void collect(RegionEntity region) {
