@@ -8,7 +8,7 @@ const visibilityHelp = {
 
 function showArchiveError(error) {
     document.getElementById('mapMessage').textContent = mapErrorMessage(error);
-    document.getElementById('subscriptionLink').hidden = error.code !== 1702;
+    document.getElementById('subscriptionLink').hidden = error.code !== 1704;
     document.getElementById('mapNotice').hidden = false;
     document.querySelector('.map-layout').hidden = true;
     document.querySelector('.map-archive').hidden = true;
@@ -38,7 +38,7 @@ function setupSharing(visibility) {
             status.textContent = visibilityHelp[visibility];
         } catch (error) {
             select(visibility);
-            if (error.code === 1702) showArchiveError(error);
+            if (error.code === 1704) showArchiveError(error);
             status.textContent = mapErrorMessage(error);
         } finally {
             options.disabled = false;
@@ -158,7 +158,7 @@ async function saveVisibility(photo, checkbox, status) {
         photo.mapVisible = mapVisible;
         status.textContent = '';
     } catch (error) {
-        if (error.code === 1702) showArchiveError(error);
+        if (error.code === 1704) showArchiveError(error);
         checkbox.checked = photo.mapVisible;
         // 저장 실패 시 재요청 없이 마커만 복구
         checkbox.dispatchEvent(new Event('input'));

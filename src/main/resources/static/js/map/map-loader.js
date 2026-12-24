@@ -4,7 +4,7 @@ const MAP_TIMEOUT_MS = 10_000;
 function mapErrorMessage(error) {
     return Number.isInteger(error?.code) && error.code >= 1000
         ? `[${error.code}] ${error.message}`
-        : '[1712] 지도 요청에 실패했습니다. 잠시 후 다시 시도해 주세요.';
+        : '[1714] 지도 요청에 실패했습니다. 잠시 후 다시 시도해 주세요.';
 }
 
 async function mapRequest(url, options = {}) {
@@ -22,7 +22,7 @@ async function mapRequest(url, options = {}) {
 async function loadKakaoMap() {
     const {kakaoJavascriptKey} = await mapRequest('/api/map/config');
     if (!kakaoJavascriptKey) {
-        throw Object.assign(new Error('지도 설정을 불러올 수 없습니다.'), {code: 1707});
+        throw Object.assign(new Error('지도 설정을 불러올 수 없습니다.'), {code: 1709});
     }
     return new Promise((resolve, reject) => {
         const script = document.createElement('script');
@@ -31,7 +31,7 @@ async function loadKakaoMap() {
 
         // SDK 파일 다운로드부터 지도 초기화 준비까지 10초로 제한
         const timer = setTimeout(() => {
-            finish(1711, '카카오맵 응답 시간이 초과되었습니다. 잠시 후 다시 시도해 주세요.');
+            finish(1713, '카카오맵 응답 시간이 초과되었습니다. 잠시 후 다시 시도해 주세요.');
         }, MAP_TIMEOUT_MS);
 
         function finish(code, message) {
@@ -45,7 +45,7 @@ async function loadKakaoMap() {
             }
         }
 
-        const fail = () => finish(1710, '카카오맵을 불러오지 못했습니다.');
+        const fail = () => finish(1712, '카카오맵을 불러오지 못했습니다.');
         script.onerror = fail;
         script.onload = () => {
             try {
