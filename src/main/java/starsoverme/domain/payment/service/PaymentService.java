@@ -1,8 +1,11 @@
 package starsoverme.domain.payment.service;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.RestClientException;
 import starsoverme.domain.auth.entity.AuthEntity;
 import starsoverme.domain.auth.repository.AuthRepository;
 import starsoverme.domain.payment.client.TossPaymentClient;
@@ -11,6 +14,7 @@ import starsoverme.domain.payment.dto.BillingKeyIssueResponse;
 import starsoverme.domain.payment.dto.BillingPaymentRequest;
 import starsoverme.domain.payment.dto.BillingPaymentResponse;
 import starsoverme.domain.payment.dto.CustomerKeyResponse;
+import starsoverme.domain.payment.dto.TossErrorResponse;
 import starsoverme.domain.payment.entity.BillingKeyEntity;
 import starsoverme.domain.payment.entity.PaymentEntity;
 import starsoverme.domain.payment.entity.SubscriptionEntity;
@@ -26,6 +30,7 @@ import java.time.OffsetDateTime;
 import java.util.UUID;
 
 // 작성자 : 조성식, 작성일 : 2026-12-24
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class PaymentService {
@@ -83,7 +88,16 @@ public class PaymentService {
         }
 
         // 3. 토스에서 빌링키를 발급받아 저장
-        BillingKeyIssueResponse billing = tossPaymentClient.issueBillingKey(request);
+        BillingKeyIssueResponse billing;
+        try {
+            billing = tossPaymentClient.issueBillingKey(request);
+        } catch (RestClientException e) {
+            //catch 순서를 바꾸면 안됨 아래 결재의 HttpClientErrorException은 RestClientException의 한 종류라서, 좁은 것을 먼저 써야 함
+
+            // 아직 결제 전이라 payment에 남길 기록은 없음
+            log.warn("[빌링키 발급 실패] userId : {}, 오류 종류 : {}", userId, e.getClass().getSimpleName());
+            throw new BusinessException(ErrorCode.BILLING_KEY_ISSUE_FAILED);
+        }
         BillingKeyEntity billingKey = billingKeyRepository.save(BillingKeyEntity.builder()
                 .userId(userId)
                 .customerKey(billing.getCustomerKey())
@@ -109,7 +123,22 @@ public class PaymentService {
                 .orderId(orderId)
                 .orderName(ORDER_NAME)
                 .build();
-        BillingPaymentResponse result = tossPaymentClient.payWithBillingKey(billing.getBillingKey(), paymentRequest);
+        BillingPaymentResponse result;
+        try {
+            result = tossPaymentClient.payWithBillingKey(billing.getBillingKey(), paymentRequest);
+        } catch (HttpClientErrorException e) {
+            // 4xx : 토스가 거절함 → 결제되지 않은 것이 확실하므로 FAILED로 저장
+            TossErrorResponse error = e.getResponseBodyAs(TossErrorResponse.class); // 오류 JSON을 DTO로 변환
+            payment.fail(error.getCode(), error.getMessage());
+            paymentRepository.save(payment);
+            log.warn("[결제 실패] orderId : {}, code : {}", orderId, error.getCode());
+            throw new BusinessException(ErrorCode.PAYMENT_FAILED); // 여기서 멈추므로 구독, 등급은 바뀌지 않음
+        } catch (RestClientException e) {
+            // 5xx, 타임아웃 : 결제됐는지 알 수 없음 → FAILED로 바꾸지 않고 READY로 둠
+            // e나 e.getMessage()는 로그에 남기지 않음 : 주소에 빌링키가 들어 있을 수 있음
+            log.error("[결제 결과 확인 필요] orderId : {}, 오류 종류 : {}", orderId, e.getClass().getSimpleName());
+            throw new BusinessException(ErrorCode.PAYMENT_RESULT_UNKNOWN);
+        }
 
         // 6. 결제에 성공했으니 구독을 만듦 (시작일, 만료일은 엔티티 안에서 자동으로 계산)
         SubscriptionEntity subscription = subscriptionRepository.save(SubscriptionEntity.builder()

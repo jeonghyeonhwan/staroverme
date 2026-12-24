@@ -48,6 +48,9 @@ public enum ErrorCode {
     // 결제 : 1600 ~ 1699
     DUPLICATE_SUBSCRIPTION(HttpStatus.CONFLICT, 1600, "이미 구독 중입니다."),
     CUSTOMER_KEY_MISMATCH(HttpStatus.BAD_REQUEST, 1601, "고객 정보가 일치하지 않습니다."),
+    PAYMENT_FAILED(HttpStatus.BAD_REQUEST, 1602, "결제에 실패했습니다. 카드 상태를 확인해 주세요."),
+    PAYMENT_RESULT_UNKNOWN(HttpStatus.BAD_GATEWAY, 1603, "결제 결과를 확인하지 못했습니다. 다시 결제하지 말고 관리자에게 문의해 주세요."),
+    BILLING_KEY_ISSUE_FAILED(HttpStatus.BAD_GATEWAY, 1604, "카드 등록에 실패했습니다. 다시 시도해 주세요."),
 
     // 지도 : 1700 ~ 1799
     LIGHT_POLLUTION_API_ERROR(HttpStatus.BAD_GATEWAY, 1700, "빛공해 정보를 가져오지 못했습니다."),

@@ -75,6 +75,8 @@ public class TossPaymentClient {
     public BillingPaymentResponse payWithBillingKey(String billingKey, BillingPaymentRequest request) {
         BillingPaymentResponse response = restClient.post()
                 .uri("/v1/billing/{billingKey}", billingKey)
+                //.header("TossPayments-Test-Code", "REJECT_CARD_PAYMENT") // TODO 실패 테스트용.
+                //.header("TossPayments-Test-Code", "FAILED_INTERNAL_SYSTEM_PROCESSING") // TODO 실패 테스트용.
                 .body(request)
                 .retrieve()
                 .body(BillingPaymentResponse.class);
