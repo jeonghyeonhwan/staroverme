@@ -34,7 +34,7 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 public class PaymentService {
-    private static final int MONTHLY_PRICE = 4900;
+    public static final int MONTHLY_PRICE = 4900; // 구독 화면에도 표시하므로 public
     private static final String ORDER_NAME = "Stars Over Me 월 구독";   // 토스와 DB에 똑같이 쓰려고 상수로 뺌
 
     // 회원 등급 값. 오타를 막으려고 상수로 뺌 (DB에 저장되는 글자와 똑같아야 함)
