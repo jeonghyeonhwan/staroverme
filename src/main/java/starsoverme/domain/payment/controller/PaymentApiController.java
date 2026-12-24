@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import starsoverme.domain.payment.dto.BillingKeyIssueRequest;
+import starsoverme.domain.payment.dto.CustomerKeyResponse;
 import starsoverme.domain.payment.service.PaymentService;
 
 // 작성자 : 조성식, 작성일 : 2026-12-24
@@ -29,5 +30,13 @@ public class PaymentApiController {
 
         paymentService.subscribe(userId, request);
         return ResponseEntity.ok().build();
+    }
+
+    // 고객키 받기(고객키가 없으면 새로 저장하므로 GET이 아니라 POST 사용)
+    @PostMapping("/customer-key")
+    public ResponseEntity<CustomerKeyResponse> getOrCreateCustomerKey(
+            @Parameter(hidden = true)
+            @AuthenticationPrincipal Long userId) {
+        return ResponseEntity.ok(paymentService.getOrCreateCustomerKey(userId));
     }
 }

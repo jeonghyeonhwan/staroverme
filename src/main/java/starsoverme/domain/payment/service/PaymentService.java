@@ -2,11 +2,15 @@ package starsoverme.domain.payment.service;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import starsoverme.domain.auth.entity.AuthEntity;
+import starsoverme.domain.auth.repository.AuthRepository;
 import starsoverme.domain.payment.client.TossPaymentClient;
 import starsoverme.domain.payment.dto.BillingKeyIssueRequest;
 import starsoverme.domain.payment.dto.BillingKeyIssueResponse;
 import starsoverme.domain.payment.dto.BillingPaymentRequest;
 import starsoverme.domain.payment.dto.BillingPaymentResponse;
+import starsoverme.domain.payment.dto.CustomerKeyResponse;
 import starsoverme.domain.payment.entity.BillingKeyEntity;
 import starsoverme.domain.payment.entity.PaymentEntity;
 import starsoverme.domain.payment.entity.SubscriptionEntity;
@@ -34,6 +38,26 @@ public class PaymentService {
     private final PaymentRepository paymentRepository;
     private final SubscriptionRepository subscriptionRepository;
 
+    private final AuthRepository authRepository; // 회원의 고객키를 읽고 저장하려고 사용
+
+    // 회원의 고객키를 돌려줌. 없으면 새로 만들어 저장
+    // @Transactional : 조회한 엔티티의 값을 바꾸면 메서드가 끝날 때 자동으로 DB에 저장됨 → save()가 필요 없음(메서드 안의 DB 작업을 하나로 묶어서, 전부 성공하거나 전부 취소되게 하는 어노테이션)
+    // (토스를 호출하지 않는 짧은 DB 작업이라 subscribe와 달리 붙여도 됨)
+    @Transactional
+    public CustomerKeyResponse getOrCreateCustomerKey(Long userId) {
+        if (userId == null) {
+            throw new BusinessException(ErrorCode.LOGIN_REQUIRED);
+        }
+
+        AuthEntity user = authRepository.findById(userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_USER));// DB에서 회원 조회
+
+        // 이미 고객키가 있으면 엔티티 안에서 무시함 → 회원마다 한 번만 저장됨
+        user.assignCustomerKey(UUID.randomUUID().toString());// 값만 바꿈
+
+        return new CustomerKeyResponse(user.getCustomerKey());
+    }// 메서드가 끝날 때 JPA가 바뀐 값을 찾아 UPDATE를 자동 실행
+
     // 빌링키 발급 → 첫 결제 → 구독 시작
     // @Transactional을 붙이지 않음 : 붙이면 결제가 실패했을 때 앞에서 저장한 결제 기록까지 취소됨
     public void subscribe(Long userId, BillingKeyIssueRequest request) {
@@ -45,6 +69,13 @@ public class PaymentService {
         // 2. 이미 구독 중이면 중단 (돈이 두 번 나가지 않도록 토스에 요청하기 전에 확인)
         if (subscriptionRepository.existsByUserIdAndStatus(userId, SubscriptionStatus.ACTIVE)) {
             throw new BusinessException(ErrorCode.DUPLICATE_SUBSCRIPTION);
+        }
+
+        // 돌아온 고객키가 로그인한 회원의 것인지 확인 (다르면 토스에 요청하지 않고 중단)
+        AuthEntity user = authRepository.findById(userId)
+                                        .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_USER));
+        if (!request.getCustomerKey().equals(user.getCustomerKey())) {
+            throw new BusinessException(ErrorCode.CUSTOMER_KEY_MISMATCH);
         }
 
         // 3. 토스에서 빌링키를 발급받아 저장

@@ -47,6 +47,7 @@ public enum ErrorCode {
 
     // 결제 : 1600 ~ 1699
     DUPLICATE_SUBSCRIPTION(HttpStatus.CONFLICT, 1600, "이미 구독 중입니다."),
+    CUSTOMER_KEY_MISMATCH(HttpStatus.BAD_REQUEST, 1601, "고객 정보가 일치하지 않습니다."),
 
     // 지도 : 1700 ~ 1799
     LIGHT_POLLUTION_API_ERROR(HttpStatus.BAD_GATEWAY, 1700, "빛공해 정보를 가져오지 못했습니다."),
