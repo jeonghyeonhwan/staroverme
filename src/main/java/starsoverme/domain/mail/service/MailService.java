@@ -3,6 +3,7 @@ package starsoverme.domain.mail.service;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import starsoverme.domain.mail.converter.MailConverter;
 import starsoverme.domain.mail.dto.MailMessage;
@@ -32,5 +33,15 @@ public class MailService {
     public void changeStatus(Long mailId, MailStatus status) {
         mailRepository.findById(mailId)
                 .ifPresent(mail -> mail.changeMailStatus(status));
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void publishFailed(Long mailId) {
+        mailRepository.updateStatusWhen(mailId, MailStatus.PENDING, MailStatus.FAILED);
+    }
+
+    @Transactional
+    public void sendFailed(Long mailId) {
+        mailRepository.updateStatusWhen(mailId, MailStatus.SENDING, MailStatus.FAILED);
     }
 }

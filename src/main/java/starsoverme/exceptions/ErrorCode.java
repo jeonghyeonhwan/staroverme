@@ -53,6 +53,9 @@ public enum ErrorCode {
 
     // 알림 : 1800 ~ 1899
 
+    // 메일 : 1900 ~ 1999
+    NOT_FOUND_MAIL(HttpStatus.NOT_FOUND, 1900, "해당 메일 정보가 없습니다."),
+
     ;   // ENUM 상수 끝
 
     private final HttpStatus status;
