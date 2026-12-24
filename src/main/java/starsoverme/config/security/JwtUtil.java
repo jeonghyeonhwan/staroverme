@@ -8,6 +8,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseCookie;
 import org.springframework.stereotype.Component;
+import starsoverme.exceptions.BusinessException;
+import starsoverme.exceptions.ErrorCode;
 
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
@@ -27,7 +29,7 @@ public class JwtUtil {
             @Value("${jwt.secret}") String secret,
             @Value("${jwt.expiration}") long expiration,
             @Value("${jwt.refreshExpiration}") long refreshExpiration
-            ) {
+    ) {
         this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
         this.expiration = expiration;
         this.refreshExpiration = refreshExpiration;
@@ -59,6 +61,7 @@ public class JwtUtil {
     // 로그아웃용 : 같은 이름의 쿠키를 maxAge 0 으로 덮어써 브라우저에서 삭제
     public ResponseCookie deleteRefreshTokenCookie() {
         log.info("[JWT] 리프레시 토큰 삭제");
+
         return ResponseCookie.from("refreshToken", "")
                 .httpOnly(true)
                 .secure(false)        // 배포(HTTPS) 시 true
@@ -75,6 +78,7 @@ public class JwtUtil {
         return Jwts.builder()
                 .subject(userId.toString())
                 .claim("role", role)
+                .claim("type", "access")
                 .issuedAt(new Date())
                 .expiration(new Date(System.currentTimeMillis() + expiration))
                 .signWith(key)
@@ -104,13 +108,18 @@ public class JwtUtil {
                 .build();
     }
 
-    // 토큰 검증 메서드
-    public Claims validateToken(String token) {
+    // 토큰 검증 메서드 | type = "access", "refresh"
+    public Claims validateToken(String token, String type) {
         log.info("[JWT] 토큰 검증");
-        return Jwts.parser()
+        Claims claims = Jwts.parser()
                 .verifyWith(key)
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();
+
+        if (type != null && !type.equals(claims.get("type", String.class))) {
+            throw new BusinessException(ErrorCode.INVALID_TOKEN);
+        }
+        return claims;
     }
 }
