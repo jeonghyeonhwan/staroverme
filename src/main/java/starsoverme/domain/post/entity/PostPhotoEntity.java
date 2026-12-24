@@ -63,6 +63,10 @@ public class PostPhotoEntity {
         this.sigungu = sigungu;
     }
 
+    public void changeMapVisible(boolean mapVisible) {
+        this.mapVisible = mapVisible;
+    }
+
     // 대표 사진 여부 변경
     public void changeRepresentative(boolean representative) {
         this.representative = representative;

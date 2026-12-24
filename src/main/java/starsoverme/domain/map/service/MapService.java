@@ -1,20 +1,28 @@
+// 지도 기능 주석 작성자 : 정몽현, 작성일 : 2026-12-24
 package starsoverme.domain.map.service;
 
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import starsoverme.domain.auth.entity.AuthEntity;
+import starsoverme.domain.auth.repository.AuthRepository;
+import starsoverme.domain.follow.repository.FollowRepository;
 import starsoverme.domain.map.converter.MapConverter;
 import starsoverme.domain.map.dto.MapPhotoMarkerResponse;
 import starsoverme.domain.map.dto.MapPostMarkerResponse;
 import starsoverme.domain.map.dto.MapRegionResponse;
+import starsoverme.domain.map.entity.MapVisibility;
+import starsoverme.domain.map.entity.PersonalMapEntity;
 import starsoverme.domain.map.repository.MapRepository;
+import starsoverme.domain.map.repository.PersonalMapRepository;
 import starsoverme.domain.post.entity.PostPhotoEntity;
 import starsoverme.domain.post.entity.PostStatus;
 import starsoverme.domain.post.entity.PostVisibility;
 import starsoverme.domain.region.repository.RegionRepository;
+import starsoverme.exceptions.BusinessException;
+import starsoverme.exceptions.ErrorCode;
 
 import java.util.List;
 
@@ -22,9 +30,15 @@ import java.util.List;
 @RequiredArgsConstructor
 public class MapService {
 
-    private static final int MARKER_SIZE = 12;
+    // 구독 연동 전 로컬 테스트용 무료 회원 허용 여부 (기본값은 구독 제한)
+    @Value("${MAP_ALLOW_FREE_ACCESS:false}")
+    private boolean allowFreeAccess;
+
     private final MapRepository mapRepository;
     private final RegionRepository regionRepository;
+    private final PersonalMapRepository personalMapRepository;
+    private final AuthRepository authRepository;
+    private final FollowRepository followRepository;
 
     // 지역 필터와 지도 이동에 사용할 대표 좌표
     @Transactional(readOnly = true)
@@ -34,65 +48,98 @@ public class MapService {
                 .toList();
     }
 
-    // 메인 지도 인기 사진 마커 조회
+    // 전국은 지역별 인기 사진 한 장, 특정 지역은 공개 게시글의 모든 사진
     @Transactional(readOnly = true)
     public List<MapPostMarkerResponse> getPopularMarkers(Long regionId) {
 
-        Pageable pageable = PageRequest.of(0, MARKER_SIZE);
-
-        List<PostPhotoEntity> photoList = mapRepository.findPopularMarkers(
-                PostStatus.NORMAL,
-                PostVisibility.PUBLIC,
-                regionId,
-                pageable
-        );
+        List<PostPhotoEntity> photoList = regionId == null
+                ? mapRepository.findNationalMarkers(PostStatus.NORMAL, PostVisibility.PUBLIC)
+                : mapRepository.findRegionMarkers(PostStatus.NORMAL, PostVisibility.PUBLIC, regionId);
 
         return photoList.stream()
                 .map(MapConverter::toMarkerResponse)
                 .toList();
     }
 
-    public List<MapPhotoMarkerResponse> findAll(){
-        // 황매산 임시데이터
-        MapPhotoMarkerResponse photo1 = MapPhotoMarkerResponse.builder()
-                .postId(1L)
-                .title("경상남도 합천 황매산")
-                .imageUrl("/images/post1_main.jpg")
-                .location("황매산")
-                .shootingTime("22:30")
-                .description("밤 하늘 촬영")
-                .latitude(35.495)
-                .longitude(127.974)
-                .postUrl("https://www.travie.com/news/articleView.html?idxno=19887")
-                .build();
+    @Transactional(readOnly = true)
+    public List<MapPhotoMarkerResponse> getArchivePhotos(Long userId) {
+        requireManager(activeMember(userId));
+        return mapRepository.findArchivePhotos(userId, PostStatus.NORMAL).stream()
+                .map(MapConverter::toArchivePhoto)
+                .toList();
+    }
 
-        // 함백산 사진 데이터
-        MapPhotoMarkerResponse photo2 = MapPhotoMarkerResponse.builder()
-                .postId(2L)
-                .title("강원도 정선군 함백산")
-                .imageUrl("/images/post2_main.jpg")
-                .location("함백산")
-                .shootingTime("23:30")
-                .description("밤하늘 촬영")
-                .latitude(37.1617)
-                .longitude(128.9175)
-                .postUrl("https://www.travie.com/news/articleView.html?idxno=19887")
-                .build();
+    @Transactional
+    public boolean updateMapVisibility(Long userId, Long photoId, boolean mapVisible) {
+        requireManager(activeMember(userId));
+        var photo = mapRepository.findArchivePhoto(userId, photoId, PostStatus.NORMAL);
+        if (photo.isEmpty()) {
+            return false;
+        }
+        photo.get().changeMapVisible(mapVisible);
+        return true;
+    }
 
-        // 벗고개 사진 데이터
-        MapPhotoMarkerResponse photo3 = MapPhotoMarkerResponse.builder()
-                .postId(3L)
-                .title("경기도 양평 벗고개")
-                .imageUrl("/images/post3_main.jpg")
-                .location("벗고개")
-                .shootingTime("00:30")
-                .description("밤하늘 촬영")
-                .latitude(37.4426)
-                .longitude(127.7667)
-                .postUrl("https://www.travie.com/news/articleView.html?idxno=19887")
-                .build();
+    @Transactional(readOnly = true)
+    public MapVisibility getArchiveVisibility(Long userId) {
+        requireManager(activeMember(userId));
+        return visibilityOf(userId);
+    }
 
+    @Transactional
+    public void changeArchiveVisibility(Long userId, MapVisibility visibility) {
+        if (visibility == null) throw new BusinessException(ErrorCode.INVALID_MAP_VISIBILITY);
+        AuthEntity owner = personalMapRepository.lockOwner(userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.LOGIN_REQUIRED));
+        requireManager(owner);
+        personalMapRepository.findFirstByUserIdOrderByMapIdDesc(userId).ifPresentOrElse(
+                map -> map.changeVisibility(visibility),
+                () -> personalMapRepository.save(new PersonalMapEntity(userId, visibility))
+        );
+    }
 
-        return List.of(photo1,photo2,photo3);
+    @Transactional(readOnly = true)
+    public List<MapPhotoMarkerResponse> getSharedPhotos(Long viewerId, Long ownerId) {
+        AuthEntity viewer = activeMember(viewerId);
+        boolean mine = viewerId.equals(ownerId);
+        AuthEntity owner = mine ? viewer : authRepository.findById(ownerId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_PERSONAL_MAP));
+        if (!"ACTIVE".equals(owner.getStatus()) || !canManage(owner)) {
+            throw new BusinessException(ErrorCode.NOT_FOUND_PERSONAL_MAP);
+        }
+        MapVisibility visibility = visibilityOf(ownerId);
+        boolean following = !mine && followRepository.existsByFromUserIdAndToUserId(viewerId, ownerId);
+        if (!mine && (visibility == MapVisibility.PRIVATE
+                || (visibility == MapVisibility.FOLLOWER && !following))) {
+            throw new BusinessException(ErrorCode.MAP_ACCESS_DENIED);
+        }
+
+        // 지도 전체 공개 시에도 게시글 공개 범위와 사진별 숨김 설정 유지
+        return mapRepository.findArchivePhotos(ownerId, PostStatus.NORMAL).stream()
+                .filter(PostPhotoEntity::isMapVisible)
+                .filter(photo -> mine || photo.getPost().getVisibility() == PostVisibility.PUBLIC
+                        || (following && photo.getPost().getVisibility() == PostVisibility.FOLLOWER))
+                .map(MapConverter::toArchivePhoto)
+                .toList();
+    }
+
+    private MapVisibility visibilityOf(Long ownerId) {
+        return personalMapRepository.findFirstByUserIdOrderByMapIdDesc(ownerId)
+                .map(PersonalMapEntity::getVisibility).orElse(MapVisibility.PRIVATE);
+    }
+
+    private AuthEntity activeMember(Long userId) {
+        return authRepository.findById(userId).filter(user -> "ACTIVE".equals(user.getStatus()))
+                .orElseThrow(() -> new BusinessException(ErrorCode.LOGIN_REQUIRED));
+    }
+
+    private boolean canManage(AuthEntity user) {
+        return "PREMIUM".equals(user.getRole()) || "ADMIN".equals(user.getRole())
+                || (allowFreeAccess && "FREE".equals(user.getRole()));
+    }
+
+    private void requireManager(AuthEntity user) {
+        if (!"ACTIVE".equals(user.getStatus())) throw new BusinessException(ErrorCode.LOGIN_REQUIRED);
+        if (!canManage(user)) throw new BusinessException(ErrorCode.MAP_SUBSCRIPTION_REQUIRED);
     }
 }
