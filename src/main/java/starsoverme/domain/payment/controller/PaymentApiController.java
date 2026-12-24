@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RestController;
 import starsoverme.domain.payment.dto.BillingKeyIssueRequest;
 import starsoverme.domain.payment.service.PaymentService;
 
+// 작성자 : 조성식, 작성일 : 2026-12-24
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/billing-keys")

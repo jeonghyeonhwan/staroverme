@@ -9,6 +9,7 @@ import starsoverme.domain.payment.dto.BillingPaymentRequest;
 
 import java.util.UUID;
 
+// 작성자 : 조성식, 작성일 : 2026-12-24
 @Service
 @RequiredArgsConstructor
 public class PaymentService {
