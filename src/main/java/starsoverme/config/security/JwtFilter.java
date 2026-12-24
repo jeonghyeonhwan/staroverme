@@ -54,7 +54,6 @@ public class JwtFilter extends OncePerRequestFilter {
         if (!authenticateByAccessToken(accessToken)) {
             if (refreshToken != null) {
                 reissueAccessToken(refreshToken, response);
-                log.info("[JWT] Access Token 재발급 성공.");
             }
 
         }
@@ -109,6 +108,7 @@ public class JwtFilter extends OncePerRequestFilter {
 
         // 현재 처리 후 추가 검증 없이 로그인 처리
         setAuthentication(user.getUserId(), user.getRole());
+        log.info("[JWT] Access Token 재발급 성공.");
     }
 
     // 토큰의 내용을 Spring Security 에 등록
