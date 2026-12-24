@@ -10,8 +10,6 @@ import org.springframework.stereotype.Component;
 import starsoverme.config.rabbitmq.RabbitmqConfig;
 import starsoverme.domain.mail.dto.MailMessage;
 import starsoverme.domain.mail.service.MailService;
-import starsoverme.exceptions.BusinessException;
-import starsoverme.exceptions.ErrorCode;
 
 
 @Slf4j
