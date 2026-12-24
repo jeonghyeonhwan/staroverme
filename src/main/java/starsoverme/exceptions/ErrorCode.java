@@ -50,6 +50,16 @@ public enum ErrorCode {
     // 지도 : 1700 ~ 1799
     LIGHT_POLLUTION_API_ERROR(HttpStatus.BAD_GATEWAY, 1700, "빛공해 정보를 가져오지 못했습니다."),
     NOT_FOUND_LIGHT_POLLUTION(HttpStatus.NOT_FOUND, 1701, "해당 지역의 빛공해 정보가 없습니다."),
+    MAP_SUBSCRIPTION_REQUIRED(HttpStatus.FORBIDDEN, 1702, "내 촬영 지도는 구독 후 이용할 수 있습니다."),
+    MAP_ACCESS_DENIED(HttpStatus.FORBIDDEN, 1703, "이 촬영 지도를 열람할 권한이 없습니다."),
+    INVALID_MAP_VISIBILITY(HttpStatus.BAD_REQUEST, 1704, "지도 공개 범위 또는 사진 표시 설정이 올바르지 않습니다."),
+    NOT_FOUND_MAP_PHOTO(HttpStatus.NOT_FOUND, 1705, "내 지도에서 해당 사진을 찾을 수 없습니다."),
+    NOT_FOUND_PERSONAL_MAP(HttpStatus.NOT_FOUND, 1706, "이용할 수 있는 촬영 지도가 없습니다."),
+    MAP_CONFIG_MISSING(HttpStatus.INTERNAL_SERVER_ERROR, 1707, "지도 설정을 불러올 수 없습니다."),
+    INVALID_MAP_PARAMETER(HttpStatus.BAD_REQUEST, 1708, "지도 요청 번호가 올바르지 않습니다."),
+    MAP_DATA_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, 1709, "지도 데이터를 처리하지 못했습니다. " +
+            "잠시 후 다시 시도해 주세요."),
+    // 브라우저 지도 오류 1710~1712는 map-loader.js에서 처리 (정몽현, 2026-12-24)
 
     // 알림 : 1800 ~ 1899
 

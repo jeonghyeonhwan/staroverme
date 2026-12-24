@@ -27,6 +27,7 @@
         <button type="button" data-region-id="10">제주특별자치도</button>
     </section>
 
+    <p id="mapStatus" role="status" hidden></p>
     <section class="main-top">
         <div id="mainMap" class="main-map"></div>
 
@@ -65,6 +66,8 @@
 
 <script th:src="@{/js/weather.js}"></script>
 <script th:src="@{/js/main.js}"></script>
+<script th:src="@{/js/map/map-loader.js}"></script>
+<script th:src="@{/js/map/photo-marker.js}"></script>
 <script th:src="@{/js/map/main-map.js}"></script>
 </body>
 </html>

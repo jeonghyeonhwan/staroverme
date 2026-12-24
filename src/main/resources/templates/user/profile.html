@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <!-- 작성자 : 박도영, 작성일 : 2026-12-23 -->
 <!-- SCR-06 다른 회원 프로필 -->
-<!-- TODO 소개글(회원 테이블에 칼럼 없음), 촬영 지도 탭(지도 파트 구현 후) 추가 -->
+<!-- TODO 소개글(회원 테이블에 칼럼 없음) -->
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -46,6 +46,7 @@
     <nav class="mypage-tabs" aria-label="회원 활동">
         <a href="#posts">게시글 <span data-count="postCount"></span></a>
         <a href="#comments">댓글 <span data-count="commentCount"></span></a>
+        <a id="profileMap" hidden>촬영 지도</a>
     </nav>
 
     <section data-panel="posts" aria-label="게시글" hidden>

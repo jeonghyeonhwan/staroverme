@@ -53,7 +53,7 @@ light-pollution:
   layer: viirs_2025
 
 kakao:
-  javascript-key: ${KAKAO_JAVASCRIPT_KEY}
+  javascript-key: ${KAKAO_JAVASCRIPT_KEY:}
 
 data-go-kr:
   api-key: ${DATA_GO_KR_API_KEY:}
@@ -64,4 +64,4 @@ open-meteo:
   base-url: https://api.open-meteo.com/v1/forecast
 
 tour-api:
-  service-key: ${TOUR_API_KEY}
+  service-key: ${TOUR_API_KEY:}
