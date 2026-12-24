@@ -27,7 +27,6 @@ public class TourApiClient {
                 .queryParam("MobileApp", "StarsOverMe")
                 .queryParam("_type", "json")
                 .queryParam("keyword", URLEncoder.encode(keyword, StandardCharsets.UTF_8))
-                .queryParam("contentTypeId", 12)
                 .queryParam("numOfRows", 100)
                 .queryParam("pageNo", 1)
                 .build(true)
@@ -70,11 +69,11 @@ public class TourApiClient {
         }
         if (address.startsWith("서울")) return 1L;
         if (address.contains("춘천")) return 2L;
-        if (address.contains("강릉")) return 3L;
-        if (address.contains("안동")) return 4L;
+        if (address.startsWith("강원")) return 3L;
+        if (address.startsWith("경상북도") || address.startsWith("경북")) return 4L;
         if (address.startsWith("대전")) return 5L;
-        if (address.contains("청주")) return 6L;
-        if (address.contains("전주")) return 7L;
+        if (address.startsWith("충청북도") || address.startsWith("충북")) return 6L;
+        if (address.startsWith("전북") || address.startsWith("전라북도")) return 7L;
         if (address.startsWith("대구")) return 8L;
         if (address.startsWith("부산")) return 9L;
         if (address.startsWith("제주")) return 10L;

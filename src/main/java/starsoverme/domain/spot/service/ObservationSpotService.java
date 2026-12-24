@@ -33,11 +33,26 @@ public class ObservationSpotService {
 
     @Transactional
     public int collectObservationSpots() {
-        List<String> keywords = List.of("천문대", "은하수", "별빛");
+        List<String> keywords = List.of("천문대", "은하수", "은하", "별빛", "밤하늘", "별자리");
         int savedCount = 0;
 
         for (String keyword : keywords) {
             for (Map<String, Object> item : tourApiClient.searchKeyword(keyword)) {
+                String contentTypeId = String.valueOf(item.get("contenttypeid"));
+                if (!contentTypeId.equals("12") && !contentTypeId.equals("14")) {
+                    continue;
+                }
+
+                String spotName = String.valueOf(item.get("title"));
+                if (!spotName.contains(keyword)) {
+                    continue;
+                }
+
+                if (spotName.contains("교") || spotName.contains("문화")
+                        || spotName.contains("문학")) {
+                    continue;
+                }
+
                 String tourContentId = String.valueOf(item.get("contentid"));
 
                 if (observationSpotRepository.findByTourContentId(tourContentId).isPresent()) {
@@ -53,7 +68,7 @@ public class ObservationSpotService {
 
                 ObservationSpotEntity spot = ObservationSpotEntity.builder()
                         .regionId(regionId)
-                        .spotName(String.valueOf(item.get("title")))
+                        .spotName(spotName)
                         .address(address)
                         .latitude(new BigDecimal(String.valueOf(item.get("mapy"))))
                         .longitude(new BigDecimal(String.valueOf(item.get("mapx"))))
@@ -77,11 +92,11 @@ public class ObservationSpotService {
         }
         if (address.startsWith("서울")) return 1L;
         if (address.contains("춘천")) return 2L;
-        if (address.contains("강릉")) return 3L;
-        if (address.contains("안동")) return 4L;
+        if (address.startsWith("강원")) return 3L;
+        if (address.startsWith("경상북도") || address.startsWith("경북")) return 4L;
         if (address.startsWith("대전")) return 5L;
-        if (address.contains("청주")) return 6L;
-        if (address.contains("전주")) return 7L;
+        if (address.startsWith("충청북도") || address.startsWith("충북")) return 6L;
+        if (address.startsWith("전북") || address.startsWith("전라북도")) return 7L;
         if (address.startsWith("대구")) return 8L;
         if (address.startsWith("부산")) return 9L;
         if (address.startsWith("제주")) return 10L;

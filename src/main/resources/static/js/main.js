@@ -153,13 +153,6 @@ async function loadObservationSpots(regionId) {
         const card = document.createElement('article');
         card.className = 'observation-spot-card';
 
-        if (spot.imageUrl) {
-            const img = document.createElement('img');
-            img.src = spot.imageUrl;
-            img.alt = spot.spotName;
-            card.appendChild(img);
-        }
-
         const title = document.createElement('h3');
         title.textContent = spot.spotName;
 
@@ -171,14 +164,6 @@ async function loadObservationSpots(regionId) {
     });
 }
 
-document.querySelectorAll('.region-filter button').forEach(button => {
-    button.addEventListener('click', () => {
-        document.querySelectorAll('.region-filter button').forEach(other => {
-            other.classList.toggle('active', other === button);
-        });
-        loadPopularPosts(button.dataset.regionId);
-        loadObservationIndex(button.dataset.regionId);
-        loadObservationSpots(button.dataset.regionId);
 const regionButtons = document.querySelectorAll('.region-filter button');
 
 function loadRegionContent(regionId) {
@@ -192,6 +177,7 @@ function loadRegionContent(regionId) {
             document.getElementById('observationIndex').textContent = error.message;
         }
     });
+    loadObservationSpots(regionId);
 }
 
 // 필터 버튼과 지도가 동일한 지역 선택 로직을 사용한다.

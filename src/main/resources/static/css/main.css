@@ -289,3 +289,35 @@
     color: #666666;
     font-size: 13px;
 }
+
+.observation-spot-list {
+    max-height: 720px;
+    overflow-y: auto;
+    padding-right: 6px;
+}
+
+.observation-spot-card {
+    padding: 12px 0;
+    border-bottom: 1px solid #eeeeee;
+}
+
+.observation-spot-card img {
+    width: 100%;
+    height: 120px;
+    object-fit: cover;
+    border-radius: 10px;
+}
+
+.observation-spot-card h3 {
+    margin: 8px 0 3px;
+    font-size: 15px;
+}
+
+.observation-spot-card p {
+    margin: 0;
+    color: #666666;
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
