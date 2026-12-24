@@ -47,7 +47,7 @@
     <section class="main-bottom">
         <section class="popular-posts">
             <div class="section-heading">
-                <h2>지역별 인기 사진</h2>
+                <h2>지역별 사진</h2>
                 <a th:href="@{/posts(sort=likes)}">더보기</a>
             </div>
             <div id="popularPostList" class="popular-post-list"></div>
@@ -56,13 +56,14 @@
         <section class="observation-spots">
             <div class="section-heading">
                 <h2>관측 명소</h2>
-                <a href="#">전체</a>
+                <a th:href="@{/spots}">전체</a>
             </div>
             <div id="observationSpotList" class="observation-spot-list"></div>
         </section>
     </section>
 </main>
 
+<script th:src="@{/js/common/observation-index.js}"></script>
 <script th:src="@{/js/weather.js}"></script>
 <script th:src="@{/js/main.js}"></script>
 <script th:src="@{/js/map/main-map.js}"></script>
