@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="${spot.spotName}">관측 명소</title>
+    <link rel="stylesheet" th:href="@{/css/header.css}">
+    <link rel="stylesheet" th:href="@{/css/spot.css}">
+</head>
+<body>
+
+<div th:replace="~{fragments/header :: header}"></div>
+
+<main class="spot-detail-page">
+    <div class="spot-title-row">
+        <div>
+            <h1 th:text="${spot.spotName}">명소 이름</h1>
+            <p class="spot-address" th:text="${spot.address}">주소</p>
+        </div>
+        <button id="favoriteSpotButton" type="button"
+                th:data-spot-id="${spot.spotId}">관심 관측지 등록</button>
+    </div>
+
+    <div class="spot-top-grid">
+        <div id="spotMap" class="spot-map"
+             th:data-latitude="${spot.latitude}"
+             th:data-longitude="${spot.longitude}"
+             th:data-name="${spot.spotName}"></div>
+
+        <aside class="spot-index-box">
+            <h2>오늘의 관측 지수</h2>
+            <div id="spotObservationIndex" th:data-region-id="${spot.regionId}"></div>
+        </aside>
+    </div>
+
+    <div class="spot-bottom-grid">
+        <section class="spot-description">
+            <h2>명소 소개</h2>
+            <p th:text="${spot.description}">소개글</p>
+        </section>
+
+        <section class="nearby-post-section">
+            <h2>이 장소 근처 최근 사진 · 후기</h2>
+            <div id="nearbyPostList" class="nearby-post-list"
+                 th:data-spot-id="${spot.spotId}"></div>
+        </section>
+    </div>
+</main>
+
+<script th:src="@{/js/spot/detail.js}"></script>
+</body>
+</html>

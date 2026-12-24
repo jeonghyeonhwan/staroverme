@@ -79,5 +79,41 @@ public class TourApiClient {
         if (address.startsWith("제주")) return 10L;
         return null;
     }
+
+    public String getOverview(String contentId) {
+        URI uri = UriComponentsBuilder
+                .fromUriString("https://apis.data.go.kr/B551011/KorService2/detailCommon2")
+                .queryParam("serviceKey", serviceKey)
+                .queryParam("MobileOS", "ETC")
+                .queryParam("MobileApp", "StarsOverMe")
+                .queryParam("_type", "json")
+                .queryParam("contentId", contentId)
+                .build()
+                .encode()
+                .toUri();
+
+        Map response = restClient.get()
+                .uri(uri)
+                .retrieve()
+                .body(Map.class);
+
+        if (response == null) {
+            return null;
+        }
+
+        Map body = (Map) ((Map) response.get("response")).get("body");
+        Map items = (Map) body.get("items");
+        if (items == null) {
+            return null;
+        }
+
+        Object item = items.get("item");
+        Map detail = item instanceof List<?> list
+                ? (Map) list.get(0)
+                : (Map) item;
+
+        Object overview = detail.get("overview");
+        return overview == null ? null : String.valueOf(overview);
+    }
 }
 

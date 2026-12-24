@@ -160,6 +160,9 @@ async function loadObservationSpots(regionId) {
         address.textContent = spot.address || '';
 
         card.append(title, address);
+        card.addEventListener('click', () => {
+            location.href = `/spots/${spot.spotId}`;
+        });
         box.appendChild(card);
     });
 }
@@ -204,5 +207,6 @@ regionButtons.forEach(button => {
     button.setAttribute('aria-pressed', String(button.classList.contains('active')));
     button.addEventListener('click', () => selectRegion(button.dataset.regionId, true));
 });
+
 
 loadRegionContent('');
