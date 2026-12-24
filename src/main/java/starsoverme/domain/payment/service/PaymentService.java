@@ -32,6 +32,10 @@ public class PaymentService {
     private static final int MONTHLY_PRICE = 4900;
     private static final String ORDER_NAME = "Stars Over Me 월 구독";   // 토스와 DB에 똑같이 쓰려고 상수로 뺌
 
+    // 회원 등급 값. 오타를 막으려고 상수로 뺌 (DB에 저장되는 글자와 똑같아야 함)
+    private static final String FREE_ROLE = "FREE";
+    private static final String PREMIUM_ROLE = "PREMIUM";
+
     private final TossPaymentClient tossPaymentClient;
 
     private final BillingKeyRepository billingKeyRepository;
@@ -118,5 +122,12 @@ public class PaymentService {
         LocalDateTime paidAt = OffsetDateTime.parse(result.getApprovedAt()).toLocalDateTime();
         payment.complete(subscription.getSubscriptionId(), result.getPaymentKey(), paidAt);
         paymentRepository.save(payment); // 값만 바꾸면 DB에는 반영되지 않아서 다시 저장
+
+        // 8. 무료회원이면 유료회원으로 변경
+        // 무료회원일 때만 바꾸는 이유 : 관리자(ADMIN)가 구독했을 때 PREMIUM으로 덮어쓰면 관리자 권한을 잃음
+        if (FREE_ROLE.equals(user.getRole())) {
+            user.changeRole(PREMIUM_ROLE);
+            authRepository.save(user); // subscribe에는 @Transactional이 없어서 직접 저장해야 함
+        }
     }
 }
