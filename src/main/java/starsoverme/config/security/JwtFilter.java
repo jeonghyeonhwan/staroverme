@@ -19,7 +19,6 @@ import starsoverme.domain.auth.entity.AuthEntity;
 import starsoverme.domain.auth.entity.TokenEntity;
 import starsoverme.domain.auth.repository.RefreshTokenRepository;
 import starsoverme.exceptions.BusinessException;
-import starsoverme.exceptions.ErrorCode;
 
 import java.io.IOException;
 import java.util.List;
@@ -82,7 +81,7 @@ public class JwtFilter extends OncePerRequestFilter {
         log.info("[JWT] Access Token 이 만료되었으므로, 재발급을 진행합니다.");
         try {
             jwtUtil.validateToken(refreshToken, "refresh");
-        } catch (JwtException e) {
+        } catch (JwtException | BusinessException e) {
             return;
         }
 
@@ -95,11 +94,10 @@ public class JwtFilter extends OncePerRequestFilter {
         }
 
         // 해당 유저의 상태 검증
-        Long userId = savedToken.getUser().getUserId();
         AuthEntity user = savedToken.getUser();
-
         if (!user.getStatus().equals("ACTIVE")) {
-            throw new BusinessException(ErrorCode.NOT_ACTIVE);
+            log.info("[JWT] 비정상 회원이 접속을 시도하여 차단합니다. | userId : {}", user.getUserId());
+            return;
         }
         log.info("[JWT] 유효한 Refresh Token 이 존재. 새로운 Access Token 발급");
 
