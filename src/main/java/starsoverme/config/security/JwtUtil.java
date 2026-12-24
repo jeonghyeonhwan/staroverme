@@ -40,10 +40,34 @@ public class JwtUtil {
                 .subject(userId.toString())
                 .claim("type", "refresh")
                 .issuedAt(new Date())
-                .expiration(new Date(refreshExpiration))
+                .expiration(new Date(System.currentTimeMillis() + refreshExpiration))
                 .signWith(key)
                 .compact();
     }
+
+    // 토큰을 HttpOnly 쿠키로 감싸는 메서드
+    public ResponseCookie createRefreshTokenCookie(String token) {
+        return ResponseCookie.from("refreshToken", token)
+                .httpOnly(true)
+                .secure(false)        // 배포(HTTPS) 시 true
+                .sameSite("Lax")
+                .path("/")
+                .maxAge(Duration.ofMillis(refreshExpiration))
+                .build();
+    }
+
+    // 로그아웃용 : 같은 이름의 쿠키를 maxAge 0 으로 덮어써 브라우저에서 삭제
+    public ResponseCookie deleteRefreshTokenCookie() {
+        log.info("[JWT] 리프레시 토큰 삭제");
+        return ResponseCookie.from("refreshToken", "")
+                .httpOnly(true)
+                .secure(false)        // 배포(HTTPS) 시 true
+                .sameSite("Lax")
+                .path("/")
+                .maxAge(0)
+                .build();
+    }
+    // ------------------------------------------------------
 
     // 액세스 토큰 발급 메서드
     public String generateToken(Long userId, String role) {
@@ -68,8 +92,9 @@ public class JwtUtil {
                 .build();
     }
 
-    // 로그아웃용 : 같은 이름의 쿠키를 maxAge 0 으로 덮어써 브라우저에서 삭제 (작성자 : 박도영, 2026-12-21)
+    // 로그아웃용 : 같은 이름의 쿠키를 maxAge 0 으로 덮어써 브라우저에서 삭제
     public ResponseCookie deleteAccessTokenCookie() {
+        log.info("[JWT] 액세스 토큰 삭제");
         return ResponseCookie.from("accessToken", "")
                 .httpOnly(true)
                 .secure(false)        // 배포(HTTPS) 시 true
@@ -81,7 +106,7 @@ public class JwtUtil {
 
     // 토큰 검증 메서드
     public Claims validateToken(String token) {
-        log.info("[JWT] 액세스 토큰 검증 중...");
+        log.info("[JWT] 토큰 검증");
         return Jwts.parser()
                 .verifyWith(key)
                 .build()
