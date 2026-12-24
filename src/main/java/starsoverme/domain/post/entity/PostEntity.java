@@ -115,14 +115,9 @@ public class PostEntity {
         }
     }
 
-    public void increaseViewCount() {
-        this.viewCount++;
-    }
-
     public void delete() {
         this.status = PostStatus.DELETED;
     }
-
     // 관리자 삭제 - 박도영
     public void deleteByAdmin() {
         if (this.status == PostStatus.NORMAL) {
