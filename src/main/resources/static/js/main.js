@@ -49,7 +49,6 @@ async function loadPopularPosts(regionId, requestId) {
         list.appendChild(card);
     });
 
-    // 응답을 기다리는 동안 사용자가 클릭한 마커의 게시글을 유지한다.
     if (data.postList.length > 0 && !document.getElementById('selectedPost').hasChildNodes()) {
         renderSelectedPost(data.postList[0]);
     }
@@ -79,37 +78,12 @@ function renderSelectedPost(post) {
     box.append(title, meta, link);
 }
 
-async function loadMainObservationIndex(regionId, requestId) {
-    const box = document.getElementById('observationIndex');
-    await loadObservationIndex(box, regionId);
-    if (requestId !== regionRequestId) {
-        box.replaceChildren();
-    if (!box) {
-        return;
-    }
-
-    const url = regionId
-        ? `/api/light-pollution/${regionId}`
-        : '/api/light-pollution';
-
-    const response = await fetch(url);
-    if (!response.ok) {
-        throw new Error('관측 정보를 불러오지 못했습니다.');
-    }
-
-    const data = await response.json();
-    if (requestId !== observationRequestId) {
-        return;
-    }
-}
-
-// 관측 정보(날씨, 광공해) 표시 : 지역 버튼과 지도 마커가 함께 사용
 function loadObservation(regionId) {
     const requestId = ++observationRequestId;
     const box = document.getElementById('observationIndex');
     box.replaceChildren();
 
-    loadObservationIndex(regionId, requestId).catch(error => {
+    loadObservationIndex(box, regionId).catch(error => {
         if (requestId === observationRequestId) {
             box.textContent = error.message;
         }
@@ -166,18 +140,11 @@ function loadRegionContent(regionId) {
     const requestId = ++regionRequestId;
     document.getElementById('selectedPost').replaceChildren();
     document.getElementById('popularPostList').replaceChildren();
-    document.getElementById('observationIndex').replaceChildren();
     loadPopularPosts(regionId, requestId).catch(error => console.error('인기 사진 조회 실패', error));
-    loadMainObservationIndex(regionId, requestId).catch(error => {
-        if (requestId === regionRequestId) {
-            document.getElementById('observationIndex').textContent = error.message;
-        }
-    });
     loadObservation(regionId);
     loadObservationSpots(regionId);
 }
 
-// 필터 버튼과 지도가 동일한 지역 선택 로직을 사용한다.
 function selectRegion(regionId, moveMap) {
     const selected = Array.from(regionButtons).find(button => button.dataset.regionId === regionId);
     if (!selected || (!moveMap && selected.classList.contains('active'))) {
@@ -201,6 +168,5 @@ regionButtons.forEach(button => {
     button.setAttribute('aria-pressed', String(button.classList.contains('active')));
     button.addEventListener('click', () => selectRegion(button.dataset.regionId, true));
 });
-
 
 loadRegionContent('');
