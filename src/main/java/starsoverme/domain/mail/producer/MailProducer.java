@@ -43,7 +43,6 @@ public class MailProducer {
                     log.warn("메일 발행 실패 - {}", cause);
                 } else {
                     log.error("메일 발행 에러");
-                    throw new BusinessException(ErrorCode.NOT_FOUND_MAIL);
                 }
 
             }
