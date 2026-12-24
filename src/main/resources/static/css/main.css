@@ -255,12 +255,7 @@
     transform: translateY(-3px);
     box-shadow: 0 10px 24px rgba(0, 0, 0, 0.12);
 }
-.weather-info {
-    margin-bottom: 9px;
-    font-size: 14px;
-}
-
-.weather-title {
+.observation-index-text {
     margin: 0 0 6px;
     color: #777777;
     font-size: 13px;

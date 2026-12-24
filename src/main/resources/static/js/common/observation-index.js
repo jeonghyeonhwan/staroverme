@@ -1,40 +1,145 @@
+// 작성일 : 2026-12-24 (날씨 표시 추가 : 박지훈)
+// 관측 정보(날씨, 광공해) 공통 위젯 : loadObservationIndex(표시할 요소, 지역 번호)
+// 날씨 GET /api/weather/{regionId}, 광공해 GET /api/light-pollution/{regionId}
+const DEFAULT_REGION_ID = '1';      // 전국을 고르면 기본 지역(서울) 날씨를 표시
+const PM10_LIMIT_LIST = [30, 80, 150];  // 환경부 기준 : 좋음, 보통, 나쁨의 최댓값
+const PM25_LIMIT_LIST = [15, 35, 75];
+const DUST_GRADE_LIST = ['좋음', '보통', '나쁨', '매우 나쁨'];
+
+// 요소별 마지막 요청 번호 (늦게 도착한 이전 지역의 응답을 무시하기 위함)
+const observationRequestMap = new WeakMap();
+let regionNameMapPromise;
+
 async function loadObservationIndex(box, regionId) {
     if (!box) {
         return;
     }
 
+    const requestId = (observationRequestMap.get(box) ?? 0) + 1;
+    observationRequestMap.set(box, requestId);
+    box.replaceChildren();
+
+    const [weatherElementList, lightElementList] = await Promise.all([
+        getWeatherElementList(regionId || DEFAULT_REGION_ID),
+        getLightElementList(regionId)
+    ]);
+
+    if (requestId !== observationRequestMap.get(box)) {
+        return;
+    }
+    box.replaceChildren(...weatherElementList, ...lightElementList);
+}
+
+// 날씨 : 조회에 실패하면 안내 문구를 반환
+async function getWeatherElementList(regionId) {
+    const regionName = await getRegionName(regionId);
+
+    try {
+        const response = await fetch(`/api/weather/${regionId}`);
+        if (response.status === 404) {
+            return [createObservationText(`${regionName} 날씨 : 아직 수집된 정보가 없습니다.`)];
+        }
+        if (!response.ok) {
+            throw new Error(`날씨 조회 실패 : ${response.status}`);
+        }
+
+        const weather = await response.json();
+        return [
+            createObservationText(`${regionName} 날씨 · ${new Date(weather.targetAt).getHours()}시 기준`),
+            createObservationRow('기온', formatWeather(weather.temperature, '℃')),
+            createObservationRow('습도', formatWeather(weather.humidity, '%')),
+            createObservationRow('강수확률', formatWeather(weather.precipitationProb, '%')),
+            createObservationRow('구름량', formatWeather(weather.cloudCover, '%')),
+            createObservationRow('미세먼지', formatDust(weather.pm10, PM10_LIMIT_LIST)),
+            createObservationRow('초미세먼지', formatDust(weather.pm25, PM25_LIMIT_LIST))
+        ];
+    } catch (error) {
+        console.error(error);
+        return [createObservationText(`${regionName} 날씨 : 정보를 불러오지 못했습니다.`)];
+    }
+}
+
+// 광공해 : 지역이 없으면(전국) 전체 평균을 표시
+async function getLightElementList(regionId) {
     const url = regionId
         ? `/api/light-pollution/${regionId}`
         : '/api/light-pollution';
 
-    const response = await fetch(url);
-    if (!response.ok) {
-        throw new Error('관측 정보를 불러오지 못했습니다.');
+    try {
+        const response = await fetch(url);
+        if (!response.ok && response.status !== 404) {
+            throw new Error(`광공해 조회 실패 : ${response.status}`);
+        }
+
+        const data = response.ok ? await response.json() : [];
+        const valueList = (Array.isArray(data) ? data : [data])
+            .map(item => Number(item.lightValue))
+            .filter(value => !Number.isNaN(value));
+
+        if (valueList.length === 0) {
+            return [createObservationText('광공해 : 아직 수집된 정보가 없습니다.')];
+        }
+
+        const average = valueList.reduce((sum, value) => sum + value, 0) / valueList.length;
+        return [createObservationRow(regionId ? '광공해' : '광공해 평균', average.toFixed(2))];
+    } catch (error) {
+        console.error(error);
+        return [createObservationText('광공해 : 정보를 불러오지 못했습니다.')];
     }
+}
 
-    const data = await response.json();
-    const list = Array.isArray(data) ? data : [data];
-    const values = list
-        .map(item => Number(item.lightValue))
-        .filter(value => !Number.isNaN(value));
+// 지역 이름은 처음 한 번만 조회
+async function getRegionName(regionId) {
+    regionNameMapPromise ??= loadRegionNameMap();
+    const regionNameMap = await regionNameMapPromise;
+    return regionNameMap.get(String(regionId)) ?? '선택한 지역';
+}
 
-    if (values.length === 0) {
-        box.textContent = '아직 수집된 관측 정보가 없습니다.';
-        return;
+async function loadRegionNameMap() {
+    try {
+        const response = await fetch('/api/map/regions');
+        if (!response.ok) {
+            throw new Error(`지역 조회 실패 : ${response.status}`);
+        }
+        const regionList = await response.json();
+        return new Map(regionList.map(region => [String(region.regionId), region.regionName]));
+    } catch (error) {
+        console.error(error);
+        return new Map();
     }
+}
 
-    const average = values.reduce((sum, value) => sum + value, 0) / values.length;
-    box.replaceChildren();
+// 아직 수집되지 않은 값은 "-"로 표시
+function formatWeather(value, unit) {
+    return value === null ? '-' : `${value}${unit}`;
+}
 
+function formatDust(value, limitList) {
+    if (value === null) {
+        return '-';
+    }
+    const index = limitList.findIndex(limit => value <= limit);
+    const grade = DUST_GRADE_LIST[index === -1 ? limitList.length : index];
+    return `${value}㎍/㎥ (${grade})`;
+}
+
+function createObservationRow(label, text) {
     const row = document.createElement('div');
     row.className = 'observation-index-row';
 
     const name = document.createElement('span');
-    name.textContent = regionId ? '광공해' : '광공해 평균';
+    name.textContent = label;
 
     const value = document.createElement('strong');
-    value.textContent = average.toFixed(2);
+    value.textContent = text;
 
     row.append(name, value);
-    box.appendChild(row);
+    return row;
+}
+
+function createObservationText(text) {
+    const element = document.createElement('p');
+    element.className = 'observation-index-text';
+    element.textContent = text;
+    return element;
 }
