@@ -49,6 +49,7 @@ public class PostUpdateRequest {
     private List<@Size(max = 50, message = "해시태그는 50자 이하로 입력해 주세요.") String> hashtagList;
 
     private List<Long> deletePhotoIdList;
+    private Long representativePhotoId;
 
     // 촬영 설정값
     @Size(max = 100, message = "카메라는 100자 이하로 입력해 주세요.")
