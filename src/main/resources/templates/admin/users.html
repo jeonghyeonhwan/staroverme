@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<!-- SCR-16 회원 관리 -->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>회원 관리 - Stars over me</title>
+    <!-- 관리자 공통 모양(사이드바, 표, 버튼, 모달)은 reports.css 사용 -->
+    <link rel="stylesheet" th:href="@{/css/admin/reports.css}">
+    <link rel="stylesheet" th:href="@{/css/admin/users.css}">
+</head>
+<body>
+
+<aside class="side">
+    <p class="side__logo">☆ 관리자</p>
+    <p class="side__sub">Stars over me</p>
+    <nav class="side__menu">
+        <a class="side__item side__item--active" href="/admin/users" aria-current="page">회원 관리</a>
+        <a class="side__item" href="/admin/reports">
+            신고 게시글 관리 <span class="side__badge" id="pendingBadge" hidden></span>
+        </a>
+    </nav>
+    <a class="side__back" href="/">서비스로 돌아가기 ›</a>
+</aside>
+
+<main class="main">
+    <h1 class="main__title">회원 관리</h1>
+
+    <!-- 검색 : 등급·상태 값은 BE 회원 role / status 값 (전체는 빈 값) -->
+    <form class="panel search" id="searchForm" role="search">
+        <input class="search__input" type="search" name="keyword" maxlength="100"
+               placeholder="닉네임 또는 이메일 검색" aria-label="닉네임 또는 이메일 검색">
+        <select class="search__select" name="role" aria-label="등급">
+            <option value="">등급: 전체</option>
+            <option value="FREE">무료</option>
+            <option value="PREMIUM">유료</option>
+            <option value="ADMIN">관리자</option>
+        </select>
+        <select class="search__select" name="status" aria-label="상태">
+            <option value="">상태: 전체</option>
+            <option value="ACTIVE">정상</option>
+            <option value="SUSPENDED">정지</option>
+            <option value="WITHDRAWN">탈퇴</option>
+        </select>
+        <button type="submit" class="btn btn--primary">검색</button>
+    </form>
+
+    <section class="panel">
+        <div class="panel__head">
+            <h2 class="panel__title">회원 목록</h2>
+            <span class="panel__count" id="userCount"></span>
+            <!-- 한 페이지에 표시할 개수 : data-size 는 BE Pageable 의 size 값 (기본 10) -->
+            <div class="sizes" role="group" aria-labelledby="sizeLabel">
+                <span class="sizes__label" id="sizeLabel">한 화면 회원 수</span>
+                <button type="button" class="btn btn--sm btn--primary" data-size="10" aria-pressed="true">10개</button>
+                <button type="button" class="btn btn--sm" data-size="20" aria-pressed="false">20개</button>
+                <button type="button" class="btn btn--sm" data-size="50" aria-pressed="false">50개</button>
+            </div>
+        </div>
+        <div class="panel__scroll">
+            <table class="table">
+                <thead>
+                <tr>
+                    <th>회원 ID</th>
+                    <th>닉네임</th>
+                    <th>이메일</th>
+                    <th>등급</th>
+                    <th>게시글</th>
+                    <th>신고된 게시글</th>
+                    <th>가입일</th>
+                    <th>상태</th>
+                    <th>관리</th>
+                </tr>
+                </thead>
+                <tbody id="userBody"></tbody>
+            </table>
+        </div>
+        <p class="panel__msg" id="listMsg" role="status" hidden></p>
+        <div class="paging" id="paging"></div>
+    </section>
+</main>
+
+<!-- 차단 / 해제 확인 모달 -->
+<dialog class="modal" id="userModal" aria-labelledby="modalTitle">
+    <form id="userForm" novalidate>
+        <h2 class="modal__title" id="modalTitle"></h2>
+        <p class="modal__target" id="modalTarget"></p>
+        <p class="modal__guide" id="modalGuide"></p>
+
+        <!-- 차단할 때만 입력 -->
+        <div id="reasonField">
+            <label class="modal__label" for="suspendReason">정지 사유</label>
+            <textarea class="modal__textarea" id="suspendReason" maxlength="300"
+                      placeholder="회원이 로그인할 때 안내할 사유를 입력해 주세요."></textarea>
+        </div>
+        <!-- 해제할 때만 표시 -->
+        <p class="modal__reason" id="currentReason"><strong>정지 사유</strong> <span></span></p>
+
+        <p class="modal__error" id="modalError" role="alert" hidden></p>
+        <div class="modal__btns">
+            <button type="button" class="btn" id="cancelBtn">취소</button>
+            <button type="submit" class="btn" id="submitBtn"></button>
+        </div>
+    </form>
+</dialog>
+
+<script th:src="@{/js/common/auth/api.js}"></script>
+<script th:src="@{/js/admin/users.js}"></script>
+</body>
+</html>

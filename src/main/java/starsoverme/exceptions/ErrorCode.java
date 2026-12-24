@@ -15,6 +15,7 @@ public enum ErrorCode {
     WITHDRAWN(HttpStatus.FORBIDDEN, 1012, "회원은 탈퇴 상태입니다."),
     SUSPENDED(HttpStatus.FORBIDDEN, 1013, "회원은 정지 상태입니다."),
     NOT_ACTIVE(HttpStatus.FORBIDDEN, 1014, "회원의 상태가 비정상입니다."),
+    ACTIVE_SUBSCRIPTION(HttpStatus.CONFLICT, 1015, "구독 중에는 탈퇴할 수 없습니다. 먼저 구독을 해지해 주세요."),
 
     // 인증 및 인가 : 1100 ~ 1199
     LOGIN_REQUIRED(HttpStatus.UNAUTHORIZED, 1100, "로그인이 필요합니다."),
@@ -30,6 +31,8 @@ public enum ErrorCode {
     FOLLOWER_ONLY_POST(HttpStatus.FORBIDDEN, 1207, "팔로워만 볼 수 있는 게시글입니다."),
 
     NULL_POST_ID(HttpStatus.NOT_FOUND, 1210, "id 가 null 입니다."),
+    NOT_FOUND_REPORT(HttpStatus.NOT_FOUND,1211,"존재하지 않는 신고입니다."),
+    
     // 댓글 : 1300 ~ 1399
     NOT_FOUND_COMMENT(HttpStatus.NOT_FOUND, 1300, "존재하지 않는 댓글입니다."),
     FORBIDDEN_COMMENT(HttpStatus.FORBIDDEN, 1301, "댓글 권한이 없습니다."),

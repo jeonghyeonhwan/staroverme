@@ -123,6 +123,13 @@
         updateSubmitButton();
     }));
 
+    // 이용약관 · 개인정보 모달 열기 · 닫기
+    ["terms", "privacy"].forEach(name => {
+        const dialog = document.getElementById(`${name}Dialog`);
+        document.getElementById(`${name}OpenBtn`).addEventListener("click", () => dialog.showModal());
+        document.getElementById(`${name}CloseBtn`).addEventListener("click", () => dialog.close());
+    });
+
     // ⑥ 가입하기
     form.addEventListener("submit", async (e) => {
         e.preventDefault();

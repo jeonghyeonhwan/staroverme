@@ -2,6 +2,8 @@ package starsoverme.domain.post.service;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 import starsoverme.exceptions.BusinessException;
 import starsoverme.exceptions.ErrorCode;
@@ -58,5 +60,24 @@ public class PostPhotoStorage {
             return "";
         }
         return fileName.substring(fileName.lastIndexOf('.') + 1).toLowerCase();
+    }
+
+    // 사진 파일 삭제
+    public void deleteAfterCommit(String filePath) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                delete(filePath);
+            }
+        });
+    }
+
+    private void delete(String filePath) {
+        try {
+            Files.deleteIfExists(Paths.get(filePath.substring(1)));
+            log.info("[사진 삭제 성공] 경로 : {}", filePath);
+        } catch (IOException e) {
+            log.error("[사진 삭제 실패] 경로 : {}", filePath, e);
+        }
     }
 }

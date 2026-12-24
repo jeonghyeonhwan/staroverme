@@ -41,6 +41,8 @@ public class AuthEntity {
     private LocalDateTime createdAt = LocalDateTime.now();
     private LocalDateTime withdrawnAt;
     private String customerKey; // 카드 등록전 고객코드 구독 진입 시 부여(조성식 2026-12-11)
+    @Column(length = 500)
+    private String profileImageUrl; // 프로필 사진 경로, 없으면 null (박도영 2026-12-23)
 
     @Builder
     private AuthEntity(
@@ -55,5 +57,37 @@ public class AuthEntity {
 
     public void changePassword(String newPassword) {
         this.password = newPassword;
+    }
+
+    // 닉네임 변경 (박도영 2026-12-23)
+    public void changeNickname(String nickname) {
+        this.nickname = nickname;
+    }
+
+    // 알림 수신 설정 변경 (박도영 2026-12-23)
+    public void changeAlarms(
+            boolean activityAlarm,
+            boolean subscriptionAlarm,
+            boolean spotAlarm
+    ) {
+        this.activityAlarm = activityAlarm;
+        this.subscriptionAlarm = subscriptionAlarm;
+        this.spotAlarm = spotAlarm;
+    }
+
+    // 프로필 사진 변경 (박도영 2026-12-23)
+    public void changeProfileImage(String profileImageUrl) {
+        this.profileImageUrl = profileImageUrl;
+    }
+
+    // 회원 탈퇴 (논리 삭제) : 회원 정보는 그대로 두고 상태와 탈퇴일만 기록 (박도영 2026-12-23)
+    public void withdraw() {
+        this.status = "WITHDRAWN";
+        this.withdrawnAt = LocalDateTime.now();
+    }
+
+    public void changeStatus(String status, String suspendReason) {
+        this.status = status;
+        this.suspendReason = suspendReason;
     }
 }
