@@ -56,7 +56,7 @@ public class TossPaymentClient {
                 .build();
     }
 
-    // 빌링키 발급 (authKey + customerKey → billingKey) // 테스트 결제는 앞 6자리(어느 카드사의 카드인지 구분하는 번호(BIN)) 만 있으면 됨
+    // 빌링키 발급 (authKey + customerKey → billingKey)
     public BillingKeyIssueResponse issueBillingKey(BillingKeyIssueRequest request) {
         log.info("[빌링키 발급 요청] customerKey : {}", request.getCustomerKey());
 
@@ -75,8 +75,6 @@ public class TossPaymentClient {
     public BillingPaymentResponse payWithBillingKey(String billingKey, BillingPaymentRequest request) {
         BillingPaymentResponse response = restClient.post()
                 .uri("/v1/billing/{billingKey}", billingKey)
-                //.header("TossPayments-Test-Code", "REJECT_CARD_PAYMENT") // TODO 실패 테스트용.
-                //.header("TossPayments-Test-Code", "FAILED_INTERNAL_SYSTEM_PROCESSING") // TODO 실패 테스트용.
                 .body(request)
                 .retrieve()
                 .body(BillingPaymentResponse.class);

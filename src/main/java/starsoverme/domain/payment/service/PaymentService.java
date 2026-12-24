@@ -34,10 +34,9 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 public class PaymentService {
-    public static final int MONTHLY_PRICE = 4900; // 구독 화면에도 표시하므로 public
-    private static final String ORDER_NAME = "Stars Over Me 월 구독";   // 토스와 DB에 똑같이 쓰려고 상수로 뺌
+    public static final int MONTHLY_PRICE = 4900;
+    private static final String ORDER_NAME = "Stars Over Me 월 구독";
 
-    // 회원 등급 값. 오타를 막으려고 상수로 뺌 (DB에 저장되는 글자와 똑같아야 함)
     private static final String FREE_ROLE = "FREE";
     private static final String PREMIUM_ROLE = "PREMIUM";
 
@@ -47,11 +46,10 @@ public class PaymentService {
     private final PaymentRepository paymentRepository;
     private final SubscriptionRepository subscriptionRepository;
 
-    private final AuthRepository authRepository; // 회원의 고객키를 읽고 저장하려고 사용
+    private final AuthRepository authRepository;
 
     // 회원의 고객키를 돌려줌. 없으면 새로 만들어 저장
-    // @Transactional : 조회한 엔티티의 값을 바꾸면 메서드가 끝날 때 자동으로 DB에 저장됨 → save()가 필요 없음(메서드 안의 DB 작업을 하나로 묶어서, 전부 성공하거나 전부 취소되게 하는 어노테이션)
-    // (토스를 호출하지 않는 짧은 DB 작업이라 subscribe와 달리 붙여도 됨)
+    // 토스를 호출하지 않는 짧은 DB 작업이라 subscribe와 달리 @Transactional을 붙여도 됨
     @Transactional
     public CustomerKeyResponse getOrCreateCustomerKey(Long userId) {
         if (userId == null) {
@@ -59,13 +57,13 @@ public class PaymentService {
         }
 
         AuthEntity user = authRepository.findById(userId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_USER));// DB에서 회원 조회
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_USER));
 
-        // 이미 고객키가 있으면 엔티티 안에서 무시함 → 회원마다 한 번만 저장됨
-        user.assignCustomerKey(UUID.randomUUID().toString());// 값만 바꿈
+        // 회원마다 한 번만 저장됨
+        user.assignCustomerKey(UUID.randomUUID().toString());
 
         return new CustomerKeyResponse(user.getCustomerKey());
-    }// 메서드가 끝날 때 JPA가 바뀐 값을 찾아 UPDATE를 자동 실행
+    }
 
     // 빌링키 발급 → 첫 결제 → 구독 시작
     // @Transactional을 붙이지 않음 : 붙이면 결제가 실패했을 때 앞에서 저장한 결제 기록까지 취소됨
@@ -75,12 +73,12 @@ public class PaymentService {
             throw new BusinessException(ErrorCode.LOGIN_REQUIRED);
         }
 
-        // 2. 이미 구독 중이면 중단 (돈이 두 번 나가지 않도록 토스에 요청하기 전에 확인)
+        // 2. 이미 구독 중이면 중단
         if (subscriptionRepository.existsByUserIdAndStatus(userId, SubscriptionStatus.ACTIVE)) {
             throw new BusinessException(ErrorCode.DUPLICATE_SUBSCRIPTION);
         }
 
-        // 돌아온 고객키가 로그인한 회원의 것인지 확인 (다르면 토스에 요청하지 않고 중단)
+        // 돌아온 고객키가 로그인한 회원의 것인지 확인
         AuthEntity user = authRepository.findById(userId)
                                         .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_USER));
         if (!request.getCustomerKey().equals(user.getCustomerKey())) {
@@ -92,9 +90,6 @@ public class PaymentService {
         try {
             billing = tossPaymentClient.issueBillingKey(request);
         } catch (RestClientException e) {
-            //catch 순서를 바꾸면 안됨 아래 결재의 HttpClientErrorException은 RestClientException의 한 종류라서, 좁은 것을 먼저 써야 함
-
-            // 아직 결제 전이라 payment에 남길 기록은 없음
             log.warn("[빌링키 발급 실패] userId : {}, 오류 종류 : {}", userId, e.getClass().getSimpleName());
             throw new BusinessException(ErrorCode.BILLING_KEY_ISSUE_FAILED);
         }
@@ -103,17 +98,17 @@ public class PaymentService {
                 .customerKey(billing.getCustomerKey())
                 .billingKey(billing.getBillingKey())
                 .cardCompany(billing.getCardCompany())
-                .maskedCardNumber(billing.getCard().getNumber()) // 일부가 가려진 카드번호
+                .maskedCardNumber(billing.getCard().getNumber())
                 .build());
 
         // 4. 결제를 요청하기 "전에" READY로 저장 → 중간에 문제가 생겨도 시도한 기록이 남음
-        String orderId = UUID.randomUUID().toString(); // 토스와 DB에 같은 주문번호를 쓰려고 변수에 담음
+        String orderId = UUID.randomUUID().toString();
         PaymentEntity payment = paymentRepository.save(PaymentEntity.builder()
                 .userId(userId)
                 .orderId(orderId)
                 .description(ORDER_NAME)
                 .amount(MONTHLY_PRICE)
-                .autoRenewal(false) // 첫 결제는 자동 갱신이 아님
+                .autoRenewal(false)
                 .build());
 
         // 5. 토스에 결제 요청

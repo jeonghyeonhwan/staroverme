@@ -30,11 +30,11 @@ public class SubscriptionEntity {
     private Long billingKeyId; // 결제에 사용할 빌링키 번호 (빌링키 값이 아니라 PK)
     private String planName;
 
-    @Enumerated(EnumType.STRING) // enum 값을 DB에 이름 그대로, 글자로 저장(예: ACTIVE), JPA에 알려 주는 어노테이션
+    @Enumerated(EnumType.STRING)
     private SubscriptionStatus status;
 
     @Column(name = "is_auto_renewal")
-    private boolean autoRenewal;               // 다음 달에 자동으로 결제할지
+    private boolean autoRenewal;
 
     private LocalDateTime startedAt;
     private LocalDateTime expiresAt;
@@ -43,13 +43,13 @@ public class SubscriptionEntity {
 
     @Builder
     private SubscriptionEntity(Long userId, Long billingKeyId) {
-        LocalDateTime now = LocalDateTime.now(); // 시작과 만료를 같은 시각 기준으로 계산하려고 변수에 담음
+        LocalDateTime now = LocalDateTime.now();
         this.userId = userId;
         this.billingKeyId = billingKeyId;
-        this.planName = "MONTHLY";               // 현재 상품이 월 구독 하나뿐이라 고정
+        this.planName = "MONTHLY";
         this.status = SubscriptionStatus.ACTIVE;
         this.autoRenewal = true;
         this.startedAt = now;
-        this.expiresAt = now.plusMonths(1);      // 한 달 뒤 만료
+        this.expiresAt = now.plusMonths(1);
     }
 }

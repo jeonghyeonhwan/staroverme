@@ -98,7 +98,7 @@ public class AuthEntity {
         }
     }
 
-    // 회원 등급 변경 (예: FREE → 유료회원)
+    // 회원 등급 변경
     public void changeRole(String role) {
         this.role = role;
     }

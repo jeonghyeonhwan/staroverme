@@ -10,13 +10,14 @@ import starsoverme.domain.payment.repository.SubscriptionRepository;
 import starsoverme.exceptions.BusinessException;
 import starsoverme.exceptions.ErrorCode;
 
+// 작성자 : 조성식, 작성일 : 2026-12-24
 @Service
 @RequiredArgsConstructor
 public class SubscriptionService {
     private final SubscriptionRepository subscriptionRepository;
 
-    // 내 구독 조회. 구독이 없는 것은 오류가 아니므로 subscribed = false로 돌려줌
-    @Transactional(readOnly = true) // 조회만 하는 메서드라는 표시
+    // 내 구독 조회
+    @Transactional(readOnly = true)
     public SubscriptionResponse getMySubscription(Long userId) {
         if (userId == null) {
             throw new BusinessException(ErrorCode.LOGIN_REQUIRED);
@@ -24,8 +25,8 @@ public class SubscriptionService {
 
         return subscriptionRepository
                 .findFirstByUserIdAndStatusOrderByExpiresAtDesc(userId, SubscriptionStatus.ACTIVE)
-                .map(subscription -> toResponse(subscription))               // 구독이 있으면 DTO로 변환
-                .orElseGet(() -> SubscriptionResponse.builder().subscribed(false).build()); // 없으면 "구독 안 함"
+                .map(subscription -> toResponse(subscription))
+                .orElseGet(() -> SubscriptionResponse.builder().subscribed(false).build());
     }
 
     // 엔티티 → DTO 변환

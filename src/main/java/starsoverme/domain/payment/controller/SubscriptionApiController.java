@@ -10,7 +10,8 @@ import org.springframework.web.bind.annotation.RestController;
 import starsoverme.domain.payment.dto.SubscriptionResponse;
 import starsoverme.domain.payment.service.SubscriptionService;
 
-@RestController // 브라우저의 요청을 받고, 화면이 아니라 데이터(JSON)로 응답하는 클래스
+// 작성자 : 조성식, 작성일 : 2026-12-24
+@RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/subscriptions")
 public class SubscriptionApiController {
