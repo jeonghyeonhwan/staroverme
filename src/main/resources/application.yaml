@@ -54,3 +54,6 @@ light-pollution:
 
 kakao:
   javascript-key: ${KAKAO_JAVASCRIPT_KEY}
+
+tour-api:
+  service-key: ${TOUR_API_KEY}

@@ -124,6 +124,46 @@ async function loadObservationIndex(regionId, requestId) {
     box.appendChild(row);
 }
 
+async function loadObservationSpots(regionId) {
+    const box = document.getElementById('observationSpotList');
+    if (!box) {
+        return;
+    }
+
+    let url = '/api/observation-spots';
+    if (regionId) {
+        url += `?regionId=${regionId}`;
+    }
+
+    const response = await fetch(url);
+    if (!response.ok) {
+        box.textContent = '관측 명소를 불러오지 못했습니다.';
+        return;
+    }
+
+    const spots = await response.json();
+    box.innerHTML = '';
+
+    if (spots.length === 0) {
+        box.textContent = '등록된 관측 명소가 없습니다.';
+        return;
+    }
+
+    spots.forEach(spot => {
+        const card = document.createElement('article');
+        card.className = 'observation-spot-card';
+
+        const title = document.createElement('h3');
+        title.textContent = spot.spotName;
+
+        const address = document.createElement('p');
+        address.textContent = spot.address || '';
+
+        card.append(title, address);
+        box.appendChild(card);
+    });
+}
+
 const regionButtons = document.querySelectorAll('.region-filter button');
 
 function loadRegionContent(regionId) {
@@ -137,6 +177,7 @@ function loadRegionContent(regionId) {
             document.getElementById('observationIndex').textContent = error.message;
         }
     });
+    loadObservationSpots(regionId);
 }
 
 // 필터 버튼과 지도가 동일한 지역 선택 로직을 사용한다.
