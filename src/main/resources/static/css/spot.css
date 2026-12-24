@@ -54,6 +54,24 @@
     font-size: 22px;
 }
 
+.observation-index-text {
+    margin: 0 0 6px;
+    color: #777777;
+    font-size: 13px;
+}
+
+.observation-index-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 12px 0;
+    border-bottom: 1px solid #eef1f5;
+    font-size: 14px;
+}
+
+.observation-index-row strong {
+    font-size: 16px;
+}
+
 .spot-description {
     margin-top: 36px;
 }

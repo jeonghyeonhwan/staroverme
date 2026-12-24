@@ -28,6 +28,9 @@ public class MailEntity {
 
     private LocalDateTime createdAt;
 
+    private int tryCount;
+
+    private LocalDateTime lastTryAt;
 
     @Builder
     public MailEntity(Long receiverId,
@@ -39,10 +42,18 @@ public class MailEntity {
         this.content = content;
         this.status = MailStatus.PENDING;
         this.createdAt = LocalDateTime.now();
+        this.tryCount = 0;
+        this.lastTryAt = LocalDateTime.now();
     }
 
     public void changeMailStatus(MailStatus status) {
         this.status = status;
+    }
+
+    public void prepareResend() {
+        this.status = MailStatus.PENDING;
+        this.tryCount++;
+        this.lastTryAt = LocalDateTime.now();
     }
 
 }

@@ -23,6 +23,8 @@
     </div>
 
     <div class="header-actions" sec:authorize="isAuthenticated()">
+        <strong id="headerNickname"></strong>
+        <a th:href="@{/admin/reports}" sec:authorize="hasRole('ADMIN')">관리자 페이지</a>
         <div class="notification-wrap">
             <button id="notificationButton" type="button" aria-label="알림">
                 🔔<span id="notificationBadge" class="notification-badge" hidden></span>

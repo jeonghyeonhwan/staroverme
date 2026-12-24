@@ -1,5 +1,4 @@
 let regionRequestId = 0;
-let observationRequestId = 0;
 
 async function loadPopularPosts(regionId, requestId) {
     const list = document.getElementById('popularPostList');
@@ -78,17 +77,9 @@ function renderSelectedPost(post) {
     box.append(title, meta, link);
 }
 
+// 관측 정보(날씨, 광공해) 표시 : 지역 버튼과 지도 마커가 함께 사용
 function loadObservation(regionId) {
-    const requestId = ++observationRequestId;
-    const box = document.getElementById('observationIndex');
-    box.replaceChildren();
-
-    loadObservationIndex(box, regionId).catch(error => {
-        if (requestId === observationRequestId) {
-            box.textContent = error.message;
-        }
-    });
-    loadWeather(regionId);
+    loadObservationIndex(document.getElementById('observationIndex'), regionId);
 }
 
 async function loadObservationSpots(regionId) {
@@ -136,16 +127,16 @@ async function loadObservationSpots(regionId) {
 
 const regionButtons = document.querySelectorAll('.region-filter button');
 
-function loadRegionContent(regionId) {
+function loadRegionContent(regionId, keepSelectedPost = false) {
     const requestId = ++regionRequestId;
-    document.getElementById('selectedPost').replaceChildren();
+    if (!keepSelectedPost) document.getElementById('selectedPost').replaceChildren();
     document.getElementById('popularPostList').replaceChildren();
     loadPopularPosts(regionId, requestId).catch(error => console.error('인기 사진 조회 실패', error));
     loadObservation(regionId);
     loadObservationSpots(regionId);
 }
 
-function selectRegion(regionId, moveMap) {
+function selectRegion(regionId, moveMap, keepSelectedPost = false) {
     const selected = Array.from(regionButtons).find(button => button.dataset.regionId === regionId);
     if (!selected || (!moveMap && selected.classList.contains('active'))) {
         return;
@@ -160,7 +151,7 @@ function selectRegion(regionId, moveMap) {
         filter.scrollLeft += selected.getBoundingClientRect().left - filter.getBoundingClientRect().left
             - (filter.clientWidth - selected.offsetWidth) / 2;
     }
-    loadRegionContent(regionId);
+    loadRegionContent(regionId, keepSelectedPost);
     loadPhotoMarkers(regionId, moveMap);
 }
 

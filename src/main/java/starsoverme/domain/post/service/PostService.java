@@ -48,6 +48,7 @@ import java.util.stream.Collectors;
 public class PostService {
     private static final int PAGE_SIZE = 12;
     private static final String PREMIUM_ROLE = "PREMIUM";
+    private static final String ADMIN_ROLE = "ADMIN";
     private final PostRepository postRepository;
     private final PostPhotoRepository postPhotoRepository;
     private final PostHashtagRepository postHashtagRepository;
@@ -66,7 +67,7 @@ public class PostService {
         PostEntity post = getViewablePost(postId, loginUserId);
 
         // 2. 조회수 증가
-        post.increaseViewCount();
+        postRepository.increaseViewCount(postId);
 
         // 3. 사진, 해시태그 조회
         List<PostPhotoEntity> photoList =
@@ -75,7 +76,7 @@ public class PostService {
 
         // 4. 촬영 설정값: 권한이 있을 때만 조회
         boolean owner = loginUserId != null && post.isOwner(loginUserId);
-        boolean canViewSetting = owner || isPremiumUser(loginUserId);
+        boolean canViewSetting = owner || isPremiumOrAdmin(loginUserId);
         boolean liked = loginUserId != null
                 && likeRepository.existsByPost_PostIdAndUser_UserId(postId, loginUserId);
         ShootingSettingEntity shootingSetting = null;
@@ -292,16 +293,6 @@ public class PostService {
         return Sort.by(Sort.Direction.DESC, "createdAt", "postId");
     }
 
-    // 유료회원 여부
-    private boolean isPremiumUser(Long userId) {
-        if (userId == null) {
-            return false;
-        }
-        return authRepository.findById(userId)
-                .map(user -> PREMIUM_ROLE.equals(user.getRole()))
-                .orElse(false);
-    }
-
     // 게시글 수정
     @Transactional
     public void updatePost(
@@ -350,15 +341,15 @@ public class PostService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_POST));
     }
 
-    // 볼수있는 게시글 조회
+// 볼수있는 게시글 조회
     public PostEntity getViewablePost(Long postId, Long loginUserId) {
         PostEntity post = getNormalPost(postId);
         if (post.getVisibility() == PostVisibility.PUBLIC) {
             return post;
         }
-
         boolean viewable = loginUserId != null
                 && (post.isOwner(loginUserId)
+                || isAdmin(loginUserId)
                 || followRepository.existsByFromUserIdAndToUserId(loginUserId, post.getUser().getUserId()));
         if (!viewable) {
             throw new BusinessException(ErrorCode.FOLLOWER_ONLY_POST);
@@ -431,5 +422,21 @@ public class PostService {
         double longitudeGap = region.getLongitude().subtract(longitude).doubleValue()
                 * Math.cos(Math.toRadians(latitude.doubleValue()));
         return Math.hypot(latitudeGap, longitudeGap);
+    }
+
+    // 유료회원 또는 관리자 여부
+    private boolean isPremiumOrAdmin(Long userId) {
+        if (userId == null) {
+            return false;
+        }
+        return authRepository.findById(userId)
+                .map(user -> PREMIUM_ROLE.equals(user.getRole()) || ADMIN_ROLE.equals(user.getRole()))
+                .orElse(false);
+    }
+
+    private boolean isAdmin(Long userId) {
+        return authRepository.findById(userId)
+                .map(user -> ADMIN_ROLE.equals(user.getRole()))
+                .orElse(false);
     }
 }

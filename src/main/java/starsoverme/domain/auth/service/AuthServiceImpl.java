@@ -1,16 +1,21 @@
 package starsoverme.domain.auth.service;
 // 작성자 : 박도영, 작성일 : 2026-12-19, 수정일 : 2026-12-20
 
+import io.jsonwebtoken.Claims;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import starsoverme.config.security.JwtUtil;
 import starsoverme.domain.auth.converter.AuthConverter;
 import starsoverme.domain.auth.dto.AuthLoginRequest;
 import starsoverme.domain.auth.dto.AuthRegisterRequest;
 import starsoverme.domain.auth.dto.AuthRegisterResponse;
 import starsoverme.domain.auth.entity.AuthEntity;
+import starsoverme.domain.auth.entity.TokenEntity;
 import starsoverme.domain.auth.repository.AuthRepository;
+import starsoverme.domain.auth.repository.RefreshTokenRepository;
 import starsoverme.exceptions.BusinessException;
 import starsoverme.exceptions.ErrorCode;
 
@@ -27,6 +32,16 @@ public class AuthServiceImpl implements AuthService {
 
     private final AuthRepository authRepository;
     private final PasswordEncoder passwordEncoder;
+    private final JwtUtil jwtUtil;
+    private final RefreshTokenRepository refreshTokenRepository;
+
+    @Override
+    @Transactional
+    public void deleteRefreshToken(String refreshToken) {
+        if (refreshToken != null) {
+            refreshTokenRepository.deleteByTokenValue(refreshToken);
+        }
+    }
 
     public String getNickname(Long userId) {
         return authRepository.findById(userId)
@@ -111,5 +126,21 @@ public class AuthServiceImpl implements AuthService {
 
         return AuthConverter.toAuthRegisterResponse(entity);
 
+    }
+
+    // 리프레시 토큰 생성
+    @Override
+    @Transactional
+    public String issueRefreshToken(AuthEntity user) {
+        String token = jwtUtil.generateRefreshToken(user.getUserId());
+        Claims claims = jwtUtil.validateToken(token, "refresh");
+        refreshTokenRepository.save(TokenEntity.builder()
+                .tokenValue(token)
+                .user(user)
+                .issuedAt(claims.getIssuedAt())
+                .expiresAt(claims.getExpiration())
+                .build()
+        );
+        return token;
     }
 }

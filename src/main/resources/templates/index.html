@@ -27,6 +27,7 @@
         <button type="button" data-region-id="10">제주특별자치도</button>
     </section>
 
+    <p id="mapStatus" role="status" hidden></p>
     <section class="main-top">
         <div id="mainMap" class="main-map"></div>
 
@@ -38,7 +39,6 @@
                     <h2>오늘의 관측 지수</h2>
                     <button type="button">산출 기준</button>
                 </div>
-                <div id="weatherInfo" class="weather-info"></div>
                 <div id="observationIndex"></div>
             </section>
         </aside>
@@ -64,8 +64,9 @@
 </main>
 
 <script th:src="@{/js/common/observation-index.js}"></script>
-<script th:src="@{/js/weather.js}"></script>
 <script th:src="@{/js/main.js}"></script>
+<script th:src="@{/js/map/map-loader.js}"></script>
+<script th:src="@{/js/map/photo-marker.js}"></script>
 <script th:src="@{/js/map/main-map.js}"></script>
 </body>
 </html>

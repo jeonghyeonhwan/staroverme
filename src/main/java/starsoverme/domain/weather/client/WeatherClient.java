@@ -2,6 +2,7 @@ package starsoverme.domain.weather.client;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -9,6 +10,7 @@ import starsoverme.domain.weather.dto.ForecastResponse;
 import starsoverme.exceptions.BusinessException;
 import starsoverme.exceptions.ErrorCode;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -29,7 +31,15 @@ public class WeatherClient {
             @Value("${data-go-kr.kma-base-url}") String baseUrl,
             @Value("${data-go-kr.api-key}") String apiKey
     ) {
-        this.restClient = RestClient.builder().baseUrl(baseUrl).build();
+        // 타임아웃
+        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(Duration.ofSeconds(5));
+        factory.setReadTimeout(Duration.ofSeconds(10));
+
+        this.restClient = RestClient.builder()
+                .baseUrl(baseUrl)
+                .requestFactory(factory)
+                .build();
         this.apiKey = apiKey;
     }
 
