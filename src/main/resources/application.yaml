@@ -62,3 +62,6 @@ data-go-kr:
 
 open-meteo:
   base-url: https://api.open-meteo.com/v1/forecast
+
+tour-api:
+  service-key: ${TOUR_API_KEY}

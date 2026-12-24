@@ -21,7 +21,6 @@ public class CloudClient {
     @Value("${open-meteo.base-url}")
     private String baseUrl;
 
-    // 위치 한 곳의 시간별 구름량 조회 (기상청 예보 기간을 덮도록 6일치)
     public CloudResponse.Hourly getCloudCover(BigDecimal latitude, BigDecimal longitude) {
         String url = baseUrl + "?latitude={lat}&longitude={lon}"
                 + "&hourly=cloud_cover&timezone=Asia/Seoul&forecast_days=6";
