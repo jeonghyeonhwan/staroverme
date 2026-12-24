@@ -3,15 +3,31 @@ package starsoverme.domain.spot.service;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import starsoverme.domain.auth.entity.AuthEntity;
+import starsoverme.domain.auth.repository.AuthRepository;
+import starsoverme.domain.post.entity.PostEntity;
+import starsoverme.domain.post.entity.PostPhotoEntity;
+import starsoverme.domain.post.entity.PostStatus;
+import starsoverme.domain.post.entity.PostVisibility;
+import starsoverme.domain.post.repository.PostPhotoRepository;
+import starsoverme.domain.post.repository.PostRepository;
 import starsoverme.domain.spot.client.TourApiClient;
 import starsoverme.domain.spot.converter.ObservationSpotConverter;
+import starsoverme.domain.spot.dto.NearbyPostResponse;
 import starsoverme.domain.spot.dto.ObservationSpotResponse;
+import starsoverme.domain.spot.entity.FavoriteSpotEntity;
 import starsoverme.domain.spot.entity.ObservationSpotEntity;
+import starsoverme.domain.spot.repository.FavoriteSpotRepository;
 import starsoverme.domain.spot.repository.ObservationSpotRepository;
+import starsoverme.exceptions.ErrorCode;
+import starsoverme.exceptions.BusinessException;
 
 import java.math.BigDecimal;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -20,6 +36,10 @@ public class ObservationSpotService {
 
     private final ObservationSpotRepository observationSpotRepository;
     private final TourApiClient tourApiClient;
+    private final PostRepository postRepository;
+    private final PostPhotoRepository postPhotoRepository;
+    private final AuthRepository authRepository;
+    private final FavoriteSpotRepository favoriteSpotRepository;
 
     public List<ObservationSpotResponse> getObservationSpotList(Long regionId) {
         List<ObservationSpotEntity> spotList = regionId == null
@@ -72,7 +92,7 @@ public class ObservationSpotService {
                         .address(address)
                         .latitude(new BigDecimal(String.valueOf(item.get("mapy"))))
                         .longitude(new BigDecimal(String.valueOf(item.get("mapx"))))
-                        .description(null)
+                        .description(tourApiClient.getOverview(tourContentId))
                         .imageUrl(String.valueOf(item.getOrDefault("firstimage", "")))
                         .source("TOUR_API")
                         .tourContentId(tourContentId)
@@ -101,5 +121,97 @@ public class ObservationSpotService {
         if (address.startsWith("부산")) return 9L;
         if (address.startsWith("제주")) return 10L;
         return null;
+    }
+
+    public ObservationSpotResponse getObservationSpot(Long spotId) {
+        ObservationSpotEntity spot = observationSpotRepository.findById(spotId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_SPOT));
+
+        return ObservationSpotConverter.toObservationSpotResponse(spot);
+    }
+
+    public List<NearbyPostResponse> getNearbyPostList(Long spotId) {
+        ObservationSpotEntity spot = observationSpotRepository.findById(spotId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_SPOT));
+
+        List<PostEntity> postList = postRepository.findAll().stream()
+                .filter(post -> post.getStatus() == PostStatus.NORMAL)
+                .filter(post -> post.getVisibility() == PostVisibility.PUBLIC)
+                .filter(post -> post.getLatitude() != null && post.getLongitude() != null)
+                .sorted(Comparator.comparingDouble(post -> calculateDistanceKm(spot, post)))
+                .limit(8)
+                .toList();
+
+        List<Long> postIdList = postList.stream()
+                .map(PostEntity::getPostId)
+                .toList();
+
+        Map<Long, String> thumbnailMap = postPhotoRepository
+                .findByPost_PostIdInAndRepresentativeTrue(postIdList)
+                .stream()
+                .collect(Collectors.toMap(
+                        photo -> photo.getPost().getPostId(),
+                        PostPhotoEntity::getFilePath,
+                        (first, second) -> first
+                ));
+
+        return postList.stream()
+                .map(post -> new NearbyPostResponse(
+                        post.getPostId(),
+                        post.getTitle(),
+                        thumbnailMap.get(post.getPostId()),
+                        calculateDistanceKm(spot, post)
+                ))
+                .toList();
+    }
+
+    private double calculateDistanceKm(ObservationSpotEntity spot, PostEntity post) {
+        double earthRadiusKm = 6371.0;
+        double latitudeDistance = Math.toRadians(
+                post.getLatitude().doubleValue() - spot.getLatitude().doubleValue()
+        );
+        double longitudeDistance = Math.toRadians(
+                post.getLongitude().doubleValue() - spot.getLongitude().doubleValue()
+        );
+
+        double a = Math.sin(latitudeDistance / 2) * Math.sin(latitudeDistance / 2)
+                + Math.cos(Math.toRadians(spot.getLatitude().doubleValue()))
+                * Math.cos(Math.toRadians(post.getLatitude().doubleValue()))
+                * Math.sin(longitudeDistance / 2) * Math.sin(longitudeDistance / 2);
+
+        return earthRadiusKm * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    @Transactional
+    public boolean toggleFavoriteSpot(Long userId, Long spotId) {
+        if (userId == null) {
+            throw new BusinessException(ErrorCode.LOGIN_REQUIRED);
+        }
+
+        AuthEntity user = authRepository.findById(userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_USER));
+
+        if (!"PREMIUM".equals(user.getRole()) && !"ADMIN".equals(user.getRole())) {
+            throw new BusinessException(ErrorCode.FORBIDDEN_SPOT);
+        }
+
+        if (!observationSpotRepository.existsById(spotId)) {
+            throw new BusinessException(ErrorCode.NOT_FOUND_SPOT);
+        }
+
+        Optional<FavoriteSpotEntity> favorite =
+                favoriteSpotRepository.findByUserIdAndSpotId(userId, spotId);
+
+        if (favorite.isPresent()) {
+            favoriteSpotRepository.delete(favorite.get());
+            return false;
+        }
+
+        favoriteSpotRepository.save(FavoriteSpotEntity.builder()
+                .userId(userId)
+                .spotId(spotId)
+                .alertScore(80)
+                .build());
+        return true;
     }
 }

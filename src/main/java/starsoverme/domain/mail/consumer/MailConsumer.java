@@ -38,8 +38,6 @@ public class MailConsumer {
 
         mailService.changeStatus(mailId, MailStatus.SENT);
         log.info("메일 발송 완료 : {}, to : {}", mailId, mailMessage.getReceiverId());
-
-        // TODO : 발송 실패 시 FAILED 처리 - 정현환
     }
 
 }

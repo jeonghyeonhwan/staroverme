@@ -19,12 +19,18 @@ spring:
       hibernate:
         dialect: org.hibernate.dialect.MySQLDialect
   rabbitmq:
+    # 브로커가 메시지를 받았는지 ConfirmCallback 으로 알려줌
+    publisher-confirm-type: correlated
+    # 큐를 못 찾은 메시지를 버리지 않고 ReturnsCallback 으로 돌려줌
+    publisher-returns: true
+    template:
+      mandatory: true
     listener:
       simple:
-        # 컨슈머 예외 시 바로 재시도 (1초 → 2초, 총 3번)
+        # 컨슈머 예외 시 바로 재시도 (1초 → 2초, 최초 1번 + 재시도 2번 = 총 3번)
         retry:
           enabled: true
-          max-attempts: 3
+          max-retries: 2
           initial-interval: 1000
           multiplier: 2
         # 재시도 다 실패하면 큐에 다시 넣지 않고 DLX → mail_dlq 로 보냄
@@ -40,11 +46,16 @@ spring:
           auth: true
           starttls:
             enable: true
+          # Gmail 이 응답하지 않을 때 컨슈머가 무한 대기하지 않도록 제한 (ms)
+          connectiontimeout: 5000 # 서버 연결
+          timeout: 10000 # 응답 읽기
+          writetimeout: 5000 # 데이터 전송
 server:
   port: ${PORT}
 jwt:
   secret: ${JWT_SECRET}
   expiration: 3600000
+  refreshExpiration: 1209600000
 
 
 light-pollution:

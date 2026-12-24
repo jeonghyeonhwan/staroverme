@@ -1,5 +1,4 @@
 let regionRequestId = 0;
-let observationRequestId = 0;
 
 async function loadPopularPosts(regionId, requestId) {
     const list = document.getElementById('popularPostList');
@@ -49,7 +48,6 @@ async function loadPopularPosts(regionId, requestId) {
         list.appendChild(card);
     });
 
-    // 응답을 기다리는 동안 사용자가 클릭한 마커의 게시글을 유지한다.
     if (data.postList.length > 0 && !document.getElementById('selectedPost').hasChildNodes()) {
         renderSelectedPost(data.postList[0]);
     }
@@ -79,64 +77,9 @@ function renderSelectedPost(post) {
     box.append(title, meta, link);
 }
 
-async function loadObservationIndex(regionId, requestId) {
-    const box = document.getElementById('observationIndex');
-    if (!box) {
-        return;
-    }
-
-    const url = regionId
-        ? `/api/light-pollution/${regionId}`
-        : '/api/light-pollution';
-
-    const response = await fetch(url);
-    if (!response.ok) {
-        throw new Error('관측 정보를 불러오지 못했습니다.');
-    }
-
-    const data = await response.json();
-    if (requestId !== observationRequestId) {
-        return;
-    }
-    const list = Array.isArray(data) ? data : [data];
-    const values = list
-        .map(item => Number(item.lightValue))
-        .filter(value => !Number.isNaN(value));
-
-    if (values.length === 0) {
-        box.textContent = '아직 수집된 관측 정보가 없습니다.';
-        return;
-    }
-
-    const average = values.reduce((sum, value) => sum + value, 0) / values.length;
-
-    box.innerHTML = '';
-
-    const row = document.createElement('div');
-    row.className = 'observation-index-row';
-
-    const name = document.createElement('span');
-    name.textContent = regionId ? '광공해' : '광공해 평균';
-
-    const value = document.createElement('strong');
-    value.textContent = average.toFixed(2);
-
-    row.append(name, value);
-    box.appendChild(row);
-}
-
 // 관측 정보(날씨, 광공해) 표시 : 지역 버튼과 지도 마커가 함께 사용
 function loadObservation(regionId) {
-    const requestId = ++observationRequestId;
-    const box = document.getElementById('observationIndex');
-    box.replaceChildren();
-
-    loadObservationIndex(regionId, requestId).catch(error => {
-        if (requestId === observationRequestId) {
-            box.textContent = error.message;
-        }
-    });
-    loadWeather(regionId);
+    loadObservationIndex(document.getElementById('observationIndex'), regionId);
 }
 
 async function loadObservationSpots(regionId) {
@@ -175,6 +118,9 @@ async function loadObservationSpots(regionId) {
         address.textContent = spot.address || '';
 
         card.append(title, address);
+        card.addEventListener('click', () => {
+            location.href = `/spots/${spot.spotId}`;
+        });
         box.appendChild(card);
     });
 }
@@ -190,7 +136,6 @@ function loadRegionContent(regionId, keepSelectedPost = false) {
     loadObservationSpots(regionId);
 }
 
-// 필터 버튼과 지도가 동일한 지역 선택 로직을 사용한다.
 function selectRegion(regionId, moveMap, keepSelectedPost = false) {
     const selected = Array.from(regionButtons).find(button => button.dataset.regionId === regionId);
     if (!selected || (!moveMap && selected.classList.contains('active'))) {

@@ -9,6 +9,17 @@
         });
     }
 
+    // 로그인한 회원의 닉네임 표시
+    const headerNickname = document.getElementById('headerNickname');
+    if (headerNickname) {
+        fetch('/api/users/me')
+            .then(response => response.ok ? response.json() : null)
+            .then(user => {
+                headerNickname.textContent = user?.nickname ?? '';
+            })
+            .catch(() => {});
+    }
+
     const chatBadge = document.getElementById('chatBadge');
     if (!chatBadge) {
         return;

@@ -8,6 +8,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
@@ -36,21 +37,28 @@ public class AuthApiController {
         // Token 발급
         String accessToken = jwtUtil.generateToken(validatedUser.getUserId(), validatedUser.getRole());
         log.info("[JWT] 액세스 토큰 발급 완료");
+        String refreshToken = authService.issueRefreshToken(validatedUser);
+        log.info("[JWT] 리프레시 토큰 발급 완료");
         AuthLoginResponse resp = AuthConverter.toLoginRespDto(validatedUser);
         ResponseCookie cookie = jwtUtil.createAccessTokenCookie(accessToken);
         log.info("[로그인] 로그인 처리 완료. 현재 토큰은 Cookie 에 저장되어있습니다.");
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, cookie.toString())
+                .header(HttpHeaders.SET_COOKIE, jwtUtil.createRefreshTokenCookie(refreshToken).toString())
                 .body(resp);
     }
 
     // 로그아웃 : accessToken 쿠키 삭제
     // TODO Refresh Token 구현 후 DB 에 저장된 토큰도 삭제
     @PostMapping("/api/logout")
-    public ResponseEntity<Void> logout() {
-        log.info("[로그아웃] accessToken 쿠키 삭제");
+    public ResponseEntity<Void> logout(
+            @CookieValue(name = "refreshToken", required = false) String refreshToken
+    ) {
+        authService.deleteRefreshToken(refreshToken);
+        log.info("[로그아웃] 쿠키의 AccessToken, refresh Token 삭제");
         return ResponseEntity.noContent()
                 .header(HttpHeaders.SET_COOKIE, jwtUtil.deleteAccessTokenCookie().toString())
+                .header(HttpHeaders.SET_COOKIE, jwtUtil.deleteRefreshTokenCookie().toString())
                 .build();
     }
 

@@ -1,6 +1,7 @@
 package starsoverme.domain.spot.client;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -8,16 +9,26 @@ import org.springframework.web.util.UriComponentsBuilder;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
 @Component
 public class TourApiClient {
 
-    private final RestClient restClient = RestClient.create();
+    private final RestClient restClient;
 
     @Value("${tour-api.service-key}")
     private String serviceKey;
+
+    public TourApiClient() {
+        SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
+        requestFactory.setConnectTimeout(Duration.ofSeconds(3));
+        requestFactory.setReadTimeout(Duration.ofSeconds(5));
+        this.restClient = RestClient.builder()
+                .requestFactory(requestFactory)
+                .build();
+    }
 
     public List<Map<String, Object>> searchKeyword(String keyword) {
         URI uri = UriComponentsBuilder
@@ -63,21 +74,39 @@ public class TourApiClient {
         return List.of();
     }
 
-    private Long findRegionId(String address) {
-        if (address == null) {
+    public String getOverview(String contentId) {
+        URI uri = UriComponentsBuilder
+                .fromUriString("https://apis.data.go.kr/B551011/KorService2/detailCommon2")
+                .queryParam("serviceKey", serviceKey)
+                .queryParam("MobileOS", "ETC")
+                .queryParam("MobileApp", "StarsOverMe")
+                .queryParam("_type", "json")
+                .queryParam("contentId", contentId)
+                .build()
+                .encode()
+                .toUri();
+
+        Map response = restClient.get()
+                .uri(uri)
+                .retrieve()
+                .body(Map.class);
+
+        if (response == null) {
             return null;
         }
-        if (address.startsWith("서울")) return 1L;
-        if (address.contains("춘천")) return 2L;
-        if (address.startsWith("강원")) return 3L;
-        if (address.startsWith("경상북도") || address.startsWith("경북")) return 4L;
-        if (address.startsWith("대전")) return 5L;
-        if (address.startsWith("충청북도") || address.startsWith("충북")) return 6L;
-        if (address.startsWith("전북") || address.startsWith("전라북도")) return 7L;
-        if (address.startsWith("대구")) return 8L;
-        if (address.startsWith("부산")) return 9L;
-        if (address.startsWith("제주")) return 10L;
-        return null;
+
+        Map body = (Map) ((Map) response.get("response")).get("body");
+        Map items = (Map) body.get("items");
+        if (items == null) {
+            return null;
+        }
+
+        Object item = items.get("item");
+        Map detail = item instanceof List<?> list
+                ? (Map) list.get(0)
+                : (Map) item;
+
+        Object overview = detail.get("overview");
+        return overview == null ? null : String.valueOf(overview);
     }
 }
-
