@@ -10,6 +10,8 @@ import starsoverme.domain.mail.dto.MailMessage;
 import starsoverme.domain.mail.entity.MailEntity;
 import starsoverme.domain.mail.repository.MailRepository;
 import starsoverme.domain.mail.type.MailStatus;
+import starsoverme.exceptions.BusinessException;
+import starsoverme.exceptions.ErrorCode;
 
 @RequiredArgsConstructor
 @Service
@@ -43,5 +45,10 @@ public class MailService {
     @Transactional
     public void sendFailed(Long mailId) {
         mailRepository.updateStatusWhen(mailId, MailStatus.SENDING, MailStatus.FAILED);
+    }
+
+    public MailEntity getMailById(Long mailId) {
+        return mailRepository.findById(mailId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_MAIL));
     }
 }
