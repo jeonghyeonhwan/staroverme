@@ -19,6 +19,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import starsoverme.domain.payment.dto.BillingKeyIssueRequest;
 import starsoverme.domain.payment.dto.BillingKeyIssueResponse;
+import starsoverme.domain.payment.dto.BillingPaymentRequest;
+import starsoverme.domain.payment.dto.BillingPaymentResponse;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
@@ -34,10 +36,10 @@ public class TossPaymentClient {
         String encodedKey = Base64.getEncoder().encodeToString((secretKey + ":").getBytes(StandardCharsets.UTF_8));
 
         this.restClient = RestClient.builder()
-                                    .baseUrl(BASE_URL)
-                                    .defaultHeader(HttpHeaders.AUTHORIZATION, "Basic " + encodedKey)
-                                    .defaultHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                                    .build();
+                .baseUrl(BASE_URL)
+                .defaultHeader(HttpHeaders.AUTHORIZATION, "Basic " + encodedKey)
+                .defaultHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                .build();
     }
 
     // 빌링키 발급 (authKey + customerKey → billingKey)
@@ -52,6 +54,20 @@ public class TossPaymentClient {
 
         log.info("[빌링키 발급 성공] customerKey : {}, 카드사 : {}",
                 response.getCustomerKey(), response.getCardCompany());
+        return response;
+    }
+
+    // 빌링키로 결제 승인
+    public BillingPaymentResponse payWithBillingKey(String billingKey, BillingPaymentRequest request) {
+        BillingPaymentResponse response = restClient.post()
+                .uri("/v1/billing/{billingKey}", billingKey)
+                .body(request)
+                .retrieve()
+                .body(BillingPaymentResponse.class);
+
+        log.info("[결제 승인 성공] orderId : {}, 상태 : {}, 금액 : {}",
+                response.getOrderId(), response.getStatus(), response.getTotalAmount());
+
         return response;
     }
 }
