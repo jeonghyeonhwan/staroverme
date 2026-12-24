@@ -215,25 +215,39 @@ public class PostService {
     // 사진 수정
     private void updatePhotoList(
             PostEntity post,
-            List<Long> deletePhotoIdList,
+            PostUpdateRequest request,
             MultipartFile representativePhoto,
             List<MultipartFile> photoList
     ) {
-        boolean representativeChanged = representativePhoto != null && !representativePhoto.isEmpty();
-        List<Long> deleteIdList = (deletePhotoIdList == null) ? List.of() : deletePhotoIdList;
+        boolean newRepresentative = representativePhoto != null && !representativePhoto.isEmpty();
+        boolean hasRepresentative = newRepresentative;
+        List<Long> deleteIdList = (request.getDeletePhotoIdList() == null) ? List.of() : request.getDeletePhotoIdList();
         List<PostPhotoEntity> currentPhotoList =
                 postPhotoRepository.findByPost_PostIdOrderByRepresentativeDescPhotoIdAsc(post.getPostId());
+
         for (PostPhotoEntity photo : currentPhotoList) {
-            boolean deleteRequested = deleteIdList.contains(photo.getPhotoId());
-            if (photo.isRepresentative() && deleteRequested && !representativeChanged) {
-                throw new BusinessException(ErrorCode.REQUIRED_REPRESENTATIVE_PHOTO);
-            }
-            if (deleteRequested || (photo.isRepresentative() && representativeChanged)) {
+            // 1. 삭제한 사진은 DB와 파일 모두 제거
+            if (deleteIdList.contains(photo.getPhotoId())) {
                 postPhotoRepository.delete(photo);
                 postPhotoStorage.deleteAfterCommit(photo.getFilePath());
+                continue;
+            }
+            // 2. 남은 사진은 고른 사진만 대표, 나머지는 추가 사진
+            boolean representative = !newRepresentative
+                    && photo.getPhotoId().equals(request.getRepresentativePhotoId());
+            photo.changeRepresentative(representative);
+            if (representative) {
+                hasRepresentative = true;
             }
         }
-        if (representativeChanged) {
+
+        // 3. 대표 사진이 하나도 없으면 수정 취소
+        if (!hasRepresentative) {
+            throw new BusinessException(ErrorCode.REQUIRED_REPRESENTATIVE_PHOTO);
+        }
+
+        // 4. 새로 올린 사진 저장
+        if (newRepresentative) {
             savePhoto(post, post.getUser(), representativePhoto, true);
         }
         savePhotoList(post, post.getUser(), photoList);
@@ -320,7 +334,7 @@ public class PostService {
         updateShootingSetting(postId, request);
 
         // 5. 사진 수정
-        updatePhotoList(post, request.getDeletePhotoIdList(), representativePhoto, photoList);
+        updatePhotoList(post, request, representativePhoto, photoList);
     }
 
     // 게시글 삭제

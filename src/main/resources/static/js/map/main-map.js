@@ -273,6 +273,12 @@ function createPhotoMarker(map, photo) {
         previewOverlay.setMap(null);
         map.panTo(position);
         renderSelectedPost(photo);
+
+        // 게시글 위치와 가장 가까운 지역의 관측 정보 표시
+        const regionId = nearestRegionId(position);
+        if (regionId) {
+            loadObservation(regionId);
+        }
     });
 
     marker.addEventListener('mouseenter', () => {
