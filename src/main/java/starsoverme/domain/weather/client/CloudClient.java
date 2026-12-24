@@ -2,6 +2,7 @@ package starsoverme.domain.weather.client;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -10,16 +11,27 @@ import starsoverme.exceptions.BusinessException;
 import starsoverme.exceptions.ErrorCode;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 
 // Open-Meteo 구름량 조회 API
 @Slf4j
 @Component
 public class CloudClient {
 
-    private final RestClient restClient = RestClient.create();
+    private final RestClient restClient;
+    private final String baseUrl;
 
-    @Value("${open-meteo.base-url}")
-    private String baseUrl;
+    public CloudClient(@Value("${open-meteo.base-url}") String baseUrl) {
+        // 타임아웃
+        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(Duration.ofSeconds(5));
+        factory.setReadTimeout(Duration.ofSeconds(10));
+
+        this.restClient = RestClient.builder()
+                .requestFactory(factory)
+                .build();
+        this.baseUrl = baseUrl;
+    }
 
     public CloudResponse.Hourly getCloudCover(BigDecimal latitude, BigDecimal longitude) {
         String url = baseUrl + "?latitude={lat}&longitude={lon}"

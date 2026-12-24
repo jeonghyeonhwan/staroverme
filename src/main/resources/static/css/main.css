@@ -255,6 +255,12 @@
     transform: translateY(-3px);
     box-shadow: 0 10px 24px rgba(0, 0, 0, 0.12);
 }
+.observation-index-text {
+    margin: 0 0 6px;
+    color: #777777;
+    font-size: 13px;
+}
+
 .observation-index-row {
     display: flex;
     justify-content: space-between;
@@ -320,4 +326,20 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+.observation-spot-card {
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.observation-spot-card:hover {
+    background-color: #f3f7ff;
+}
+
+.observation-index-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 12px 0;
+    border-bottom: 1px solid #eef1f5;
 }

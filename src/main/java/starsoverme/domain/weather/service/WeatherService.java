@@ -7,7 +7,9 @@ import org.springframework.transaction.annotation.Transactional;
 import starsoverme.domain.region.entity.RegionEntity;
 import starsoverme.domain.region.repository.RegionRepository;
 import starsoverme.domain.weather.client.WeatherClient;
+import starsoverme.domain.weather.converter.WeatherConverter;
 import starsoverme.domain.weather.dto.ForecastResponse;
+import starsoverme.domain.weather.dto.WeatherResponse;
 import starsoverme.domain.weather.entity.WeatherInfoEntity;
 import starsoverme.domain.weather.repository.WeatherInfoRepository;
 import starsoverme.exceptions.BusinessException;
@@ -19,6 +21,7 @@ import starsoverme.exceptions.ErrorCode;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -39,14 +42,25 @@ public class WeatherService {
         for (RegionEntity region : regionRepository.findAll()) {
             try {
                 collect(region);
-                collectAir(region);
                 collectCloud(region);
+                collectAir(region);
                 log.info("[날씨 수집] {} 완료", region.getRegionName());
             } catch (BusinessException e) {
                 // 한 지역이 실패해도 나머지는 계속 (실패한 지역은 전에 저장한 값 유지)
                 log.error("[날씨 수집] {} 실패", region.getRegionName());
             }
         }
+    }
+
+    // 지역 한 곳의 현재 날씨 조회
+    @Transactional(readOnly = true)
+    public WeatherResponse getCurrentWeather(Long regionId) {
+        LocalDateTime currentHour = LocalDateTime.now().truncatedTo(ChronoUnit.HOURS);
+
+        return weatherInfoRepository
+                .findFirstByRegionIdAndTargetAtGreaterThanEqualOrderByTargetAtAsc(regionId, currentHour)
+                .map(WeatherConverter::toResponse)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_WEATHER));
     }
 
     private void collect(RegionEntity region) {
@@ -71,11 +85,10 @@ public class WeatherService {
         weatherInfoRepository.saveAll(weatherMap.values());
     }
 
-    // 지역 한 곳의 구름량 수집 (이미 저장된 시각에 구름량만 채움)
+    // 지역 한 곳의 구름량 수집
     private void collectCloud(RegionEntity region) {
         CloudResponse.Hourly hourly = cloudClient.getCloudCover(region.getLatitude(), region.getLongitude());
 
-        // 시각으로 구름량을 찾을 수 있게 정리
         Map<LocalDateTime, Integer> cloudMap = new HashMap<>();
         for (int i = 0; i < hourly.time().size(); i++) {
             cloudMap.put(hourly.time().get(i), hourly.cloudCover().get(i));
@@ -89,9 +102,8 @@ public class WeatherService {
         }
     }
 
-    // 지역 한 곳의 미세먼지 수집 (현재 측정값을 앞으로 24시간에 채움)
+    // 지역 한 곳의 미세먼지 수집
     private void collectAir(RegionEntity region) {
-        // "서울특별시" -> "서울", "강원 춘천시" -> "강원"
         String sidoName = region.getRegionName().substring(0, 2);
         List<AirResponse.Item> itemList = airClient.getAirQuality(sidoName);
 
@@ -109,7 +121,7 @@ public class WeatherService {
         }
     }
 
-    // 측정소 값들의 평균 (숫자가 아닌 값은 제외)
+    // 측정소 값들의 평균
     private Integer average(List<String> valueList) {
         int sum = 0;
         int count = 0;
