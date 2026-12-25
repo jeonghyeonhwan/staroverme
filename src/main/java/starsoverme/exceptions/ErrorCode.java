@@ -19,6 +19,8 @@ public enum ErrorCode {
 
     // 인증 및 인가 : 1100 ~ 1199
     LOGIN_REQUIRED(HttpStatus.UNAUTHORIZED, 1100, "로그인이 필요합니다."),
+    INVALID_TOKEN(HttpStatus.UNAUTHORIZED, 1101, "유효하지 않은 토큰입니다."),
+    NOT_FOUND_TOKEN(HttpStatus.NOT_FOUND, 1102, "DB에 존재하지 않은 리프레시 토큰입니다."),
 
     // 게시글 : 1200 ~ 1299
     NOT_FOUND_POST(HttpStatus.NOT_FOUND, 1200, "존재하지 않거나 삭제된 게시글입니다."),
@@ -57,13 +59,24 @@ public enum ErrorCode {
     NOT_FOUND_LIGHT_POLLUTION(HttpStatus.NOT_FOUND, 1701, "해당 지역의 빛공해 정보가 없습니다."),
     NOT_FOUND_SPOT(HttpStatus.NOT_FOUND, 1702, "존재하지 않는 관측 명소입니다."),
     FORBIDDEN_SPOT(HttpStatus.FORBIDDEN, 1703, "유료 회원만 관심 관측지를 등록할 수 있습니다."),
+    MAP_SUBSCRIPTION_REQUIRED(HttpStatus.FORBIDDEN, 1704, "내 촬영 지도는 구독 후 이용할 수 있습니다."),
+    MAP_ACCESS_DENIED(HttpStatus.FORBIDDEN, 1705, "이 촬영 지도를 열람할 권한이 없습니다."),
+    INVALID_MAP_VISIBILITY(HttpStatus.BAD_REQUEST, 1706, "지도 공개 범위 또는 사진 표시 설정이 올바르지 않습니다."),
+    NOT_FOUND_MAP_PHOTO(HttpStatus.NOT_FOUND, 1707, "내 지도에서 해당 사진을 찾을 수 없습니다."),
+    NOT_FOUND_PERSONAL_MAP(HttpStatus.NOT_FOUND, 1708, "이용할 수 있는 촬영 지도가 없습니다."),
+    MAP_CONFIG_MISSING(HttpStatus.INTERNAL_SERVER_ERROR, 1709, "지도 설정을 불러올 수 없습니다."),
+    INVALID_MAP_PARAMETER(HttpStatus.BAD_REQUEST, 1710, "지도 요청 번호가 올바르지 않습니다."),
+    MAP_DATA_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, 1711, "지도 데이터를 처리하지 못했습니다. " +
+            "잠시 후 다시 시도해 주세요."),
 
     // 알림 : 1800 ~ 1899
 
     // 날씨 : 1900~ 1999
     WEATHER_API_ERROR(HttpStatus.BAD_GATEWAY, 1900, "날씨 정보를 가져오지 못했습니다."),
-    NOT_FOUND_WEATHER(HttpStatus.NOT_FOUND, 1901, "해당 지역의 날씨 정보가 없습니다.")
+    NOT_FOUND_WEATHER(HttpStatus.NOT_FOUND, 1901, "해당 지역의 날씨 정보가 없습니다."),
 
+    // 메일 : 2000 ~ 2999
+    NOT_FOUND_MAIL(HttpStatus.NOT_FOUND, 2000, "해당 메일 정보가 없습니다."),
     ;   // ENUM 상수 끝
 
     private final HttpStatus status;

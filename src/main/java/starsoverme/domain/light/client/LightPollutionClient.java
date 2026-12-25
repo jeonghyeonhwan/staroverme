@@ -2,6 +2,7 @@ package starsoverme.domain.light.client;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -10,8 +11,8 @@ import starsoverme.exceptions.ErrorCode;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Duration;
 
-// 정현환
 // lightpollutionmap.info 래스터 조회 API
 // 문서 : https://www.lightpollutionmap.info/api-html/doc-rasterquery.html
 // 하루 1,000회 제한, 에러도 HTTP 200 + 평문으로 내려옴
@@ -29,7 +30,15 @@ public class LightPollutionClient {
             @Value("${light-pollution.api-key}") String apiKey,
             @Value("${light-pollution.layer}") String layer
     ) {
-        this.restClient = RestClient.builder().baseUrl(baseUrl).build();
+        // 외부 서버가 응답하지 않을 때 무한 대기하지 않도록 타임아웃 설정
+        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(Duration.ofSeconds(5));
+        factory.setReadTimeout(Duration.ofSeconds(10));
+
+        this.restClient = RestClient.builder()
+                .baseUrl(baseUrl)
+                .requestFactory(factory)
+                .build();
         this.apiKey = apiKey;
         this.layer = layer;
     }

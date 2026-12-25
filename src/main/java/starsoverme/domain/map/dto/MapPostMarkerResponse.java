@@ -11,6 +11,7 @@ import java.time.LocalDateTime;
 public class MapPostMarkerResponse {
 
     private Long postId;
+    private Long regionId;
     private String title;
     private String writerNickname;
     private String thumbnailUrl;

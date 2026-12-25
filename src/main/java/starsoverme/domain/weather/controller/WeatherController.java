@@ -17,7 +17,7 @@ public class WeatherController {
 
     private final WeatherService weatherService;
 
-    // 전체 지역 날씨 수집 (관리자만)
+    // 전체 지역 날씨 수집
     @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/collect")
     public void collectAll() {

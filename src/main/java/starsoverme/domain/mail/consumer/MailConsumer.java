@@ -25,6 +25,11 @@ public class MailConsumer {
     public void mailReceive(MailMessage mailMessage) {
         Long mailId = mailMessage.getMailId();
 
+        if(mailService.getMailById(mailId).getStatus().equals(MailStatus.SENT)) {
+            log.info("이미 발송된 메일입니다");
+            return;
+        }
+
         mailService.changeStatus(mailId, MailStatus.SENDING);
 
         String to = authService.getEmail(mailMessage.getReceiverId());
@@ -36,10 +41,12 @@ public class MailConsumer {
 
         mailSender.send(mail);
 
-        mailService.changeStatus(mailId, MailStatus.SENT);
-        log.info("메일 발송 완료 : {}, to : {}", mailId, mailMessage.getReceiverId());
-
-        // TODO : 발송 실패 시 FAILED 처리 - 정현환
+        try {
+            mailService.changeStatus(mailId, MailStatus.SENT);
+            log.info("메일 발송 완료 : {}, to : {}", mailId, mailMessage.getReceiverId());
+        } catch (Exception e) {
+            log.error("메일은 발송됐으나 SENT 저장 실패 : {}", mailId, e);
+        }
     }
 
 }

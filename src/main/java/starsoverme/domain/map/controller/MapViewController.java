@@ -1,26 +1,21 @@
 package starsoverme.domain.map.controller;
 
-import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
-import starsoverme.domain.map.service.MapService;
+import org.springframework.web.bind.annotation.PathVariable;
 
 @Controller
-@RequiredArgsConstructor
 public class MapViewController {
 
-    private final MapService mapService;
-
-    @Value("${kakao.javascript-key}")
-    private String kakaoJavascriptKey;
-
-    // 내 촬영 지도 화면
     @GetMapping("/map")
-    public String showMap(Model model) {
-        model.addAttribute("kakaoJavascriptKey", kakaoJavascriptKey);
-        model.addAttribute("photos", mapService.findAll());
-        return "map/main";
+    public String showMap(@AuthenticationPrincipal Long userId) {
+        return userId == null ? "redirect:/login" : "map/main";
+    }
+
+    @GetMapping("/map/{ownerId:\\d+}")
+    public String showSharedMap(@AuthenticationPrincipal Long userId, @PathVariable Long ownerId) {
+        if (userId == null) return "redirect:/login?redirect=/map/" + ownerId;
+        return userId.equals(ownerId) ? "redirect:/map" : "map/main";
     }
 }
