@@ -1,0 +1,73 @@
+/* 작성자 : 조성식, 작성일 : 2026-12-25 */
+/* SCR-14 결제 내역·구독 관리 : 공통 모양은 post.css, 여기는 이 화면 전용 */
+
+.my-subscription-page h1 {
+    margin: 16px 0 24px;
+    font-size: 24px;
+}
+
+/* ---------- 현재 구독 상태 ---------- */
+/* 왼쪽에는 구독 정보, 오른쪽 끝에는 버튼을 놓음 */
+.subscription-summary {
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+.subscription-summary dl {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px 40px;
+}
+
+.subscription-summary dt {
+    margin-bottom: 6px;
+    color: #666666;
+    font-size: 13px;
+}
+
+.subscription-summary dd {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 26px; /* 한글과 숫자의 줄 높이를 같게 맞춤 */
+}
+
+/* ---------- 결제 내역 표 ---------- */
+/* overflow-x: auto = 표가 화면보다 넓을 때만 가로 스크롤이 생김 */
+.payment-table-wrap {
+    overflow-x: auto;
+}
+
+.payment-table {
+    width: 100%;
+    min-width: 680px;
+    border-collapse: collapse; /* 칸 사이의 틈을 없앰 */
+    font-size: 14px;
+    text-align: left;
+}
+
+.payment-table th,
+.payment-table td {
+    padding: 12px;
+    border-bottom: 1px solid #dddddd;
+    white-space: nowrap; /* 날짜가 두 줄로 나뉘지 않게 함 */
+}
+
+.payment-table th {
+    border-bottom-color: #191919;
+    background: #f3f3f3;
+}
+
+/* ---------- 페이지 번호 ---------- */
+.payment-paging {
+    margin-top: 20px;
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}

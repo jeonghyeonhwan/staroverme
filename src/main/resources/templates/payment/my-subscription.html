@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<!-- 작성자 : 조성식, 작성일 : 2026-12-25 -->
+<!-- SCR-14 결제 내역·구독 관리 -->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>결제 내역 · 구독 관리 - Stars over me</title>
+    <link rel="stylesheet" th:href="@{/css/header.css}">
+    <!-- 버튼, 상자 모양은 팀 공통인 post.css 사용 -->
+    <link rel="stylesheet" th:href="@{/css/post.css}">
+    <link rel="stylesheet" th:href="@{/css/payment/my-subscription.css}">
+</head>
+<body>
+
+<!-- 팀 공통 상단 메뉴를 가져옴 -->
+<div th:replace="~{fragments/header :: header}"></div>
+
+<main class="post-page my-subscription-page">
+    <h1>결제 내역 · 구독 관리</h1>
+
+    <!-- ① 현재 구독 상태 (값은 JS로 채움) -->
+    <section class="post-box subscription-summary" aria-label="현재 구독 상태">
+        <!-- dl = 이름(dt)과 값(dd)을 짝지어 보여 주는 태그 -->
+        <dl>
+            <div>
+                <dt>현재 등급</dt>
+                <dd id="roleName">-</dd>
+            </div>
+            <div>
+                <dt>이용 기간</dt>
+                <dd id="usagePeriod">-</dd>
+            </div>
+            <div>
+                <dt>다음 결제일</dt>
+                <dd id="nextPaymentDate">-</dd>
+            </div>
+            <div>
+                <dt>자동 갱신</dt>
+                <dd id="autoRenewal">-</dd>
+            </div>
+        </dl>
+        <!-- 구독하지 않은 회원에게만 보임 -->
+        <a class="post-button primary" id="subscribeLink" th:href="@{/subscription}" hidden>구독하러 가기</a>
+        <!-- TODO 6단계 : 구독 중인 회원에게 보이는 ② 구독 해지 버튼과 ④ 해지 확인 창 추가 -->
+    </section>
+
+    <!-- ③ 결제 내역 -->
+    <section class="post-box">
+        <div class="post-box-heading"><h2>결제 내역</h2></div>
+
+        <!-- 불러오는 중, 내역 없음, 오류 안내가 나올 자리 -->
+        <p class="post-empty small" id="paymentMessage" role="status">결제 내역을 불러오고 있습니다.</p>
+
+        <!-- 화면이 좁으면 표만 옆으로 밀어서 볼 수 있게 감쌈 -->
+        <div class="payment-table-wrap" id="paymentTable" hidden>
+            <table class="payment-table">
+                <thead>
+                <tr>
+                    <th scope="col">결제 일시</th>
+                    <th scope="col">금액</th>
+                    <th scope="col">결제 수단</th>
+                    <th scope="col">상태</th>
+                    <th scope="col">이용 기간</th>
+                </tr>
+                </thead>
+                <!-- 결제 한 건이 한 줄(tr)이 됨 (JS로 채움) -->
+                <tbody id="paymentRows"></tbody>
+            </table>
+        </div>
+
+        <!-- 페이지 번호 버튼이 들어갈 자리 (JS로 채움) -->
+        <nav class="payment-paging" id="paymentPaging" aria-label="결제 내역 페이지" hidden></nav>
+    </section>
+</main>
+
+<!-- 팀 공통 API 호출 모듈, 이 화면의 동작 순서로 불러옴 -->
+<script th:src="@{/js/common/auth/api.js}"></script>
+<script th:src="@{/js/payment/my-subscription.js}"></script>
+
+</body>
+</html>

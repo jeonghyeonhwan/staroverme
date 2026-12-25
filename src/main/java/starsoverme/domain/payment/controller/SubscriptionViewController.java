@@ -1,6 +1,7 @@
 package starsoverme.domain.payment.controller;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -22,5 +23,15 @@ public class SubscriptionViewController {
         model.addAttribute("tossClientKey", tossClientKey);
 
         return "payment/subscription";
+    }
+
+    // 결제 내역·구독 관리 화면
+    // 내 정보를 보는 화면이라, 로그인하지 않았으면 로그인 화면으로 보냄 (로그인하면 이 화면으로 돌아옴)
+    @GetMapping("/mypage/subscription")
+    public String mySubscription(@AuthenticationPrincipal Long userId) {
+        if (userId == null) {
+            return "redirect:/login?redirect=/mypage/subscription";
+        }
+        return "payment/my-subscription"; // templates/payment/my-subscription.html
     }
 }
