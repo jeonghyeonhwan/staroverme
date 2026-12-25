@@ -65,9 +65,9 @@ public class PaymentService {
         return new CustomerKeyResponse(user.getCustomerKey());
     }
 
-    // 빌링키 발급 → 첫 결제 → 구독 시작
+    // 빌링키 발급 -> 첫 결제 -> 구독 시작
     // @Transactional을 붙이지 않음 : 붙이면 결제가 실패했을 때 앞에서 저장한 결제 기록까지 취소됨
-    public void subscribe(Long userId, BillingKeyIssueRequest request) {
+    public String subscribe(Long userId, BillingKeyIssueRequest request) {
         // 1. 로그인 확인. 로그인하지 않았으면 userId가 null
         if (userId == null) {
             throw new BusinessException(ErrorCode.LOGIN_REQUIRED);
@@ -153,5 +153,7 @@ public class PaymentService {
             user.changeRole(PREMIUM_ROLE);
             authRepository.save(user); // subscribe에는 @Transactional이 없어서 직접 저장해야 함
         }
+
+        return user.getRole(); // 회원 등급 조회 전달
     }
 }
