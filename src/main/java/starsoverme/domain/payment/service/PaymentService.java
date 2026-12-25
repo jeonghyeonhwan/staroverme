@@ -14,9 +14,11 @@ import starsoverme.domain.payment.dto.BillingKeyIssueResponse;
 import starsoverme.domain.payment.dto.BillingPaymentRequest;
 import starsoverme.domain.payment.dto.BillingPaymentResponse;
 import starsoverme.domain.payment.dto.CustomerKeyResponse;
+import starsoverme.domain.payment.dto.PaymentHistoryResponse;
 import starsoverme.domain.payment.dto.TossErrorResponse;
 import starsoverme.domain.payment.entity.BillingKeyEntity;
 import starsoverme.domain.payment.entity.PaymentEntity;
+import starsoverme.domain.payment.entity.PaymentStatus;
 import starsoverme.domain.payment.entity.SubscriptionEntity;
 import starsoverme.domain.payment.entity.SubscriptionStatus;
 import starsoverme.domain.payment.repository.BillingKeyRepository;
@@ -25,8 +27,10 @@ import starsoverme.domain.payment.repository.SubscriptionRepository;
 import starsoverme.exceptions.BusinessException;
 import starsoverme.exceptions.ErrorCode;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.UUID;
 
 // 작성자 : 조성식, 작성일 : 2026-12-24
@@ -155,5 +159,44 @@ public class PaymentService {
         }
 
         return user.getRole(); // 회원 등급 조회 전달
+    }
+
+    // 내 결제 내역 조회
+    @Transactional(readOnly = true) // 조회만 하므로 읽기 전용
+    public List<PaymentHistoryResponse> getMyPayments(Long userId) {
+        if (userId == null) {
+            throw new BusinessException(ErrorCode.LOGIN_REQUIRED);
+        }
+
+        // 엔티티 목록을 하나씩 DTO로 바꿔서 새 목록으로 만듦
+        // 결제 기록이 없으면 오류가 아니라 빈 목록([])이 됨
+        return paymentRepository.findByUserIdOrderByPaymentIdDesc(userId).stream()
+                .map(payment -> toHistoryResponse(payment))
+                .toList();
+    }
+
+    // 엔티티 → DTO 변환
+    private PaymentHistoryResponse toHistoryResponse(PaymentEntity payment) {
+        LocalDate periodStart = null;
+        LocalDate periodEnd = null;
+
+        // 결제가 완료된 것만 이용 기간이 있음
+        if (payment.getStatus() == PaymentStatus.DONE) {
+            periodStart = payment.getPaidAt().toLocalDate(); // 시간을 떼고 날짜만 꺼냄
+            //예시 : 12.25 결제 → 다음 결제일은 01.25 → 이용 마지막 날은 그 전날인 01.24
+            periodEnd = periodStart.plusMonths(1).minusDays(1);
+        }
+
+        return PaymentHistoryResponse.builder()
+                .paymentId(payment.getPaymentId())
+                .description(payment.getDescription())
+                .amount(payment.getAmount())
+                .method(payment.getMethod())
+                .status(payment.getStatus())
+                .requestedAt(payment.getRequestedAt())
+                .paidAt(payment.getPaidAt())
+                .periodStart(periodStart)
+                .periodEnd(periodEnd)
+                .build();
     }
 }
