@@ -26,7 +26,6 @@ public class SubscriptionViewController {
     }
 
     // 결제 내역·구독 관리 화면
-    // 내 정보를 보는 화면이라, 로그인하지 않았으면 로그인 화면으로 보냄 (로그인하면 이 화면으로 돌아옴)
     @GetMapping("/mypage/subscription")
     public String mySubscription(@AuthenticationPrincipal Long userId) {
         if (userId == null) {

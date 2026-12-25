@@ -31,9 +31,7 @@ public class PaymentApiController {
             @AuthenticationPrincipal Long userId,
             @Valid @RequestBody BillingKeyIssueRequest request) {
 
-        /*paymentService.subscribe(userId, request);
-        return ResponseEntity.ok().build();*/
-        String role = paymentService.subscribe(userId, request);//결재 후 회원 등급 받음
+        String role = paymentService.subscribe(userId, request);
 
         // 토큰에 적힌 등급은 저절로 바뀌지 않으므로, 바뀐 등급으로 토큰을 새로 만듦
         String accessToken = jwtUtil.generateToken(userId, role);

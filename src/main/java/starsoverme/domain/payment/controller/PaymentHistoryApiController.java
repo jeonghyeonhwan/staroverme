@@ -20,7 +20,6 @@ public class PaymentHistoryApiController {
     private final PaymentService paymentService;
 
     // 내 결제 내역 조회
-    // 회원 번호를 주소로 받지 않고 로그인 정보에서 꺼냄 -> 다른 사람의 내역을 볼 수 없음
     @GetMapping("/me")
     public ResponseEntity<List<PaymentHistoryResponse>> getMyPayments(
             @Parameter(hidden = true) @AuthenticationPrincipal Long userId) {

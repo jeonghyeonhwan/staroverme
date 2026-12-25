@@ -162,14 +162,13 @@ public class PaymentService {
     }
 
     // 내 결제 내역 조회
-    @Transactional(readOnly = true) // 조회만 하므로 읽기 전용
+    @Transactional(readOnly = true)
     public List<PaymentHistoryResponse> getMyPayments(Long userId) {
         if (userId == null) {
             throw new BusinessException(ErrorCode.LOGIN_REQUIRED);
         }
 
-        // 엔티티 목록을 하나씩 DTO로 바꿔서 새 목록으로 만듦
-        // 결제 기록이 없으면 오류가 아니라 빈 목록([])이 됨
+        // 엔티티 목록을 하나씩 DTO로 바꿔서 새 목록으로 만듦(결제 기록이 없으면 오류가 아니라 빈 목록([])이 됨)
         return paymentRepository.findByUserIdOrderByPaymentIdDesc(userId).stream()
                 .map(payment -> toHistoryResponse(payment))
                 .toList();
@@ -182,8 +181,7 @@ public class PaymentService {
 
         // 결제가 완료된 것만 이용 기간이 있음
         if (payment.getStatus() == PaymentStatus.DONE) {
-            periodStart = payment.getPaidAt().toLocalDate(); // 시간을 떼고 날짜만 꺼냄
-            //예시 : 12.25 결제 → 다음 결제일은 01.25 → 이용 마지막 날은 그 전날인 01.24
+            periodStart = payment.getPaidAt().toLocalDate();
             periodEnd = periodStart.plusMonths(1).minusDays(1);
         }
 
