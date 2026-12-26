@@ -38,7 +38,6 @@ public class SubscriptionService {
 
     private final SubscriptionLogService subscriptionLogService; // 구독 이력을 저장하는 도구
 
-    // 만료 메일에 적을 이유
     public static final String CANCELED_REASON = "해지하신 구독의 이용 기간이 끝났습니다.";
     public static final String PAYMENT_FAILED_REASON = "등록된 카드로 자동 결제를 하지 못했습니다. 카드 상태를 확인해 주세요.";
 
@@ -56,7 +55,7 @@ public class SubscriptionService {
     }
 
     // 구독 해지
-    @Transactional // 값을 바꾸므로 readOnly를 붙이지 않음
+    @Transactional
     public SubscriptionResponse cancelMySubscription(Long userId) {
         // 1. 로그인 확인
         if (userId == null) {
@@ -73,14 +72,14 @@ public class SubscriptionService {
             throw new BusinessException(ErrorCode.ALREADY_CANCELED_SUBSCRIPTION);
         }
 
-        // 4. 해지. save()가 없어도 메서드가 끝날 때 자동으로 저장됨 (변경 감지)
+        // 4. 해지
         subscription.cancelAutoRenewal();
 
         // 로그 기록
         subscriptionLogService.saveLog(subscription, null,
                 SubscriptionLogType.CANCEL, "자동 갱신 해지 신청 (만료일까지 이용 가능)");
 
-        // 해지 안내 메일 요청 (실제 발송은 메일 파트에서 처리)
+        // 해지 안내 메일 요청
         publishCancelMail(subscription);
 
         // 5. 바뀐 구독 상태를 돌려줌
@@ -106,7 +105,7 @@ public class SubscriptionService {
             throw new BusinessException(ErrorCode.NOT_CANCELED_SUBSCRIPTION);
         }
 
-        subscription.resumeAutoRenewal(); // 변경 감지로 자동 저장
+        subscription.resumeAutoRenewal();
 
         // 로그 기록
         subscriptionLogService.saveLog(subscription, null,
@@ -117,11 +116,9 @@ public class SubscriptionService {
 
     // 해지 안내 메일을 보내 달라고 이벤트로 알림
     private void publishCancelMail(SubscriptionEntity subscription) {
-        // 만료일은 다음 결제일이라서, 이용 마지막 날은 그 전날. 2027-01-24 → 2027.01.24
         String lastDay = subscription.getExpiresAt().toLocalDate().minusDays(1)
                 .format(DateTimeFormatter.ofPattern("yyyy.MM.dd"));
 
-        // """ : 여러 줄 글자를 그대로 쓰는 방법. %s 자리에 formatted()의 값이 들어감
         String content = """
                 구독이 해지되었습니다.
 
@@ -136,8 +133,7 @@ public class SubscriptionService {
                 .build());
     }
 
-    // 만료 안내 메일을 보내 달라고 이벤트로 알림
-    // 스케줄러는 다른 패키지에 있어서 public
+    // 만료 안내 메일을 보내 달라고 이벤트로 알림(스케줄러는 다른 패키지에 있어서 public 처리)
     public void publishExpireMail(Long userId, String reason) {
         try {
             String content = """
@@ -163,7 +159,6 @@ public class SubscriptionService {
         return SubscriptionResponse.builder()
                 .subscribed(true)
                 .autoRenewal(subscription.isAutoRenewal())
-                //.startedAt(subscription.getStartedAt())
                 // 갱신한 적이 있으면 마지막 갱신일부터가 이번 이용 기간
                 .startedAt(subscription.getRenewedAt() != null ? subscription.getRenewedAt() : subscription.getStartedAt())
                 .expiresAt(subscription.getExpiresAt())
@@ -173,6 +168,7 @@ public class SubscriptionService {
     }
 
     // 아래는 스케줄러 처리 부분
+
     // 오늘 만료되는 해지 구독의 번호 목록
     @Transactional(readOnly = true)
     public List<Long> findExpiredSubscriptionIds() {
@@ -186,33 +182,7 @@ public class SubscriptionService {
                 .toList();
     }
 
-    /*// 구독 한 건 만료 처리. 구독 상태와 회원 등급이 함께 바뀌거나 함께 취소됨
-    @Transactional
-    public void expireSubscription(Long subscriptionId) {
-        SubscriptionEntity subscription = subscriptionRepository.findById(subscriptionId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.SUBSCRIPTION_NOT_FOUND));
-
-        // 목록을 조회한 뒤에 이미 만료됐거나 다시 시작했을 수 있어서 한 번 더 확인
-        if (subscription.getStatus() != SubscriptionStatus.ACTIVE || subscription.isAutoRenewal()) {
-            return;
-        }
-
-        // 자동 결제 결과를 확인하는 중이면 기다림 (결제됐는데 만료되는 것을 막음)
-        if (paymentRepository.existsBySubscriptionIdAndStatus(subscriptionId, PaymentStatus.READY)) {
-            return;
-        }
-        //subscription.expire();
-        // 유료회원만 무료회원으로 변경 (관리자 권한을 잃지 않게 함)
-        //AuthEntity user = authRepository.findById(subscription.getUserId())
-        //        .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_USER));
-        //if (PaymentService.PREMIUM_ROLE.equals(user.getRole())) {
-        //    user.changeRole(PaymentService.FREE_ROLE);
-        //}
-
-        expireAndChangeRole(subscription);
-    }*/
-
-    // 구독 한 건 만료 처리. 구독 상태와 회원 등급이 함께 바뀌거나 함께 취소됨
+    // 구독 한 건 만료 처리.
     // 만료시켰으면 그 구독을, 건너뛰었으면 빈 값(Optional.empty())을 돌려줌
     @Transactional
     public Optional<SubscriptionEntity> expireSubscription(Long subscriptionId) {
@@ -261,7 +231,7 @@ public class SubscriptionService {
                 .toList();
     }
 
-    // 자동 갱신 성공 : 결제 기록과 만료일이 함께 바뀌거나 함께 취소됨
+    // 자동 갱신 성공
     @Transactional
     public SubscriptionEntity completeRenewal(Long paymentId, String paymentKey, LocalDateTime paidAt) {
         PaymentEntity payment = paymentRepository.findById(paymentId).orElseThrow();
@@ -277,7 +247,7 @@ public class SubscriptionService {
         return subscription; // 메일에 새 만료일을 적기 위해 돌려줌
     }
 
-    // 자동 갱신 실패 : 결제 기록, 구독, 등급이 함께 바뀜
+    // 자동 갱신 실패
     @Transactional
     public void failRenewal(Long paymentId, String failCode, String failMessage) {
         PaymentEntity payment = paymentRepository.findById(paymentId).orElseThrow();

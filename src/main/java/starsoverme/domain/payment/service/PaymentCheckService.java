@@ -77,7 +77,7 @@ public class PaymentCheckService {
             subscription = paymentService.completeFirstPayment(
                     payment.getPaymentId(), result.getPaymentKey(), paidAt);
         }
-        paymentService.publishPaymentMail(payment, subscription); // 첫 결제와 자동 갱신 모두
+        paymentService.publishPaymentMail(payment, subscription);
 
         log.info("[결제 확인 : 성공] orderId={}", payment.getOrderId());
     }
@@ -85,7 +85,7 @@ public class PaymentCheckService {
     // 토스에 결제 기록이 없음 = 요청이 토스에 도착하지 않음
     private void handleNotFound(PaymentEntity payment) {
         if (payment.isAutoRenewal()) {
-            // 회원의 카드 문제가 아니므로 만료시키지 않고, 기록을 지워 다음 날 다시 결제
+            // 회원의 카드 문제가 아니므로 만료시키지 않고, 기록을 지워 다음 실행 때 다시 결제
             paymentRepository.delete(payment);
             log.warn("[결제 확인 : 다시 결제 예정] orderId={}", payment.getOrderId());
             return;
@@ -97,11 +97,11 @@ public class PaymentCheckService {
     private void fail(PaymentEntity payment, String code, String message) {
         if (payment.isAutoRenewal()) {
             subscriptionService.failRenewal(payment.getPaymentId(), code, message);
-            // 실패 메일 발송
+
             subscriptionService.publishExpireMail(payment.getUserId(), SubscriptionService.PAYMENT_FAILED_REASON);
         } else {
             payment.fail(code, message);
-            paymentRepository.save(payment); // @Transactional이 없어서 직접 저장
+            paymentRepository.save(payment);
         }
         log.warn("[결제 확인 : 실패] orderId={}, code={}", payment.getOrderId(), code);
     }

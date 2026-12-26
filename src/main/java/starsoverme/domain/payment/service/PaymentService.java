@@ -91,7 +91,7 @@ public class PaymentService {
             throw new BusinessException(ErrorCode.DUPLICATE_SUBSCRIPTION);
         }
 
-        checkNoPendingPayment(userId); // 확인 중인 결제가 있으면 중단 (두 번 결제 방지)
+        checkNoPendingPayment(userId);
 
         // 돌아온 고객키가 로그인한 회원의 것인지 확인
         AuthEntity user = authRepository.findById(userId)
@@ -138,11 +138,11 @@ public class PaymentService {
             result = tossPaymentClient.payWithBillingKey(billing.getBillingKey(), paymentRequest);
         } catch (HttpClientErrorException e) {
             // 4xx : 토스가 거절함 → 결제되지 않은 것이 확실하므로 FAILED로 저장
-            TossErrorResponse error = e.getResponseBodyAs(TossErrorResponse.class); // 오류 JSON을 DTO로 변환
+            TossErrorResponse error = e.getResponseBodyAs(TossErrorResponse.class);
             payment.fail(error.getCode(), error.getMessage());
             paymentRepository.save(payment);
             log.warn("[결제 실패] orderId : {}, code : {}", orderId, error.getCode());
-            throw new BusinessException(ErrorCode.PAYMENT_FAILED); // 여기서 멈추므로 구독, 등급은 바뀌지 않음
+            throw new BusinessException(ErrorCode.PAYMENT_FAILED);
         } catch (RestClientException e) {
             // 5xx, 타임아웃 : 결제됐는지 알 수 없음 → FAILED로 바꾸지 않고 READY로 둠
             // e나 e.getMessage()는 로그에 남기지 않음 : 주소에 빌링키가 들어 있을 수 있음
@@ -160,13 +160,13 @@ public class PaymentService {
         // 토스는 시각을 "2026-12-24T11:00:00+09:00" 형태의 글자로 줌 → 날짜 타입으로 변환
         LocalDateTime paidAt = OffsetDateTime.parse(result.getApprovedAt()).toLocalDateTime();
         payment.complete(subscription.getSubscriptionId(), result.getPaymentKey(), paidAt);
-        paymentRepository.save(payment); // 값만 바꾸면 DB에는 반영되지 않아서 다시 저장
+        paymentRepository.save(payment);
 
         // 8. 무료회원이면 유료회원으로 변경
         // 무료회원일 때만 바꾸는 이유 : 관리자(ADMIN)가 구독했을 때 PREMIUM으로 덮어쓰면 관리자 권한을 잃음
         if (FREE_ROLE.equals(user.getRole())) {
             user.changeRole(PREMIUM_ROLE);
-            authRepository.save(user); // subscribe에는 @Transactional이 없어서 직접 저장해야 함
+            authRepository.save(user);
         }
 
         // 구독 이력 저장. 결제는 이미 성공했으므로 이력 오류 때문에 실패로 처리하지 않음
@@ -180,17 +180,15 @@ public class PaymentService {
         // 9. 결제 완료 메일 요청
         publishPaymentMail(payment, subscription);
 
-        return user.getRole(); // 회원 등급 조회 전달
+        return user.getRole();
     }
 
     // 결제 완료 메일을 보내 달라고 이벤트로 알림
     void publishPaymentMail(PaymentEntity payment, SubscriptionEntity subscription) {
         try {
-            // 다음 결제일 = 만료일. 2027-01-25 → 2027.01.25
             String nextPaymentDate = subscription.getExpiresAt()
                     .format(DateTimeFormatter.ofPattern("yyyy.MM.dd"));
 
-            // %,d : 숫자에 쉼표를 넣음 (4900 → 4,900), %s : 글자
             String content = """
                     구독해 주셔서 감사합니다. 결제가 완료되었습니다.
 
@@ -255,7 +253,7 @@ public class PaymentService {
         }
     }
 
-    // 나중에 성공으로 확인된 첫 결제 처리. 구독, 결제 기록, 등급이 함께 바뀌거나 함께 취소됨
+    // 나중에 성공으로 확인된 첫 결제 처리.
     @Transactional
     public SubscriptionEntity completeFirstPayment(Long paymentId, String paymentKey, LocalDateTime paidAt) {
         PaymentEntity payment = paymentRepository.findById(paymentId).orElseThrow();

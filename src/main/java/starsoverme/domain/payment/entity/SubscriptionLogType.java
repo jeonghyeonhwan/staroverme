@@ -6,6 +6,6 @@ public enum SubscriptionLogType {
     PAY,     // 첫 구독 결제
     RENEW,   // 자동 갱신 결제
     CANCEL,  // 해지
-    RESUME,  // 다시 시작
+    RESUME,  // 해지 취소(다시 시작)
     EXPIRE   // 만료
 }

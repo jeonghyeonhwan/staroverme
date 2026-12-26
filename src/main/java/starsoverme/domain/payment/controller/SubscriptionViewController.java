@@ -31,6 +31,6 @@ public class SubscriptionViewController {
         if (userId == null) {
             return "redirect:/login?redirect=/mypage/subscription";
         }
-        return "payment/my-subscription"; // templates/payment/my-subscription.html
+        return "payment/my-subscription";
     }
 }

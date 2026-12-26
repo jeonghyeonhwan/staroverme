@@ -76,15 +76,17 @@ public class SubscriptionRenewalService {
         } catch (HttpClientErrorException e) {
             int status = e.getStatusCode().value();
             // 401 : 우리 토스 키가 잘못됨, 429 : 요청이 너무 많음
-            // 회원의 카드 문제가 아니므로 만료시키지 않고, 기록을 지워 다음 날 다시 시도(우리쪽 서버 문제이므로 회원에게 무료 1일 부여)
+            // 회원의 카드 문제가 아니므로 만료시키지 않고, 기록을 지워 다음 실행 때 다시 시도
             if (status == 401 || status == 429) {
                 paymentRepository.delete(payment);
                 log.error("[자동 갱신 보류] orderId={}, 상태 코드={}", orderId, status);
                 return;
             }
+
             // 그 외 4xx : 결제되지 않은 것이 확실함 → 실패로 저장하고 구독 만료
             TossErrorResponse error = e.getResponseBodyAs(TossErrorResponse.class);
             subscriptionService.failRenewal(payment.getPaymentId(), error.getCode(), error.getMessage());
+
             // 실패 메일 전송
             subscriptionService.publishExpireMail(payment.getUserId(), SubscriptionService.PAYMENT_FAILED_REASON);
 
@@ -97,9 +99,6 @@ public class SubscriptionRenewalService {
             return;
         }
 
-        /*// 5. 성공 처리
-        subscriptionService.completeRenewal(payment.getPaymentId(), paymentKey, paidAt);
-        log.info("[자동 갱신 성공] orderId={}", orderId);*/
         // 5. 성공 처리 후 결제 완료 메일 요청
         // 위에서 조회한 subscription에는 예전 만료일이 있으므로, 돌려받은 renewed를 사용
         SubscriptionEntity renewed = subscriptionService.completeRenewal(payment.getPaymentId(), paymentKey, paidAt);

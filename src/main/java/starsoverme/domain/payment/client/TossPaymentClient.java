@@ -85,7 +85,7 @@ public class TossPaymentClient {
         return response;
     }
 
-    // 주문번호로 결제 결과 조회 (조회만 하므로 돈이 빠져나가지 않음)
+    // 주문번호로 결제 결과 토스 조회
     public BillingPaymentResponse findPayment(String orderId) {
         return restClient.get()
                 .uri("/v1/payments/orders/{orderId}", orderId)

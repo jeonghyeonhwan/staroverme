@@ -11,7 +11,7 @@ import starsoverme.domain.payment.service.SubscriptionService;
 import java.util.Optional;
 
 // 작성자 : 조성식, 작성일 : 2026-12-26
-@Slf4j  //log 변수를 자동으로 만들어 줌
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class SubscriptionScheduler {
@@ -19,17 +19,10 @@ public class SubscriptionScheduler {
     private final SubscriptionRenewalService subscriptionRenewalService;
 
     // 매일 0시 10분에 실행 (초 분 시 일 월 요일)
-    // SUBSCRIPTION_CRON : 테스트할 때만 .env에 넣음. 없으면 뒤의 기본값을 사용
-    /*
-    0   10   0   *   *   *
-    초  분   시  일  월  요일   → 매일 0시 10분 0초
-    *는 "매번"이라는 뜻
-    */
     @Scheduled(cron = "${SUBSCRIPTION_CRON:0 10 0 * * *}", zone = "Asia/Seoul")
     public void expireSubscriptions() {
         for (Long subscriptionId : subscriptionService.findExpiredSubscriptionIds()) {
             try {
-                //subscriptionService.expireSubscription(subscriptionId);
                 Optional<SubscriptionEntity> expired = subscriptionService.expireSubscription(subscriptionId);
                 if (expired.isEmpty()) {
                     continue; // 만료시키지 않았으므로 메일 없이 다음 구독으로
