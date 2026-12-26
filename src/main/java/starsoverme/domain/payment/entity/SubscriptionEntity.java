@@ -52,4 +52,17 @@ public class SubscriptionEntity {
         this.startedAt = now;
         this.expiresAt = now.plusMonths(1);
     }
+
+    // 자동 갱신 해지
+    // status는 바꾸지 않음 : 만료일까지는 유료 기능을 계속 이용할 수 있어야 함
+    public void cancelAutoRenewal() {
+        this.autoRenewal = false;                       // 다음 달부터 자동 결제하지 않음
+        this.autoRenewCanceledAt = LocalDateTime.now(); // 해지를 신청한 시각
+    }
+
+    // 해지 되돌리기 : 자동 갱신을 다시 켬 (만료일은 그대로)
+    public void resumeAutoRenewal() {
+        this.autoRenewal = true;
+        this.autoRenewCanceledAt = null; // 해지한 상태가 아니므로 해지 시각을 지움
+    }
 }
