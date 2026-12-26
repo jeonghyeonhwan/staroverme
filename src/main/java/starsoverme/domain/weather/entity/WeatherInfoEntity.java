@@ -13,6 +13,7 @@ import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 
 @Entity
 @Table(name = "weather_info")
@@ -47,6 +48,15 @@ public class WeatherInfoEntity {
     // 초미세먼지
     private Integer pm25;
 
+    @Column(precision = 4, scale = 1)
+    private BigDecimal moonAge;
+
+    private String moonPhase;
+
+    private LocalTime moonrise;
+
+    private LocalTime moonset;
+
     // 수집한 시각
     private LocalDateTime collectedAt;
 
@@ -54,6 +64,12 @@ public class WeatherInfoEntity {
     public WeatherInfoEntity(Long regionId, LocalDateTime targetAt) {
         this.regionId = regionId;
         this.targetAt = targetAt;
+    }
+
+    // 월령 값 적용
+    public void updateMoonAge(BigDecimal moonAge) {
+        this.moonAge = moonAge;
+        this.collectedAt = LocalDateTime.now();
     }
 
     // 기상청 값 하나 반영
