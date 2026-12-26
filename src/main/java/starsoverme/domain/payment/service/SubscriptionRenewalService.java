@@ -85,6 +85,9 @@ public class SubscriptionRenewalService {
             // 그 외 4xx : 결제되지 않은 것이 확실함 → 실패로 저장하고 구독 만료
             TossErrorResponse error = e.getResponseBodyAs(TossErrorResponse.class);
             subscriptionService.failRenewal(payment.getPaymentId(), error.getCode(), error.getMessage());
+            // 실패 메일 전송
+            subscriptionService.publishExpireMail(payment.getUserId(), SubscriptionService.PAYMENT_FAILED_REASON);
+
             log.warn("[자동 갱신 실패] orderId={}, code={}", orderId, error.getCode());
             return;
         } catch (RuntimeException e) {

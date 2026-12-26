@@ -97,6 +97,8 @@ public class PaymentCheckService {
     private void fail(PaymentEntity payment, String code, String message) {
         if (payment.isAutoRenewal()) {
             subscriptionService.failRenewal(payment.getPaymentId(), code, message);
+            // 실패 메일 발송
+            subscriptionService.publishExpireMail(payment.getUserId(), SubscriptionService.PAYMENT_FAILED_REASON);
         } else {
             payment.fail(code, message);
             paymentRepository.save(payment); // @Transactional이 없어서 직접 저장

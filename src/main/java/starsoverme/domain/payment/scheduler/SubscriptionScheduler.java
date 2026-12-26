@@ -4,8 +4,11 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import starsoverme.domain.payment.entity.SubscriptionEntity;
 import starsoverme.domain.payment.service.SubscriptionRenewalService;
 import starsoverme.domain.payment.service.SubscriptionService;
+
+import java.util.Optional;
 
 // 작성자 : 조성식, 작성일 : 2026-12-26
 @Slf4j  //log 변수를 자동으로 만들어 줌
@@ -26,7 +29,13 @@ public class SubscriptionScheduler {
     public void expireSubscriptions() {
         for (Long subscriptionId : subscriptionService.findExpiredSubscriptionIds()) {
             try {
-                subscriptionService.expireSubscription(subscriptionId);
+                //subscriptionService.expireSubscription(subscriptionId);
+                Optional<SubscriptionEntity> expired = subscriptionService.expireSubscription(subscriptionId);
+                if (expired.isEmpty()) {
+                    continue; // 만료시키지 않았으므로 메일 없이 다음 구독으로
+                }
+                subscriptionService.publishExpireMail(expired.get().getUserId(), SubscriptionService.CANCELED_REASON);
+
                 log.info("구독 만료 처리 : subscriptionId={}", subscriptionId);
             } catch (Exception e) {
                 // 한 건이 실패해도 나머지는 계속 처리. 실패한 것은 다음 날 다시 시도됨
