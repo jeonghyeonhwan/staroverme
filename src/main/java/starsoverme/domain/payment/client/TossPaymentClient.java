@@ -43,10 +43,10 @@ public class TossPaymentClient {
                 .connectTimeout(Duration.ofSeconds(5))
                 .build();
 
-        // 읽기 타임아웃 : 요청을 보낸 뒤 응답이 올 때까지 최대 30초 기다림
+        // 읽기 타임아웃 : 요청을 보낸 뒤 응답이 올 때까지 최대 65초 기다림(토스 문서에 자동결제 승인은 최대 60초가 걸릴 수 있다고 함)
         // 결제는 카드사까지 다녀와야 하고, 너무 짧으면 성공한 결제의 결과를 놓칠 수 있어 넉넉하게 설정
         JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
-        requestFactory.setReadTimeout(Duration.ofSeconds(30));
+        requestFactory.setReadTimeout(Duration.ofSeconds(65));
 
         this.restClient = RestClient.builder()
                 .requestFactory(requestFactory) // 위에서 만든 타임아웃 설정 적용
@@ -83,5 +83,13 @@ public class TossPaymentClient {
                 response.getOrderId(), response.getStatus(), response.getTotalAmount());
 
         return response;
+    }
+
+    // 주문번호로 결제 결과 조회 (조회만 하므로 돈이 빠져나가지 않음)
+    public BillingPaymentResponse findPayment(String orderId) {
+        return restClient.get()
+                .uri("/v1/payments/orders/{orderId}", orderId)
+                .retrieve()
+                .body(BillingPaymentResponse.class);
     }
 }

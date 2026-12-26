@@ -68,6 +68,8 @@ public class PaymentService {
         AuthEntity user = authRepository.findById(userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_USER));
 
+        checkNoPendingPayment(userId); // 확인 중인 결제가 있으면 중단 (두 번 결제 방지)
+
         // 회원마다 한 번만 저장됨
         user.assignCustomerKey(UUID.randomUUID().toString());
 
@@ -86,6 +88,8 @@ public class PaymentService {
         if (subscriptionRepository.existsByUserIdAndStatus(userId, SubscriptionStatus.ACTIVE)) {
             throw new BusinessException(ErrorCode.DUPLICATE_SUBSCRIPTION);
         }
+
+        checkNoPendingPayment(userId); // 확인 중인 결제가 있으면 중단 (두 번 결제 방지)
 
         // 돌아온 고객키가 로그인한 회원의 것인지 확인
         AuthEntity user = authRepository.findById(userId)
@@ -170,7 +174,7 @@ public class PaymentService {
     }
 
     // 결제 완료 메일을 보내 달라고 이벤트로 알림
-    private void publishPaymentMail(PaymentEntity payment, SubscriptionEntity subscription) {
+    void publishPaymentMail(PaymentEntity payment, SubscriptionEntity subscription) {
         try {
             // 다음 결제일 = 만료일. 2027-01-25 → 2027.01.25
             String nextPaymentDate = subscription.getExpiresAt()
@@ -232,5 +236,41 @@ public class PaymentService {
                 .periodStart(periodStart)
                 .periodEnd(periodEnd)
                 .build();
+    }
+
+    // 결과를 확인하는 중인 결제가 있으면 새 결제를 막음
+    private void checkNoPendingPayment(Long userId) {
+        if (paymentRepository.existsByUserIdAndStatus(userId, PaymentStatus.READY)) {
+            throw new BusinessException(ErrorCode.PAYMENT_CHECKING);
+        }
+    }
+
+    // 나중에 성공으로 확인된 첫 결제 처리. 구독, 결제 기록, 등급이 함께 바뀌거나 함께 취소됨
+    @Transactional
+    public SubscriptionEntity completeFirstPayment(Long paymentId, String paymentKey, LocalDateTime paidAt) {
+        PaymentEntity payment = paymentRepository.findById(paymentId).orElseThrow();
+        Long userId = payment.getUserId();
+
+        // 구독까지 만든 뒤 서버가 꺼졌을 수도 있으므로, 이미 있으면 그 구독을 사용
+        SubscriptionEntity subscription = subscriptionRepository
+                .findFirstByUserIdAndStatusOrderByExpiresAtDesc(userId, SubscriptionStatus.ACTIVE)
+                .orElseGet(() -> {
+                    BillingKeyEntity billingKey = billingKeyRepository
+                            .findFirstByUserIdOrderByBillingKeyIdDesc(userId).orElseThrow();
+                    return subscriptionRepository.save(SubscriptionEntity.builder()
+                            .userId(userId)
+                            .billingKeyId(billingKey.getBillingKeyId())
+                            .build());
+                });
+
+        payment.complete(subscription.getSubscriptionId(), paymentKey, paidAt);
+
+        // 무료회원이면 유료회원으로 변경
+        AuthEntity user = authRepository.findById(userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_USER));
+        if (FREE_ROLE.equals(user.getRole())) {
+            user.changeRole(PREMIUM_ROLE);
+        }
+        return subscription;
     }
 }

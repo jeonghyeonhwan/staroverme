@@ -31,6 +31,7 @@ public class SubscriptionRenewalService {
     private final PaymentRepository paymentRepository;
     private final SubscriptionRepository subscriptionRepository;
     private final SubscriptionService subscriptionService;
+    private final PaymentService paymentService;
 
     public void renewSubscription(Long subscriptionId) {
         // 1. 목록을 조회한 뒤에 해지했을 수 있어서 한 번 더 확인
@@ -93,8 +94,13 @@ public class SubscriptionRenewalService {
             return;
         }
 
-        // 5. 성공 처리
+        /*// 5. 성공 처리
         subscriptionService.completeRenewal(payment.getPaymentId(), paymentKey, paidAt);
+        log.info("[자동 갱신 성공] orderId={}", orderId);*/
+        // 5. 성공 처리 후 결제 완료 메일 요청
+        // 위에서 조회한 subscription에는 예전 만료일이 있으므로, 돌려받은 renewed를 사용
+        SubscriptionEntity renewed = subscriptionService.completeRenewal(payment.getPaymentId(), paymentKey, paidAt);
+        paymentService.publishPaymentMail(payment, renewed);
         log.info("[자동 갱신 성공] orderId={}", orderId);
     }
 }

@@ -8,6 +8,7 @@
     // - 고객키    : POST /api/billing-keys/customer-key     → { customerKey }
     // - 구독 결제 : POST /api/billing-keys                  { authKey, customerKey }
     const PAYMENT_RESULT_UNKNOWN = 1603;    // BE ErrorCode : 결제 결과를 알 수 없음
+    const PAYMENT_CHECKING = 1608;          // BE ErrorCode : 이전 결제를 서버가 확인하는 중
 
     const resultText = document.getElementById("subscriptionResult");
     const freePlanStatus = document.getElementById("freePlanStatus");
@@ -99,6 +100,11 @@
     }
 
     function showCardError(code, message) {
+        // 이전 결제를 확인하는 중 : 돈이 빠져나갔을 수도 있어서 "결제되지 않았습니다"를 붙이지 않음
+        if (code === PAYMENT_CHECKING) {
+            showResult(message);
+            return;
+        }
         // 회원이 직접 창을 닫은 경우
         if (code === "USER_CANCEL" || code === "PAY_PROCESS_CANCELED") {
             showResult("카드 등록을 취소했습니다. 결제되지 않았습니다.");
@@ -121,7 +127,7 @@
         } catch (err) {
             if (isResultUnknown(err)) {
                 // 돈이 빠져나갔을 수도 있으므로 버튼을 막아 둔 채로 끝냄 (두 번 결제 방지)
-                showResult("결제 결과를 확인하지 못했습니다. 다시 결제하지 말고 관리자에게 문의해 주세요.");
+                showResult("결제 결과를 확인하지 못했습니다. 서버가 자동으로 확인하고 있으니 다시 결제하지 말고, 20분쯤 뒤에 결제 내역을 확인해 주세요.");
                 return;
             }
             showResult(err.message);    // 결제 실패, 이미 구독 중 등 서버가 보낸 안내 문구

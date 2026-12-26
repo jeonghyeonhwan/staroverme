@@ -9,6 +9,7 @@ import starsoverme.domain.auth.entity.AuthEntity;
 import starsoverme.domain.auth.repository.AuthRepository;
 import starsoverme.domain.payment.dto.SubscriptionResponse;
 import starsoverme.domain.payment.entity.PaymentEntity;
+import starsoverme.domain.payment.entity.PaymentStatus;
 import starsoverme.domain.payment.entity.SubscriptionEntity;
 import starsoverme.domain.payment.entity.SubscriptionStatus;
 import starsoverme.domain.payment.repository.PaymentRepository;
@@ -155,6 +156,11 @@ public class SubscriptionService {
         if (subscription.getStatus() != SubscriptionStatus.ACTIVE || subscription.isAutoRenewal()) {
             return;
         }
+
+        // 자동 결제 결과를 확인하는 중이면 기다림 (결제됐는데 만료되는 것을 막음)
+        if (paymentRepository.existsBySubscriptionIdAndStatus(subscriptionId, PaymentStatus.READY)) {
+            return;
+        }
         /*
         subscription.expire();
 
@@ -193,12 +199,14 @@ public class SubscriptionService {
 
     // 자동 갱신 성공 : 결제 기록과 만료일이 함께 바뀌거나 함께 취소됨
     @Transactional
-    public void completeRenewal(Long paymentId, String paymentKey, LocalDateTime paidAt) {
+    public SubscriptionEntity completeRenewal(Long paymentId, String paymentKey, LocalDateTime paidAt) {
         PaymentEntity payment = paymentRepository.findById(paymentId).orElseThrow();
         SubscriptionEntity subscription = subscriptionRepository.findById(payment.getSubscriptionId()).orElseThrow();
 
         payment.complete(subscription.getSubscriptionId(), paymentKey, paidAt);
         subscription.renew();
+
+        return subscription; // 메일에 새 만료일을 적기 위해 돌려줌
     }
 
     // 자동 갱신 실패 : 결제 기록, 구독, 등급이 함께 바뀜
