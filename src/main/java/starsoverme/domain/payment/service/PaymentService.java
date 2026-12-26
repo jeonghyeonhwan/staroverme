@@ -22,6 +22,7 @@ import starsoverme.domain.payment.entity.BillingKeyEntity;
 import starsoverme.domain.payment.entity.PaymentEntity;
 import starsoverme.domain.payment.entity.PaymentStatus;
 import starsoverme.domain.payment.entity.SubscriptionEntity;
+import starsoverme.domain.payment.entity.SubscriptionLogType;
 import starsoverme.domain.payment.entity.SubscriptionStatus;
 import starsoverme.domain.payment.repository.BillingKeyRepository;
 import starsoverme.domain.payment.repository.PaymentRepository;
@@ -52,10 +53,11 @@ public class PaymentService {
     private final BillingKeyRepository billingKeyRepository;
     private final PaymentRepository paymentRepository;
     private final SubscriptionRepository subscriptionRepository;
-
     private final AuthRepository authRepository;
 
     private final ApplicationEventPublisher publisher; // 다른 파트에 이벤트를 보내는 도구
+
+    private final SubscriptionLogService subscriptionLogService; // 구독 이력을 저장하는 도구
 
     // 회원의 고객키를 돌려줌. 없으면 새로 만들어 저장
     // 토스를 호출하지 않는 짧은 DB 작업이라 subscribe와 달리 @Transactional을 붙여도 됨
@@ -167,6 +169,14 @@ public class PaymentService {
             authRepository.save(user); // subscribe에는 @Transactional이 없어서 직접 저장해야 함
         }
 
+        // 구독 이력 저장. 결제는 이미 성공했으므로 이력 오류 때문에 실패로 처리하지 않음
+        try {
+            subscriptionLogService.saveLog(subscription, payment.getPaymentId(),
+                    SubscriptionLogType.PAY, "월 구독 결제 완료");
+        } catch (Exception e) {
+            log.error("구독 이력 저장 실패 : orderId={}", orderId, e);
+        }
+
         // 9. 결제 완료 메일 요청
         publishPaymentMail(payment, subscription);
 
@@ -264,6 +274,9 @@ public class PaymentService {
                 });
 
         payment.complete(subscription.getSubscriptionId(), paymentKey, paidAt);
+
+        // 로그 기록
+        subscriptionLogService.saveLog(subscription, paymentId, SubscriptionLogType.PAY, "월 구독 결제 완료");
 
         // 무료회원이면 유료회원으로 변경
         AuthEntity user = authRepository.findById(userId)

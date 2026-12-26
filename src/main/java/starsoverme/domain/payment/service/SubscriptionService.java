@@ -12,6 +12,7 @@ import starsoverme.domain.payment.dto.SubscriptionResponse;
 import starsoverme.domain.payment.entity.PaymentEntity;
 import starsoverme.domain.payment.entity.PaymentStatus;
 import starsoverme.domain.payment.entity.SubscriptionEntity;
+import starsoverme.domain.payment.entity.SubscriptionLogType;
 import starsoverme.domain.payment.entity.SubscriptionStatus;
 import starsoverme.domain.payment.repository.PaymentRepository;
 import starsoverme.domain.payment.repository.SubscriptionRepository;
@@ -34,6 +35,8 @@ public class SubscriptionService {
     private final PaymentRepository paymentRepository;
 
     private final ApplicationEventPublisher publisher; // 다른 파트에 이벤트를 보내는 도구 (Spring이 제공)
+
+    private final SubscriptionLogService subscriptionLogService; // 구독 이력을 저장하는 도구
 
     // 만료 메일에 적을 이유
     public static final String CANCELED_REASON = "해지하신 구독의 이용 기간이 끝났습니다.";
@@ -73,6 +76,10 @@ public class SubscriptionService {
         // 4. 해지. save()가 없어도 메서드가 끝날 때 자동으로 저장됨 (변경 감지)
         subscription.cancelAutoRenewal();
 
+        // 로그 기록
+        subscriptionLogService.saveLog(subscription, null,
+                SubscriptionLogType.CANCEL, "자동 갱신 해지 신청 (만료일까지 이용 가능)");
+
         // 해지 안내 메일 요청 (실제 발송은 메일 파트에서 처리)
         publishCancelMail(subscription);
 
@@ -100,6 +107,11 @@ public class SubscriptionService {
         }
 
         subscription.resumeAutoRenewal(); // 변경 감지로 자동 저장
+
+        // 로그 기록
+        subscriptionLogService.saveLog(subscription, null,
+                SubscriptionLogType.RESUME, "구독 다시 시작 (자동 갱신 사용)");
+
         return toResponse(subscription);
     }
 
@@ -199,6 +211,7 @@ public class SubscriptionService {
 
         expireAndChangeRole(subscription);
     }*/
+
     // 구독 한 건 만료 처리. 구독 상태와 회원 등급이 함께 바뀌거나 함께 취소됨
     // 만료시켰으면 그 구독을, 건너뛰었으면 빈 값(Optional.empty())을 돌려줌
     @Transactional
@@ -217,6 +230,10 @@ public class SubscriptionService {
         }
 
         expireAndChangeRole(subscription);
+
+        // 로그 기록
+        subscriptionLogService.saveLog(subscription, null,
+                SubscriptionLogType.EXPIRE, "구독 만료 (해지 후 이용 기간 종료)");
 
         return Optional.of(subscription);
     }
@@ -253,6 +270,10 @@ public class SubscriptionService {
         payment.complete(subscription.getSubscriptionId(), paymentKey, paidAt);
         subscription.renew();
 
+        // 로그 기록
+        subscriptionLogService.saveLog(subscription, paymentId,
+                SubscriptionLogType.RENEW, "월 구독 자동 갱신 결제 완료");
+
         return subscription; // 메일에 새 만료일을 적기 위해 돌려줌
     }
 
@@ -264,5 +285,9 @@ public class SubscriptionService {
 
         payment.fail(failCode, failMessage);
         expireAndChangeRole(subscription);
+
+        // 로그 기록
+        subscriptionLogService.saveLog(subscription, null,
+                SubscriptionLogType.EXPIRE, "구독 만료 (자동 결제 실패)");
     }
 }
