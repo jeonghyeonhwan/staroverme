@@ -44,8 +44,8 @@ public class PaymentService {
     public static final int MONTHLY_PRICE = 4900;
     private static final String ORDER_NAME = "Stars Over Me 월 구독";
 
-    private static final String FREE_ROLE = "FREE";
-    private static final String PREMIUM_ROLE = "PREMIUM";
+    static final String FREE_ROLE = "FREE";
+    static final String PREMIUM_ROLE = "PREMIUM";
 
     private final TossPaymentClient tossPaymentClient;
 

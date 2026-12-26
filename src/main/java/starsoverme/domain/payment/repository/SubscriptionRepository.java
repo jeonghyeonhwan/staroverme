@@ -4,6 +4,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import starsoverme.domain.payment.entity.SubscriptionEntity;
 import starsoverme.domain.payment.entity.SubscriptionStatus;
 
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 // 작성자 : 조성식, 작성일 : 2026-12-24
@@ -15,4 +17,8 @@ public interface SubscriptionRepository extends JpaRepository<SubscriptionEntity
     // 이 회원의 해당 상태 구독 중 만료일이 가장 늦은 것 하나를 조회
     // Optional : 구독이 없을 수도 있다는 뜻
     Optional<SubscriptionEntity> findFirstByUserIdAndStatusOrderByExpiresAtDesc(Long userId, SubscriptionStatus status);
+
+    // 자동 갱신을 해지했고(False), 만료일이 기준 시각보다 앞선 구독 조회
+    List<SubscriptionEntity> findByStatusAndAutoRenewalFalseAndExpiresAtLessThan(
+            SubscriptionStatus status, LocalDateTime time);
 }

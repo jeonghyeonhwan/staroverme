@@ -5,6 +5,8 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import starsoverme.common.event.MailCreateEvent;
+import starsoverme.domain.auth.entity.AuthEntity;
+import starsoverme.domain.auth.repository.AuthRepository;
 import starsoverme.domain.payment.dto.SubscriptionResponse;
 import starsoverme.domain.payment.entity.SubscriptionEntity;
 import starsoverme.domain.payment.entity.SubscriptionStatus;
@@ -12,14 +14,18 @@ import starsoverme.domain.payment.repository.SubscriptionRepository;
 import starsoverme.exceptions.BusinessException;
 import starsoverme.exceptions.ErrorCode;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 
 // 작성자 : 조성식, 작성일 : 2026-12-24
 @Service
 @RequiredArgsConstructor
 public class SubscriptionService {
     private final SubscriptionRepository subscriptionRepository;
+
+    private final AuthRepository authRepository;
 
     private final ApplicationEventPublisher publisher; // 다른 파트에 이벤트를 보내는 도구 (Spring이 제공)
 
@@ -118,5 +124,39 @@ public class SubscriptionService {
                 // 만료되는 날 다음 결제를 함. 해지했다면 다음 결제가 없으므로 null
                 .nextPaymentDate(subscription.isAutoRenewal() ? subscription.getExpiresAt() : null)
                 .build();
+    }
+
+    // 아래는 스케줄러 처리 부분
+    // 오늘 만료되는 해지 구독의 번호 목록
+    @Transactional(readOnly = true)
+    public List<Long> findExpiredSubscriptionIds() {
+        // 내일 0시보다 앞 = 만료일이 오늘이거나 이미 지난 구독
+        LocalDateTime tomorrow = LocalDate.now().plusDays(1).atStartOfDay();
+
+        return subscriptionRepository
+                .findByStatusAndAutoRenewalFalseAndExpiresAtLessThan(SubscriptionStatus.ACTIVE, tomorrow)
+                .stream()
+                .map(subscription -> subscription.getSubscriptionId())
+                .toList();
+    }
+
+    // 구독 한 건 만료 처리. 구독 상태와 회원 등급이 함께 바뀌거나 함께 취소됨
+    @Transactional
+    public void expireSubscription(Long subscriptionId) {
+        SubscriptionEntity subscription = subscriptionRepository.findById(subscriptionId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.SUBSCRIPTION_NOT_FOUND));
+
+        // 목록을 조회한 뒤에 이미 만료됐거나 다시 시작했을 수 있어서 한 번 더 확인
+        if (subscription.getStatus() != SubscriptionStatus.ACTIVE || subscription.isAutoRenewal()) {
+            return;
+        }
+        subscription.expire();
+
+        // 유료회원만 무료회원으로 변경 (관리자 권한을 잃지 않게 함)
+        AuthEntity user = authRepository.findById(subscription.getUserId())
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_USER));
+        if (PaymentService.PREMIUM_ROLE.equals(user.getRole())) {
+            user.changeRole(PaymentService.FREE_ROLE);
+        }
     }
 }

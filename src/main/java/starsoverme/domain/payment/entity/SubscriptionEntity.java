@@ -65,4 +65,9 @@ public class SubscriptionEntity {
         this.autoRenewal = true;
         this.autoRenewCanceledAt = null; // 해지한 상태가 아니므로 해지 시각을 지움
     }
+
+    // 구독 만료 처리
+    public void expire() {
+        this.status = SubscriptionStatus.EXPIRED;
+    }
 }
