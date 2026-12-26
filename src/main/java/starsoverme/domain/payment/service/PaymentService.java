@@ -2,10 +2,12 @@ package starsoverme.domain.payment.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClientException;
+import starsoverme.common.event.MailCreateEvent;
 import starsoverme.domain.auth.entity.AuthEntity;
 import starsoverme.domain.auth.repository.AuthRepository;
 import starsoverme.domain.payment.client.TossPaymentClient;
@@ -30,6 +32,7 @@ import starsoverme.exceptions.ErrorCode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.UUID;
 
@@ -51,6 +54,8 @@ public class PaymentService {
     private final SubscriptionRepository subscriptionRepository;
 
     private final AuthRepository authRepository;
+
+    private final ApplicationEventPublisher publisher; // 다른 파트에 이벤트를 보내는 도구
 
     // 회원의 고객키를 돌려줌. 없으면 새로 만들어 저장
     // 토스를 호출하지 않는 짧은 DB 작업이라 subscribe와 달리 @Transactional을 붙여도 됨
@@ -158,7 +163,38 @@ public class PaymentService {
             authRepository.save(user); // subscribe에는 @Transactional이 없어서 직접 저장해야 함
         }
 
+        // 9. 결제 완료 메일 요청
+        publishPaymentMail(payment, subscription);
+
         return user.getRole(); // 회원 등급 조회 전달
+    }
+
+    // 결제 완료 메일을 보내 달라고 이벤트로 알림
+    private void publishPaymentMail(PaymentEntity payment, SubscriptionEntity subscription) {
+        try {
+            // 다음 결제일 = 만료일. 2027-01-25 → 2027.01.25
+            String nextPaymentDate = subscription.getExpiresAt()
+                    .format(DateTimeFormatter.ofPattern("yyyy.MM.dd"));
+
+            // %,d : 숫자에 쉼표를 넣음 (4900 → 4,900), %s : 글자
+            String content = """
+                    구독해 주셔서 감사합니다. 결제가 완료되었습니다.
+
+                    결제 금액: %,d원
+                    다음 결제일: %s
+
+                    매월 등록된 카드로 자동 결제되며, '결제 내역 · 구독 관리' 화면에서 언제든 해지할 수 있습니다.
+                    """.formatted(payment.getAmount(), nextPaymentDate);
+
+            publisher.publishEvent(MailCreateEvent.builder()
+                    .receiverId(payment.getUserId())
+                    .subject("[Stars over me] 구독 결제가 완료되었습니다")
+                    .content(content)
+                    .build());
+        } catch (Exception e) {
+            // 결제는 이미 성공했으므로 메일 때문에 실패로 처리하지 않고 기록만 남김
+            log.error("결제 완료 메일 요청 실패 : orderId={}", payment.getOrderId(), e);
+        }
     }
 
     // 내 결제 내역 조회

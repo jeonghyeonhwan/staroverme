@@ -1,8 +1,10 @@
 package starsoverme.domain.payment.service;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import starsoverme.common.event.MailCreateEvent;
 import starsoverme.domain.payment.dto.SubscriptionResponse;
 import starsoverme.domain.payment.entity.SubscriptionEntity;
 import starsoverme.domain.payment.entity.SubscriptionStatus;
@@ -11,12 +13,15 @@ import starsoverme.exceptions.BusinessException;
 import starsoverme.exceptions.ErrorCode;
 
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 
 // 작성자 : 조성식, 작성일 : 2026-12-24
 @Service
 @RequiredArgsConstructor
 public class SubscriptionService {
     private final SubscriptionRepository subscriptionRepository;
+
+    private final ApplicationEventPublisher publisher; // 다른 파트에 이벤트를 보내는 도구 (Spring이 제공)
 
     // 내 구독 조회
     @Transactional(readOnly = true)
@@ -52,6 +57,9 @@ public class SubscriptionService {
         // 4. 해지. save()가 없어도 메서드가 끝날 때 자동으로 저장됨 (변경 감지)
         subscription.cancelAutoRenewal();
 
+        // 해지 안내 메일 요청 (실제 발송은 메일 파트에서 처리)
+        publishCancelMail(subscription);
+
         // 5. 바뀐 구독 상태를 돌려줌
         return toResponse(subscription);
     }
@@ -77,6 +85,27 @@ public class SubscriptionService {
 
         subscription.resumeAutoRenewal(); // 변경 감지로 자동 저장
         return toResponse(subscription);
+    }
+
+    // 해지 안내 메일을 보내 달라고 이벤트로 알림
+    private void publishCancelMail(SubscriptionEntity subscription) {
+        // 만료일은 다음 결제일이라서, 이용 마지막 날은 그 전날. 2027-01-24 → 2027.01.24
+        String lastDay = subscription.getExpiresAt().toLocalDate().minusDays(1)
+                .format(DateTimeFormatter.ofPattern("yyyy.MM.dd"));
+
+        // """ : 여러 줄 글자를 그대로 쓰는 방법. %s 자리에 formatted()의 값이 들어감
+        String content = """
+                구독이 해지되었습니다.
+
+                %s까지 유료 기능을 계속 이용할 수 있으며, 이후에는 자동 결제되지 않고 무료회원으로 바뀝니다.
+                그 전에는 '결제 내역 · 구독 관리' 화면에서 구독을 다시 시작할 수 있습니다.
+                """.formatted(lastDay);
+
+        publisher.publishEvent(MailCreateEvent.builder()
+                .receiverId(subscription.getUserId()) // 받는 사람. 이메일 주소는 메일 파트가 찾음
+                .subject("[Stars over me] 구독이 해지되었습니다")
+                .content(content)
+                .build());
     }
 
     // 엔티티 → DTO 변환
