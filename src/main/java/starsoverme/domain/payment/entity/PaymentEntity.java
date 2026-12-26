@@ -47,7 +47,9 @@ public class PaymentEntity {
     private LocalDateTime paidAt;
 
     @Builder
-    private PaymentEntity(Long userId, String orderId, String description, int amount, boolean autoRenewal) {
+    private PaymentEntity(Long subscriptionId, Long userId, String orderId,
+                          String description, int amount, boolean autoRenewal) {
+        this.subscriptionId = subscriptionId; // 첫 결제는 아직 구독이 없어서 null
         this.userId = userId;
         this.orderId = orderId;
         this.description = description;

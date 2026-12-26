@@ -21,4 +21,8 @@ public interface SubscriptionRepository extends JpaRepository<SubscriptionEntity
     // 자동 갱신을 해지했고(False), 만료일이 기준 시각보다 앞선 구독 조회
     List<SubscriptionEntity> findByStatusAndAutoRenewalFalseAndExpiresAtLessThan(
             SubscriptionStatus status, LocalDateTime time);
+
+    // 자동 갱신 중이고(True), 만료일이 기준 시각보다 앞선 구독 조회
+    List<SubscriptionEntity> findByStatusAndAutoRenewalTrueAndExpiresAtLessThan(
+            SubscriptionStatus status, LocalDateTime time);
 }

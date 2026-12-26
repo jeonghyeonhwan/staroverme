@@ -8,8 +8,10 @@ import starsoverme.common.event.MailCreateEvent;
 import starsoverme.domain.auth.entity.AuthEntity;
 import starsoverme.domain.auth.repository.AuthRepository;
 import starsoverme.domain.payment.dto.SubscriptionResponse;
+import starsoverme.domain.payment.entity.PaymentEntity;
 import starsoverme.domain.payment.entity.SubscriptionEntity;
 import starsoverme.domain.payment.entity.SubscriptionStatus;
+import starsoverme.domain.payment.repository.PaymentRepository;
 import starsoverme.domain.payment.repository.SubscriptionRepository;
 import starsoverme.exceptions.BusinessException;
 import starsoverme.exceptions.ErrorCode;
@@ -24,10 +26,11 @@ import java.util.List;
 @RequiredArgsConstructor
 public class SubscriptionService {
     private final SubscriptionRepository subscriptionRepository;
-
     private final AuthRepository authRepository;
+    private final PaymentRepository paymentRepository;
 
     private final ApplicationEventPublisher publisher; // 다른 파트에 이벤트를 보내는 도구 (Spring이 제공)
+
 
     // 내 구독 조회
     @Transactional(readOnly = true)
@@ -119,7 +122,9 @@ public class SubscriptionService {
         return SubscriptionResponse.builder()
                 .subscribed(true)
                 .autoRenewal(subscription.isAutoRenewal())
-                .startedAt(subscription.getStartedAt())
+                //.startedAt(subscription.getStartedAt())
+                // 갱신한 적이 있으면 마지막 갱신일부터가 이번 이용 기간
+                .startedAt(subscription.getRenewedAt() != null ? subscription.getRenewedAt() : subscription.getStartedAt())
                 .expiresAt(subscription.getExpiresAt())
                 // 만료되는 날 다음 결제를 함. 해지했다면 다음 결제가 없으므로 null
                 .nextPaymentDate(subscription.isAutoRenewal() ? subscription.getExpiresAt() : null)
@@ -150,6 +155,7 @@ public class SubscriptionService {
         if (subscription.getStatus() != SubscriptionStatus.ACTIVE || subscription.isAutoRenewal()) {
             return;
         }
+        /*
         subscription.expire();
 
         // 유료회원만 무료회원으로 변경 (관리자 권한을 잃지 않게 함)
@@ -157,6 +163,51 @@ public class SubscriptionService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_USER));
         if (PaymentService.PREMIUM_ROLE.equals(user.getRole())) {
             user.changeRole(PaymentService.FREE_ROLE);
+        }*/
+
+        expireAndChangeRole(subscription);
+    }
+
+    // 구독을 만료시키고 유료회원을 무료회원으로 변경 (관리자는 그대로)
+    private void expireAndChangeRole(SubscriptionEntity subscription) {
+        subscription.expire();
+
+        AuthEntity user = authRepository.findById(subscription.getUserId())
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_USER));
+        if (PaymentService.PREMIUM_ROLE.equals(user.getRole())) {
+            user.changeRole(PaymentService.FREE_ROLE);
         }
+    }
+
+    // 오늘 자동 결제할 구독의 번호 목록
+    @Transactional(readOnly = true)
+    public List<Long> findRenewalSubscriptionIds() {
+        LocalDateTime tomorrow = LocalDate.now().plusDays(1).atStartOfDay();
+
+        return subscriptionRepository
+                .findByStatusAndAutoRenewalTrueAndExpiresAtLessThan(SubscriptionStatus.ACTIVE, tomorrow)
+                .stream()
+                .map(subscription -> subscription.getSubscriptionId())
+                .toList();
+    }
+
+    // 자동 갱신 성공 : 결제 기록과 만료일이 함께 바뀌거나 함께 취소됨
+    @Transactional
+    public void completeRenewal(Long paymentId, String paymentKey, LocalDateTime paidAt) {
+        PaymentEntity payment = paymentRepository.findById(paymentId).orElseThrow();
+        SubscriptionEntity subscription = subscriptionRepository.findById(payment.getSubscriptionId()).orElseThrow();
+
+        payment.complete(subscription.getSubscriptionId(), paymentKey, paidAt);
+        subscription.renew();
+    }
+
+    // 자동 갱신 실패 : 결제 기록, 구독, 등급이 함께 바뀜
+    @Transactional
+    public void failRenewal(Long paymentId, String failCode, String failMessage) {
+        PaymentEntity payment = paymentRepository.findById(paymentId).orElseThrow();
+        SubscriptionEntity subscription = subscriptionRepository.findById(payment.getSubscriptionId()).orElseThrow();
+
+        payment.fail(failCode, failMessage);
+        expireAndChangeRole(subscription);
     }
 }

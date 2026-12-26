@@ -9,4 +9,7 @@ import java.util.List;
 public interface PaymentRepository extends JpaRepository<PaymentEntity, Long> {
     // 이 회원의 결제 기록을 모두 조회. 번호가 큰 것(최근 것)부터 정렬
     List<PaymentEntity> findByUserIdOrderByPaymentIdDesc(Long userId);
+
+    // 같은 주문번호로 결제를 시도한 적이 있는지 확인
+    boolean existsByOrderId(String orderId);
 }

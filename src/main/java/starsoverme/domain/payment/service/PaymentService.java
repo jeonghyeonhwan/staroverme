@@ -42,7 +42,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class PaymentService {
     public static final int MONTHLY_PRICE = 4900;
-    private static final String ORDER_NAME = "Stars Over Me 월 구독";
+    static final String ORDER_NAME = "Stars Over Me 월 구독";
 
     static final String FREE_ROLE = "FREE";
     static final String PREMIUM_ROLE = "PREMIUM";

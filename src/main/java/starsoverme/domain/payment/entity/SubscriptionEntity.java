@@ -70,4 +70,13 @@ public class SubscriptionEntity {
     public void expire() {
         this.status = SubscriptionStatus.EXPIRED;
     }
+
+    // 자동 갱신 : 만료일을 한 달 늘림
+    public void renew() {
+        LocalDateTime now = LocalDateTime.now();
+        // 이미 만료일이 지났으면 지금부터 한 달 (서버가 오래 꺼져 있어도 지난 기간까지 결제하지 않게 함)
+        LocalDateTime base = expiresAt.isAfter(now) ? expiresAt : now;
+        this.expiresAt = base.plusMonths(1);
+        this.renewedAt = now;
+    }
 }
