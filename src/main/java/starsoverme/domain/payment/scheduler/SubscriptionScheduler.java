@@ -1,0 +1,35 @@
+package starsoverme.domain.payment.scheduler;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+import starsoverme.domain.payment.service.SubscriptionService;
+
+// 작성자 : 조성식, 작성일 : 2026-12-26
+@Slf4j  //log 변수를 자동으로 만들어 줌
+@Component
+@RequiredArgsConstructor
+public class SubscriptionScheduler {
+    private final SubscriptionService subscriptionService;
+
+    // 매일 0시 10분에 실행 (초 분 시 일 월 요일)
+    // SUBSCRIPTION_CRON : 테스트할 때만 .env에 넣음. 없으면 뒤의 기본값을 사용
+    /*
+    0   10   0   *   *   *
+    초  분   시  일  월  요일   → 매일 0시 10분 0초
+    *는 "매번"이라는 뜻
+    */
+    @Scheduled(cron = "${SUBSCRIPTION_CRON:0 10 0 * * *}", zone = "Asia/Seoul")
+    public void expireSubscriptions() {
+        for (Long subscriptionId : subscriptionService.findExpiredSubscriptionIds()) {
+            try {
+                subscriptionService.expireSubscription(subscriptionId);
+                log.info("구독 만료 처리 : subscriptionId={}", subscriptionId);
+            } catch (Exception e) {
+                // 한 건이 실패해도 나머지는 계속 처리. 실패한 것은 다음 날 다시 시도됨
+                log.error("구독 만료 처리 실패 : subscriptionId={}", subscriptionId, e);
+            }
+        }
+    }
+}
