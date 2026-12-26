@@ -44,8 +44,9 @@ public class SubscriptionScheduler {
         }
     }
 
-    // 매일 0시 10분에 자동 갱신 결제
-    @Scheduled(cron = "${SUBSCRIPTION_CRON:0 10 0 * * *}", zone = "Asia/Seoul")
+    // 0시 10분, 0시 40분, 1시 10분, 1시 40분에 자동 갱신 결제 (30분 간격으로 4번)
+    // 요청 초과(429) 등으로 보류된 결제만 다시 시도됨
+    @Scheduled(cron = "${SUBSCRIPTION_CRON:0 10,40 0,1 * * *}", zone = "Asia/Seoul")
     public void renewSubscriptions() {
         for (Long subscriptionId : subscriptionService.findRenewalSubscriptionIds()) {
             try {
