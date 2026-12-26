@@ -6,6 +6,14 @@
     font-size: 24px;
 }
 
+/* 해지, 다시 시작 결과 안내 */
+.subscription-result {
+    margin: 0 0 20px;
+    padding: 14px 18px;
+    border: 1px solid #191919;
+    border-radius: 8px;
+}
+
 /* ---------- 현재 구독 상태 ---------- */
 /* 왼쪽에는 구독 정보, 오른쪽 끝에는 버튼을 놓음 */
 .subscription-summary {
@@ -35,6 +43,24 @@
     font-size: 18px;
     font-weight: 700;
     line-height: 26px; /* 한글과 숫자의 줄 높이를 같게 맞춤 */
+}
+
+/* 버튼과 그 아래 안내 글 */
+.subscription-action {
+    text-align: center;
+}
+
+.subscription-action p {
+    margin: 8px 0 0;
+    color: #666666;
+    font-size: 12px;
+}
+
+/* 해지, 다시 시작 확인 창의 안내 글 */
+.post-dialog p {
+    margin: 0 0 20px;
+    font-size: 14px;
+    line-height: 1.7;
 }
 
 /* ---------- 결제 내역 표 ---------- */

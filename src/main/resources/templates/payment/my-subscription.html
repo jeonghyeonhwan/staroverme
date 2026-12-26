@@ -19,6 +19,9 @@
 <main class="post-page my-subscription-page">
     <h1>결제 내역 · 구독 관리</h1>
 
+    <!-- 해지, 다시 시작 결과 안내가 나올 자리 (JS로 채움) -->
+    <p class="subscription-result" id="subscriptionResult" role="status" hidden></p>
+
     <!-- ① 현재 구독 상태 (값은 JS로 채움) -->
     <section class="post-box subscription-summary" aria-label="현재 구독 상태">
         <!-- dl = 이름(dt)과 값(dd)을 짝지어 보여 주는 태그 -->
@@ -40,9 +43,16 @@
                 <dd id="autoRenewal">-</dd>
             </div>
         </dl>
-        <!-- 구독하지 않은 회원에게만 보임 -->
-        <a class="post-button primary" id="subscribeLink" th:href="@{/subscription}" hidden>구독하러 가기</a>
-        <!-- TODO 6단계 : 구독 중인 회원에게 보이는 ② 구독 해지 버튼과 ④ 해지 확인 창 추가 -->
+        <!-- ② 구독 상태에 맞는 것 하나만 보임 (JS로 보여 줌) -->
+        <div class="subscription-action">
+            <!-- 구독하지 않은 회원 -->
+            <a class="post-button primary" id="subscribeLink" th:href="@{/subscription}" hidden>구독하러 가기</a>
+            <!-- 구독 중인 회원 -->
+            <button class="post-button danger" id="cancelOpenButton" type="button" hidden>구독 해지</button>
+            <!-- 해지했지만 아직 만료되지 않은 회원 -->
+            <button class="post-button primary" id="resumeOpenButton" type="button" hidden>구독 다시 시작하기</button>
+            <p id="subscriptionActionGuide" hidden></p>
+        </div>
     </section>
 
     <!-- ③ 결제 내역 -->
@@ -73,6 +83,28 @@
         <nav class="payment-paging" id="paymentPaging" aria-label="결제 내역 페이지" hidden></nav>
     </section>
 </main>
+
+<!-- ④ 해지 확인 창 (dialog = 버튼을 누르면 화면 위에 뜨는 창) -->
+<dialog class="post-dialog" id="cancelDialog" aria-labelledby="cancelTitle">
+    <h2 id="cancelTitle">구독을 해지할까요?</h2>
+    <p><strong data-last-day></strong>까지 유료 기능을 계속 이용할 수 있어요.<br>
+        이후에는 자동 결제가 되지 않고 무료회원으로 바뀝니다.</p>
+    <div class="post-dialog-actions">
+        <button class="post-button primary" type="button" data-close>계속 이용하기</button>
+        <button class="post-button danger" id="cancelButton" type="button">해지하기</button>
+    </div>
+</dialog>
+
+<!-- 다시 시작 확인 창 : 앞으로 다시 자동 결제되는 것을 알려 줌 -->
+<dialog class="post-dialog" id="resumeDialog" aria-labelledby="resumeTitle">
+    <h2 id="resumeTitle">구독을 다시 시작할까요?</h2>
+    <p>지금은 결제하지 않습니다.<br>
+        <strong data-next-payment></strong>부터 등록된 카드로 매월 자동 결제됩니다.</p>
+    <div class="post-dialog-actions">
+        <button class="post-button" type="button" data-close>취소</button>
+        <button class="post-button primary" id="resumeButton" type="button">다시 시작하기</button>
+    </div>
+</dialog>
 
 <!-- 팀 공통 API 호출 모듈, 이 화면의 동작 순서로 불러옴 -->
 <script th:src="@{/js/common/auth/api.js}"></script>

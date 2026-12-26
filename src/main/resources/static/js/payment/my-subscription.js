@@ -5,6 +5,8 @@
     // 사용하는 API
     // - 내 정보   : GET /api/users/me            → { role, ... }
     // - 내 구독   : GET /api/subscriptions/me    → { subscribed, autoRenewal, startedAt, expiresAt, nextPaymentDate }
+    // - 해지      : PATCH /api/subscriptions/me/cancel    → 바뀐 내 구독
+    // - 다시 시작 : PATCH /api/subscriptions/me/resume    → 바뀐 내 구독 (결제하지 않음)
     // - 결제 내역 : GET /api/payments/me         → [{ amount, method, status, requestedAt, paidAt, periodStart, periodEnd, ... }]
     const PAGE_SIZE = 10;    // 한 페이지에 보여 줄 결제 건수
 
@@ -13,7 +15,15 @@
     const METHOD_NAMES = {CARD: "카드"};
     const STATUS_NAMES = {DONE: "결제 완료", FAILED: "결제 실패", READY: "확인 중"};
 
+    const resultText = document.getElementById("subscriptionResult");
     const subscribeLink = document.getElementById("subscribeLink");
+    const cancelOpenButton = document.getElementById("cancelOpenButton");
+    const resumeOpenButton = document.getElementById("resumeOpenButton");
+    const actionGuide = document.getElementById("subscriptionActionGuide");
+    const cancelDialog = document.getElementById("cancelDialog");
+    const resumeDialog = document.getElementById("resumeDialog");
+    const cancelButton = document.getElementById("cancelButton");
+    const resumeButton = document.getElementById("resumeButton");
     const paymentMessage = document.getElementById("paymentMessage");
     const paymentTable = document.getElementById("paymentTable");
     const paymentRows = document.getElementById("paymentRows");
@@ -66,23 +76,63 @@
 
     async function loadSubscription() {
         try {
-            const subscription = await Api.get("/api/subscriptions/me");
-
-            if (!subscription.subscribed) {
-                subscribeLink.hidden = false;    // 나머지 칸은 "-" 그대로 둠
-                return;
-            }
-
-            // 만료일은 다음 결제를 하는 날이라서, 이용 마지막 날은 그 전날
-            const lastDay = previousDay(subscription.expiresAt);
-            setText("usagePeriod", `${formatDate(subscription.startedAt)} ~ ${formatDate(lastDay)}`);
-            setText("autoRenewal", subscription.autoRenewal ? "사용 중" : "해지됨");
-            if (subscription.nextPaymentDate) {    // 해지했으면 다음 결제일이 없음(null)
-                setText("nextPaymentDate", formatDate(subscription.nextPaymentDate));
-            }
+            showSubscription(await Api.get("/api/subscriptions/me"));
         } catch (err) {
             handleError(err);
         }
+    }
+
+    // 구독 상태를 화면에 표시. 해지하거나 다시 시작한 뒤에도 사용
+    function showSubscription(subscription) {
+        const {subscribed, autoRenewal} = subscription;
+
+        // 세 가지 상태 중 맞는 버튼 하나만 보여 줌
+        subscribeLink.hidden = subscribed;                          // 구독하지 않음
+        cancelOpenButton.hidden = !(subscribed && autoRenewal);     // 구독 중
+        resumeOpenButton.hidden = !(subscribed && !autoRenewal);    // 해지했지만 만료 전
+        actionGuide.hidden = !subscribed;
+
+        if (!subscribed) {
+            setText("usagePeriod", "-");
+            setText("nextPaymentDate", "-");
+            setText("autoRenewal", "-");
+            return;
+        }
+
+        // 만료일은 다음 결제를 하는 날이라서, 이용 마지막 날은 그 전날
+        const lastDay = formatDate(previousDay(subscription.expiresAt));
+        setText("usagePeriod", `${formatDate(subscription.startedAt)} ~ ${lastDay}`);
+        setText("autoRenewal", autoRenewal ? "사용 중" : "해지됨");
+        // 해지했으면 다음 결제일이 없음(null)
+        setText("nextPaymentDate", subscription.nextPaymentDate ? formatDate(subscription.nextPaymentDate) : "-");
+        actionGuide.textContent = autoRenewal ? "해지해도 만료일까지 이용 가능" : `${lastDay}까지 이용 가능`;
+
+        // 확인 창에 들어갈 날짜
+        cancelDialog.querySelector("[data-last-day]").textContent = lastDay;
+        resumeDialog.querySelector("[data-next-payment]").textContent = formatDate(subscription.expiresAt);
+    }
+
+    /* ---------- ②④ 해지, 다시 시작 ---------- */
+
+    // 해지와 다시 시작은 주소와 안내 문구만 달라서 함수 하나로 처리
+    async function changeSubscription(url, dialog, button, successMessage) {
+        button.disabled = true;    // 두 번 누르지 못하게 막음
+        try {
+            showSubscription(await Api.patch(url));    // 서버가 돌려준 바뀐 상태로 다시 표시
+            showResult(successMessage);
+        } catch (err) {
+            showResult(err.message);    // 이미 해지함 등 서버가 보낸 안내 문구
+            handleError(err);
+            await loadSubscription();   // 다른 창에서 먼저 바꿨을 수 있어서 지금 상태를 다시 불러옴
+        } finally {
+            button.disabled = false;
+            dialog.close();
+        }
+    }
+
+    function showResult(message) {
+        resultText.textContent = message;
+        resultText.hidden = false;
     }
 
     /* ---------- ③ 결제 내역 ---------- */
@@ -161,6 +211,22 @@
         }
         paymentPaging.replaceChildren(...buttons);
     }
+
+    /* ---------- 버튼 연결 ---------- */
+
+    // showModal : 확인 창을 띄우고, 닫을 때까지 뒤쪽 화면을 누르지 못하게 함
+    cancelOpenButton.addEventListener("click", () => cancelDialog.showModal());
+    resumeOpenButton.addEventListener("click", () => resumeDialog.showModal());
+    document.querySelectorAll("dialog [data-close]").forEach(button => {
+        button.addEventListener("click", () => button.closest("dialog").close());
+    });
+
+    cancelButton.addEventListener("click", () => changeSubscription(
+        "/api/subscriptions/me/cancel", cancelDialog, cancelButton,
+        "구독을 해지했습니다. 만료일까지 유료 기능을 이용할 수 있습니다."));
+    resumeButton.addEventListener("click", () => changeSubscription(
+        "/api/subscriptions/me/resume", resumeDialog, resumeButton,
+        "구독을 다시 시작했습니다. 다음 결제일에 자동 결제됩니다."));
 
     /* ---------- 시작 ---------- */
 

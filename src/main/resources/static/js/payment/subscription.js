@@ -13,6 +13,7 @@
     const freePlanStatus = document.getElementById("freePlanStatus");
     const subscribeButton = document.getElementById("subscribeButton");
     const subscriptionStatus = document.getElementById("subscriptionStatus");
+    const manageLink = document.getElementById("manageLink");
 
     let loggedIn = false;    // 로그인했는지 (내 구독을 조회하면서 확인)
 
@@ -29,6 +30,13 @@
         return dateTime.slice(0, 10).replaceAll("-", ".");
     }
 
+    // 하루 전 날짜 : "2027-01-25T20:15:30" → "2027-01-24"
+    function previousDay(dateTime) {
+        const [year, month, day] = dateTime.slice(0, 10).split("-").map(Number);
+        // 날짜 계산만 하므로 시간대의 영향을 받지 않게 UTC로 계산 (month는 0부터 시작해서 1을 뺌)
+        return new Date(Date.UTC(year, month - 1, day - 1)).toISOString().slice(0, 10);
+    }
+
     // 로그인, 구독 상태에 맞는 버튼과 안내를 보여 줌
     async function loadSubscription() {
         try {
@@ -39,8 +47,12 @@
                 // 구독 중 : 버튼을 숨기고 날짜를 보여 줌
                 subscriptionStatus.textContent = subscription.autoRenewal
                     ? `구독 중 · 다음 결제일 ${formatDate(subscription.nextPaymentDate)}`
-                    : `해지 완료 · ${formatDate(subscription.expiresAt)}까지 이용 가능`;
+                    : `해지 완료 · ${formatDate(previousDay(subscription.expiresAt))}까지 이용 가능`;
                 subscriptionStatus.hidden = false;
+                if (!subscription.autoRenewal) {
+                    manageLink.textContent = "구독 다시 시작하기";    // 누르면 구독 관리 화면에서 다시 시작
+                }
+                manageLink.hidden = false;
                 subscribeButton.hidden = true;
                 return;
             }

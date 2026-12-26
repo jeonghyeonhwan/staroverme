@@ -113,6 +113,11 @@
     text-align: center;
 }
 
+.plan-manage {
+    width: 100%;
+    margin-top: 10px;
+}
+
 /* ---------- 구독 안내 ---------- */
 .subscription-notice {
     margin: 0;
