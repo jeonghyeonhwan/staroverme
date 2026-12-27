@@ -10,4 +10,8 @@ public interface MoonRepository extends JpaRepository<WeatherInfoEntity, Long> {
     // 하루치 날씨 행 조회
     List<WeatherInfoEntity> findAllByTargetAtGreaterThanEqualAndTargetAtLessThan(
             LocalDateTime start, LocalDateTime end);
+
+    // 지역 한 곳의 기간 내 날씨 행 조회
+    List<WeatherInfoEntity> findAllByRegionIdAndTargetAtGreaterThanEqualAndTargetAtLessThan(
+            Long regionId, LocalDateTime start, LocalDateTime end);
 }

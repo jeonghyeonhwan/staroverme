@@ -16,4 +16,10 @@ public class MoonScheduler {
     public void collectMoonAge() {
         moonService.collectMoonAge();
     }
+
+    // 매일 새벽 3시 5분에 월출, 월몰 수집 (일주일치, 빈 날짜만)
+    @Scheduled(cron = "0 5 3 * * *", zone = "Asia/Seoul")
+    public void collectMoonRiseSet() {
+        moonService.collectMoonRiseSet();
+    }
 }

@@ -72,6 +72,13 @@ public class WeatherInfoEntity {
         this.collectedAt = LocalDateTime.now();
     }
 
+    // 월출, 월몰 시각 반영 (뜨거나 지지 않는 날은 null)
+    public void updateMoonRiseSet(LocalTime moonrise, LocalTime moonset) {
+        this.moonrise = moonrise;
+        this.moonset = moonset;
+        this.collectedAt = LocalDateTime.now();
+    }
+
     // 기상청 값 하나 반영
     public void updateForecast(String category, String value) {
         switch (category) {
