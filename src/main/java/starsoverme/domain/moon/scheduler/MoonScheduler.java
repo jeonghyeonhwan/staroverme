@@ -11,7 +11,7 @@ public class MoonScheduler {
 
     private final MoonService moonService;
 
-    // 매일 새벽 3시에 월령 수집 (2시 20분 날씨 수집 이후)
+    // 매일 새벽 3시에 월령 수집 (일주일치, 빈 날짜만 / 2시 20분 날씨 수집 이후)
     @Scheduled(cron = "0 0 3 * * *", zone = "Asia/Seoul")
     public void collectMoonAge() {
         moonService.collectMoonAge();

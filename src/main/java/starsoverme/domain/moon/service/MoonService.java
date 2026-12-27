@@ -20,6 +20,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -30,31 +31,71 @@ public class MoonService {
 
     private static final ZoneId KOREA = ZoneId.of("Asia/Seoul");
     private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("HHmm[ss]");
-    private static final int COLLECT_DAYS = 7;     // 월출, 월몰을 한 번에 가져오는 일수
+    private static final int COLLECT_DAYS = 7;     // 월령, 월출, 월몰을 한 번에 가져오는 일수
 
     private final MoonClient moonClient;
     private final MoonRiseSetClient moonRiseSetClient;
     private final MoonRepository moonRepository;
     private final RegionRepository regionRepository;
 
+    // 오늘부터 일주일치 월령 저장 (이미 값이 있는 날짜는 API 호출 안 함)
     @Transactional
     public void collectMoonAge() {
-        // 1. 오늘 날짜 구하기
         LocalDate today = LocalDate.now(KOREA);
+        List<RegionEntity> regionList = regionRepository.findAll();
 
-        // 2. 오늘의 월령을 API로 가져오기 (1회 호출)
-        BigDecimal moonAge = moonClient.getMoonAge(today);
-
-        // 3. DB에서 오늘 0시 ~ 24시 전까지의 날씨 행 모두 가져오기
-        List<WeatherInfoEntity> weatherList = moonRepository
+        // 1. 모든 지역의 일주일치 날씨 행을 날짜별로 묶기
+        Map<LocalDate, List<WeatherInfoEntity>> weatherMap = moonRepository
                 .findAllByTargetAtGreaterThanEqualAndTargetAtLessThan(
-                        today.atStartOfDay(), today.plusDays(1).atStartOfDay());    // 2026-12-26 00:00:00 ~ 2026-12-27 00:00:00
+                        today.atStartOfDay(), today.plusDays(COLLECT_DAYS).atStartOfDay())
+                .stream()
+                .collect(Collectors.groupingBy(weather -> weather.getTargetAt().toLocalDate()));
 
-        // 4. 모든 행에 같은 월령 넣기 (메서드가 끝나면 자동 저장)
-        for (WeatherInfoEntity weather : weatherList) {
-            weather.updateMoonAge(moonAge);
+        // 2. 하루씩 채우기
+        for (int i = 0; i < COLLECT_DAYS; i++) {
+            LocalDate date = today.plusDays(i);
+            fillMoonAge(regionList, date, weatherMap.getOrDefault(date, List.of()));
         }
-        log.info("[월령 수집] {} : {} ({}건)", today, moonAge, weatherList.size());
+    }
+
+    // 하루치 월령 채우기 (월령은 모든 지역이 같은 값)
+    private void fillMoonAge(List<RegionEntity> regionList, LocalDate date, List<WeatherInfoEntity> weatherList) {
+        // 1. 월령이 빈 행과, 그 날짜에 날씨 행이 없는 지역 찾기
+        List<WeatherInfoEntity> emptyList = weatherList.stream()
+                .filter(weather -> weather.getMoonAge() == null)
+                .toList();
+        List<RegionEntity> noRowRegionList = regionList.stream()
+                .filter(region -> weatherList.stream()
+                        .noneMatch(weather -> region.getRegionId().equals(weather.getRegionId())))
+                .toList();
+
+        // 2. 채울 곳이 없으면 넘어가기
+        if (emptyList.isEmpty() && noRowRegionList.isEmpty()) {
+            return;
+        }
+
+        try {
+            // 3. 같은 날짜에 이미 값이 있으면 그 값을 쓰고, 없으면 API로 가져오기 (1회 호출)
+            BigDecimal moonAge = weatherList.stream()
+                    .map(WeatherInfoEntity::getMoonAge)
+                    .filter(Objects::nonNull)
+                    .findFirst()
+                    .orElseGet(() -> moonClient.getMoonAge(date));
+
+            // 4. 빈 행은 채우고, 날씨 행이 없는 지역은 0시 행을 만들어 저장
+            for (WeatherInfoEntity weather : emptyList) {
+                weather.updateMoonAge(moonAge);
+            }
+            for (RegionEntity region : noRowRegionList) {
+                WeatherInfoEntity weather = createMidnightWeather(region, date);
+                weather.updateMoonAge(moonAge);
+                moonRepository.save(weather);
+            }
+            log.info("[월령 수집] {} : {} ({}건)", date, moonAge, emptyList.size() + noRowRegionList.size());
+        } catch (BusinessException e) {
+            // 하루가 실패해도 나머지는 계속 (다음 수집 때 다시 시도)
+            log.error("[월령 수집] {} 실패", date);
+        }
     }
 
     // 지역마다 오늘부터 일주일치 월출, 월몰 시각 저장 (이미 값이 있는 날짜는 API 호출 안 함)
@@ -108,10 +149,7 @@ public class MoonService {
 
             // 4. 날씨 행이 없는 날짜는 0시 행을 만들어 저장 (기온 등은 나중에 날씨 수집이 채움)
             if (weatherList.isEmpty()) {
-                WeatherInfoEntity weather = WeatherInfoEntity.builder()
-                        .regionId(region.getRegionId())
-                        .targetAt(date.atStartOfDay())
-                        .build();
+                WeatherInfoEntity weather = createMidnightWeather(region, date);
                 weather.updateMoonRiseSet(moonrise, moonset);
                 moonRepository.save(weather);
             }
@@ -123,6 +161,14 @@ public class MoonService {
             // 하루가 실패해도 나머지는 계속 (다음 수집 때 다시 시도)
             log.error("[월출·월몰 수집] {} {} 실패", date, region.getRegionName());
         }
+    }
+
+    // 날씨 행이 없는 날짜에 넣을 0시 행
+    private WeatherInfoEntity createMidnightWeather(RegionEntity region, LocalDate date) {
+        return WeatherInfoEntity.builder()
+                .regionId(region.getRegionId())
+                .targetAt(date.atStartOfDay())
+                .build();
     }
 
     // 달이 뜨거나 지지 않는 날은 하나만 null 이므로, 둘 중 하나라도 있으면 채워진 행

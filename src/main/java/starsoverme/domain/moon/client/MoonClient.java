@@ -72,6 +72,13 @@ public class MoonClient {
             throw new BusinessException(ErrorCode.WEATHER_API_ERROR);
         }
 
-        return result.response().body().items().item().lunAge();
+        MoonAgeResponse.Body body = result.response().body();
+        if (body == null || body.items() == null || body.items().item() == null
+                || body.items().item().lunAge() == null) {
+            log.error("[월령 API] 조회 결과 없음");
+            throw new BusinessException(ErrorCode.WEATHER_API_ERROR);
+        }
+
+        return body.items().item().lunAge();
     }
 }

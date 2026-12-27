@@ -7,7 +7,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 public interface MoonRepository extends JpaRepository<WeatherInfoEntity, Long> {
-    // 하루치 날씨 행 조회
+    // 기간 내 모든 지역의 날씨 행 조회
     List<WeatherInfoEntity> findAllByTargetAtGreaterThanEqualAndTargetAtLessThan(
             LocalDateTime start, LocalDateTime end);
 
