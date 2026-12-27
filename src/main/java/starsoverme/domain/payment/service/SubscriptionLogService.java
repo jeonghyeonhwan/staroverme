@@ -13,7 +13,6 @@ import starsoverme.domain.payment.repository.SubscriptionLogRepository;
 public class SubscriptionLogService {
     private final SubscriptionLogRepository subscriptionLogRepository;
 
-    // 구독 이력 한 줄 저장
     public void saveLog(SubscriptionEntity subscription, Long paymentId,
                         SubscriptionLogType logType, String detail) {
         subscriptionLogRepository.save(SubscriptionLogEntity.builder()

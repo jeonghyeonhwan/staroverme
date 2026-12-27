@@ -39,13 +39,11 @@ public class PaymentCheckService {
     }
 
     public void checkPayment(Long paymentId) {
-        // 1. 이미 처리됐으면 중단
         PaymentEntity payment = paymentRepository.findById(paymentId).orElseThrow();
         if (payment.getStatus() != PaymentStatus.READY) {
             return;
         }
 
-        // 2. 토스에 결과 조회
         BillingPaymentResponse result;
         try {
             result = tossPaymentClient.findPayment(payment.getOrderId());
@@ -58,7 +56,6 @@ public class PaymentCheckService {
             throw e; // 키 오류 등 : READY로 두고 다음에 다시 확인
         }
 
-        // 3. 토스의 결제 상태에 따라 처리
         switch (result.getStatus()) {
             case "DONE" -> complete(payment, result);
             case "ABORTED", "EXPIRED", "CANCELED" -> fail(payment, result.getStatus(), "결제가 완료되지 않았습니다.");

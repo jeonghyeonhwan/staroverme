@@ -18,7 +18,6 @@ import starsoverme.domain.payment.service.SubscriptionService;
 public class SubscriptionApiController {
     private final SubscriptionService subscriptionService;
 
-    // 내 구독 조회
     @GetMapping("/me")
     public ResponseEntity<SubscriptionResponse> getMySubscription(
             @Parameter(hidden = true) @AuthenticationPrincipal Long userId) {

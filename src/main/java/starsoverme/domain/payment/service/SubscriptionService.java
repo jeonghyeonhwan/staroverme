@@ -35,9 +35,9 @@ public class SubscriptionService {
     private final AuthRepository authRepository;
     private final PaymentRepository paymentRepository;
 
-    private final ApplicationEventPublisher publisher; // 다른 파트에 이벤트를 보내는 도구 (Spring이 제공)
+    private final ApplicationEventPublisher publisher;
 
-    private final SubscriptionLogService subscriptionLogService; // 구독 이력을 저장하는 도구
+    private final SubscriptionLogService subscriptionLogService;
 
     public static final String CANCELED_REASON = "해지하신 구독의 이용 기간이 끝났습니다.";
     public static final String PAYMENT_FAILED_REASON = "등록된 카드로 자동 결제를 하지 못했습니다. 카드 상태를 확인해 주세요.";
@@ -51,7 +51,6 @@ public class SubscriptionService {
 
         return subscriptionRepository
                 .findFirstByUserIdAndStatusOrderByExpiresAtDesc(userId, SubscriptionStatus.ACTIVE)
-                //.map(subscription -> toResponse(subscription))
                 .map(subscription -> PaymentConverter.toSubscriptionResponse(subscription))
                 .orElseGet(() -> SubscriptionResponse.builder().subscribed(false).build());
     }
@@ -59,37 +58,29 @@ public class SubscriptionService {
     // 구독 해지
     @Transactional
     public SubscriptionResponse cancelMySubscription(Long userId) {
-        // 1. 로그인 확인
         if (userId == null) {
             throw new BusinessException(ErrorCode.LOGIN_REQUIRED);
         }
 
-        // 2. 이용 중인 구독을 찾음. 없으면 오류
         SubscriptionEntity subscription = subscriptionRepository
                 .findFirstByUserIdAndStatusOrderByExpiresAtDesc(userId, SubscriptionStatus.ACTIVE)
                 .orElseThrow(() -> new BusinessException(ErrorCode.SUBSCRIPTION_NOT_FOUND));
 
-        // 3. 이미 해지했으면 중단 (처음 해지한 시각이 바뀌지 않게 함)
+        // 이미 해지했으면 중단 (처음 해지한 시각이 바뀌지 않게 함)
         if (!subscription.isAutoRenewal()) {
             throw new BusinessException(ErrorCode.ALREADY_CANCELED_SUBSCRIPTION);
         }
 
-        // 4. 해지
         subscription.cancelAutoRenewal();
 
-        // 로그 기록
         subscriptionLogService.saveLog(subscription, null,
                 SubscriptionLogType.CANCEL, "자동 갱신 해지 신청 (만료일까지 이용 가능)");
 
-        // 해지 안내 메일 요청
         publishCancelMail(subscription);
 
-        // 5. 바뀐 구독 상태를 돌려줌
-        //return toResponse(subscription);
         return PaymentConverter.toSubscriptionResponse(subscription);
     }
 
-    // 구독 해지 되돌리기
     @Transactional
     public SubscriptionResponse resumeMySubscription(Long userId) {
         if (userId == null) {
@@ -97,7 +88,6 @@ public class SubscriptionService {
         }
 
         // 만료일이 지난 구독은 제외 : 만료 처리가 되기 전이라 아직 ACTIVE일 수 있음
-        // filter : 조건에 맞지 않으면 구독이 없는 것으로 처리
         SubscriptionEntity subscription = subscriptionRepository
                 .findFirstByUserIdAndStatusOrderByExpiresAtDesc(userId, SubscriptionStatus.ACTIVE)
                 .filter(found -> found.getExpiresAt().isAfter(LocalDateTime.now()))
@@ -110,11 +100,9 @@ public class SubscriptionService {
 
         subscription.resumeAutoRenewal();
 
-        // 로그 기록
         subscriptionLogService.saveLog(subscription, null,
                 SubscriptionLogType.RESUME, "구독 다시 시작 (자동 갱신 사용)");
 
-        //return toResponse(subscription);
         return PaymentConverter.toSubscriptionResponse(subscription);
     }
 
@@ -131,7 +119,7 @@ public class SubscriptionService {
                 """.formatted(lastDay);
 
         publisher.publishEvent(MailCreateEvent.builder()
-                .receiverId(subscription.getUserId()) // 받는 사람. 이메일 주소는 메일 파트가 찾음
+                .receiverId(subscription.getUserId())
                 .subject("[Stars over me] 구독이 해지되었습니다")
                 .content(content)
                 .build());
@@ -171,8 +159,6 @@ public class SubscriptionService {
                 .build();
     }*/
 
-    // 아래는 스케줄러 처리 부분
-
     // 오늘 만료되는 해지 구독의 번호 목록
     @Transactional(readOnly = true)
     public List<Long> findExpiredSubscriptionIds() {
@@ -205,7 +191,6 @@ public class SubscriptionService {
 
         expireAndChangeRole(subscription);
 
-        // 로그 기록
         subscriptionLogService.saveLog(subscription, null,
                 SubscriptionLogType.EXPIRE, "구독 만료 (해지 후 이용 기간 종료)");
 
@@ -235,7 +220,6 @@ public class SubscriptionService {
                 .toList();
     }
 
-    // 자동 갱신 성공
     @Transactional
     public SubscriptionEntity completeRenewal(Long paymentId, String paymentKey, LocalDateTime paidAt) {
         PaymentEntity payment = paymentRepository.findById(paymentId).orElseThrow();
@@ -244,14 +228,12 @@ public class SubscriptionService {
         payment.complete(subscription.getSubscriptionId(), paymentKey, paidAt);
         subscription.renew();
 
-        // 로그 기록
         subscriptionLogService.saveLog(subscription, paymentId,
                 SubscriptionLogType.RENEW, "월 구독 자동 갱신 결제 완료");
 
         return subscription; // 메일에 새 만료일을 적기 위해 돌려줌
     }
 
-    // 자동 갱신 실패
     @Transactional
     public void failRenewal(Long paymentId, String failCode, String failMessage) {
         PaymentEntity payment = paymentRepository.findById(paymentId).orElseThrow();
@@ -260,7 +242,6 @@ public class SubscriptionService {
         payment.fail(failCode, failMessage);
         expireAndChangeRole(subscription);
 
-        // 로그 기록
         subscriptionLogService.saveLog(subscription, null,
                 SubscriptionLogType.EXPIRE, "구독 만료 (자동 결제 실패)");
     }

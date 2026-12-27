@@ -16,7 +16,7 @@ import java.time.LocalDateTime;
 // 작성자 : 조성식, 작성일 : 2026-12-24
 // 빌링키가 들어 있으므로 @ToString은 절대 붙이지 않는다 (로그에 찍힐 수 있음)
 @Entity
-@Table(name = "billing_key") // 연결할 테이블 이름
+@Table(name = "billing_key")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class BillingKeyEntity {

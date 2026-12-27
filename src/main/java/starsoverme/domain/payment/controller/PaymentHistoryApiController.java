@@ -19,7 +19,6 @@ import java.util.List;
 public class PaymentHistoryApiController {
     private final PaymentService paymentService;
 
-    // 내 결제 내역 조회
     @GetMapping("/me")
     public ResponseEntity<List<PaymentHistoryResponse>> getMyPayments(
             @Parameter(hidden = true) @AuthenticationPrincipal Long userId) {

@@ -55,9 +55,9 @@ public class PaymentService {
     private final SubscriptionRepository subscriptionRepository;
     private final AuthRepository authRepository;
 
-    private final ApplicationEventPublisher publisher; // 다른 파트에 이벤트를 보내는 도구
+    private final ApplicationEventPublisher publisher;
 
-    private final SubscriptionLogService subscriptionLogService; // 구독 이력을 저장하는 도구
+    private final SubscriptionLogService subscriptionLogService;
 
     // 회원의 고객키를 돌려줌. 없으면 새로 만들어 저장
     // 토스를 호출하지 않는 짧은 DB 작업이라 subscribe와 달리 @Transactional을 붙여도 됨
@@ -72,7 +72,6 @@ public class PaymentService {
 
         checkNoPendingPayment(userId); // 확인 중인 결제가 있으면 중단 (두 번 결제 방지)
 
-        // 회원마다 한 번만 저장됨
         user.assignCustomerKey(UUID.randomUUID().toString());
 
         return new CustomerKeyResponse(user.getCustomerKey());
@@ -81,12 +80,10 @@ public class PaymentService {
     // 빌링키 발급 -> 첫 결제 -> 구독 시작
     // @Transactional을 붙이지 않음 : 붙이면 결제가 실패했을 때 앞에서 저장한 결제 기록까지 취소됨
     public String subscribe(Long userId, BillingKeyIssueRequest request) {
-        // 1. 로그인 확인. 로그인하지 않았으면 userId가 null
         if (userId == null) {
             throw new BusinessException(ErrorCode.LOGIN_REQUIRED);
         }
 
-        // 2. 이미 구독 중이면 중단
         if (subscriptionRepository.existsByUserIdAndStatus(userId, SubscriptionStatus.ACTIVE)) {
             throw new BusinessException(ErrorCode.DUPLICATE_SUBSCRIPTION);
         }
@@ -100,7 +97,6 @@ public class PaymentService {
             throw new BusinessException(ErrorCode.CUSTOMER_KEY_MISMATCH);
         }
 
-        // 3. 토스에서 빌링키를 발급받아 저장
         BillingKeyIssueResponse billing;
         try {
             billing = tossPaymentClient.issueBillingKey(request);
@@ -108,16 +104,8 @@ public class PaymentService {
             log.warn("[빌링키 발급 실패] userId : {}, 오류 종류 : {}", userId, e.getClass().getSimpleName());
             throw new BusinessException(ErrorCode.BILLING_KEY_ISSUE_FAILED);
         }
-        /*BillingKeyEntity billingKey = billingKeyRepository.save(BillingKeyEntity.builder()
-                .userId(userId)
-                .customerKey(billing.getCustomerKey())
-                .billingKey(billing.getBillingKey())
-                .cardCompany(billing.getCardCompany())
-                .maskedCardNumber(billing.getCard().getNumber())
-                .build());*/
         BillingKeyEntity billingKey = billingKeyRepository.save(PaymentConverter.toBillingKeyEntity(userId, billing));
 
-        // 4. 결제를 요청하기 "전에" READY로 저장 → 중간에 문제가 생겨도 시도한 기록이 남음
         String orderId = UUID.randomUUID().toString();
         PaymentEntity payment = paymentRepository.save(PaymentEntity.builder()
                 .userId(userId)
@@ -127,7 +115,6 @@ public class PaymentService {
                 .autoRenewal(false)
                 .build());
 
-        // 5. 토스에 결제 요청
         BillingPaymentRequest paymentRequest = BillingPaymentRequest.builder()
                 .customerKey(billing.getCustomerKey())
                 .amount(MONTHLY_PRICE)
@@ -151,20 +138,16 @@ public class PaymentService {
             throw new BusinessException(ErrorCode.PAYMENT_RESULT_UNKNOWN);
         }
 
-        // 6. 결제에 성공했으니 구독을 만듦 (시작일, 만료일은 엔티티 안에서 자동으로 계산)
         SubscriptionEntity subscription = subscriptionRepository.save(SubscriptionEntity.builder()
                 .userId(userId)
                 .billingKeyId(billingKey.getBillingKeyId())
                 .build());
 
-        // 7. 결제 기록을 DONE으로 변경
         // 토스는 시각을 "2026-12-24T11:00:00+09:00" 형태의 글자로 줌 → 날짜 타입으로 변환
         LocalDateTime paidAt = OffsetDateTime.parse(result.getApprovedAt()).toLocalDateTime();
         payment.complete(subscription.getSubscriptionId(), result.getPaymentKey(), paidAt);
         paymentRepository.save(payment);
 
-        // 8. 무료회원이면 유료회원으로 변경
-        // 무료회원일 때만 바꾸는 이유 : 관리자(ADMIN)가 구독했을 때 PREMIUM으로 덮어쓰면 관리자 권한을 잃음
         if (FREE_ROLE.equals(user.getRole())) {
             user.changeRole(PREMIUM_ROLE);
             authRepository.save(user);
@@ -178,13 +161,11 @@ public class PaymentService {
             log.error("구독 이력 저장 실패 : orderId={}", orderId, e);
         }
 
-        // 9. 결제 완료 메일 요청
         publishPaymentMail(payment, subscription);
 
         return user.getRole();
     }
 
-    // 결제 완료 메일을 보내 달라고 이벤트로 알림
     void publishPaymentMail(PaymentEntity payment, SubscriptionEntity subscription) {
         try {
             String nextPaymentDate = subscription.getExpiresAt()
@@ -210,43 +191,16 @@ public class PaymentService {
         }
     }
 
-    // 내 결제 내역 조회
     @Transactional(readOnly = true)
     public List<PaymentHistoryResponse> getMyPayments(Long userId) {
         if (userId == null) {
             throw new BusinessException(ErrorCode.LOGIN_REQUIRED);
         }
 
-        // 엔티티 목록을 하나씩 DTO로 바꿔서 새 목록으로 만듦(결제 기록이 없으면 오류가 아니라 빈 목록([])이 됨)
         return paymentRepository.findByUserIdOrderByPaymentIdDesc(userId).stream()
-                //.map(payment -> toHistoryResponse(payment))
                 .map(payment -> PaymentConverter.toHistoryResponse(payment))
                 .toList();
     }
-
-   /* // 엔티티 → DTO 변환
-    private PaymentHistoryResponse toHistoryResponse(PaymentEntity payment) {
-        LocalDate periodStart = null;
-        LocalDate periodEnd = null;
-
-        // 결제가 완료된 것만 이용 기간이 있음
-        if (payment.getStatus() == PaymentStatus.DONE) {
-            periodStart = payment.getPaidAt().toLocalDate();
-            periodEnd = periodStart.plusMonths(1).minusDays(1);
-        }
-
-        return PaymentHistoryResponse.builder()
-                .paymentId(payment.getPaymentId())
-                .description(payment.getDescription())
-                .amount(payment.getAmount())
-                .method(payment.getMethod())
-                .status(payment.getStatus())
-                .requestedAt(payment.getRequestedAt())
-                .paidAt(payment.getPaidAt())
-                .periodStart(periodStart)
-                .periodEnd(periodEnd)
-                .build();
-    }*/
 
     // 결과를 확인하는 중인 결제가 있으면 새 결제를 막음
     private void checkNoPendingPayment(Long userId) {
@@ -275,10 +229,8 @@ public class PaymentService {
 
         payment.complete(subscription.getSubscriptionId(), paymentKey, paidAt);
 
-        // 로그 기록
         subscriptionLogService.saveLog(subscription, paymentId, SubscriptionLogType.PAY, "월 구독 결제 완료");
 
-        // 무료회원이면 유료회원으로 변경
         AuthEntity user = authRepository.findById(userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_USER));
         if (FREE_ROLE.equals(user.getRole())) {

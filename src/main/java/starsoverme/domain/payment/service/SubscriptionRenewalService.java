@@ -34,14 +34,14 @@ public class SubscriptionRenewalService {
     private final PaymentService paymentService;
 
     public void renewSubscription(Long subscriptionId) {
-        // 1. 목록을 조회한 뒤에 해지했을 수 있어서 한 번 더 확인
+        // 목록을 조회한 뒤에 해지했을 수 있어서 한 번 더 확인
         SubscriptionEntity subscription = subscriptionRepository.findById(subscriptionId).orElseThrow();
         if (subscription.getStatus() != SubscriptionStatus.ACTIVE || !subscription.isAutoRenewal()) {
             return;
         }
         BillingKeyEntity billingKey = billingKeyRepository.findById(subscription.getBillingKeyId()).orElseThrow();
 
-        // 2. 같은 달에는 항상 같은 주문번호 → 이미 있으면 결제하지 않음 (두 번 결제 방지)
+        // 같은 달에는 항상 같은 주문번호 → 이미 있으면 결제하지 않음 (두 번 결제 방지)
         String expireDate = subscription.getExpiresAt().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
         String orderId = "renew-" + expireDate + "-" + billingKey.getCustomerKey();
         if (paymentRepository.existsByOrderId(orderId)) {
@@ -49,7 +49,7 @@ public class SubscriptionRenewalService {
             return;
         }
 
-        // 3. 결제를 요청하기 전에 READY로 저장
+        // 결제를 요청하기 전에 READY로 저장
         PaymentEntity payment = paymentRepository.save(PaymentEntity.builder()
                 .subscriptionId(subscriptionId)
                 .userId(subscription.getUserId())
@@ -66,7 +66,6 @@ public class SubscriptionRenewalService {
                 .orderName(PaymentService.ORDER_NAME)
                 .build();
 
-        // 4. 토스에 결제 요청
         String paymentKey;
         LocalDateTime paidAt;
         try {
@@ -87,7 +86,6 @@ public class SubscriptionRenewalService {
             TossErrorResponse error = e.getResponseBodyAs(TossErrorResponse.class);
             subscriptionService.failRenewal(payment.getPaymentId(), error.getCode(), error.getMessage());
 
-            // 실패 메일 전송
             subscriptionService.publishExpireMail(payment.getUserId(), SubscriptionService.PAYMENT_FAILED_REASON);
 
             log.warn("[자동 갱신 실패] orderId={}, code={}", orderId, error.getCode());
@@ -99,7 +97,7 @@ public class SubscriptionRenewalService {
             return;
         }
 
-        // 5. 성공 처리 후 결제 완료 메일 요청
+        // 성공 처리 후 결제 완료 메일 요청
         // 위에서 조회한 subscription에는 예전 만료일이 있으므로, 돌려받은 renewed를 사용
         SubscriptionEntity renewed = subscriptionService.completeRenewal(payment.getPaymentId(), paymentKey, paidAt);
         paymentService.publishPaymentMail(payment, renewed);
