@@ -146,19 +146,6 @@ public class SubscriptionService {
         }
     }
 
-    /*// 엔티티 → DTO 변환
-    private SubscriptionResponse toResponse(SubscriptionEntity subscription) {
-        return SubscriptionResponse.builder()
-                .subscribed(true)
-                .autoRenewal(subscription.isAutoRenewal())
-                // 갱신한 적이 있으면 마지막 갱신일부터가 이번 이용 기간
-                .startedAt(subscription.getRenewedAt() != null ? subscription.getRenewedAt() : subscription.getStartedAt())
-                .expiresAt(subscription.getExpiresAt())
-                // 만료되는 날 다음 결제를 함. 해지했다면 다음 결제가 없으므로 null
-                .nextPaymentDate(subscription.isAutoRenewal() ? subscription.getExpiresAt() : null)
-                .build();
-    }*/
-
     // 오늘 만료되는 해지 구독의 번호 목록
     @Transactional(readOnly = true)
     public List<Long> findExpiredSubscriptionIds() {
