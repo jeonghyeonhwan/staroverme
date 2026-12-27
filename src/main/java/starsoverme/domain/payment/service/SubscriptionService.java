@@ -8,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 import starsoverme.common.event.MailCreateEvent;
 import starsoverme.domain.auth.entity.AuthEntity;
 import starsoverme.domain.auth.repository.AuthRepository;
+import starsoverme.domain.payment.converter.PaymentConverter;
 import starsoverme.domain.payment.dto.SubscriptionResponse;
 import starsoverme.domain.payment.entity.PaymentEntity;
 import starsoverme.domain.payment.entity.PaymentStatus;
@@ -50,7 +51,8 @@ public class SubscriptionService {
 
         return subscriptionRepository
                 .findFirstByUserIdAndStatusOrderByExpiresAtDesc(userId, SubscriptionStatus.ACTIVE)
-                .map(subscription -> toResponse(subscription))
+                //.map(subscription -> toResponse(subscription))
+                .map(subscription -> PaymentConverter.toSubscriptionResponse(subscription))
                 .orElseGet(() -> SubscriptionResponse.builder().subscribed(false).build());
     }
 
@@ -83,7 +85,8 @@ public class SubscriptionService {
         publishCancelMail(subscription);
 
         // 5. 바뀐 구독 상태를 돌려줌
-        return toResponse(subscription);
+        //return toResponse(subscription);
+        return PaymentConverter.toSubscriptionResponse(subscription);
     }
 
     // 구독 해지 되돌리기
@@ -111,7 +114,8 @@ public class SubscriptionService {
         subscriptionLogService.saveLog(subscription, null,
                 SubscriptionLogType.RESUME, "구독 다시 시작 (자동 갱신 사용)");
 
-        return toResponse(subscription);
+        //return toResponse(subscription);
+        return PaymentConverter.toSubscriptionResponse(subscription);
     }
 
     // 해지 안내 메일을 보내 달라고 이벤트로 알림
@@ -154,7 +158,7 @@ public class SubscriptionService {
         }
     }
 
-    // 엔티티 → DTO 변환
+    /*// 엔티티 → DTO 변환
     private SubscriptionResponse toResponse(SubscriptionEntity subscription) {
         return SubscriptionResponse.builder()
                 .subscribed(true)
@@ -165,7 +169,7 @@ public class SubscriptionService {
                 // 만료되는 날 다음 결제를 함. 해지했다면 다음 결제가 없으므로 null
                 .nextPaymentDate(subscription.isAutoRenewal() ? subscription.getExpiresAt() : null)
                 .build();
-    }
+    }*/
 
     // 아래는 스케줄러 처리 부분
 

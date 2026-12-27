@@ -11,6 +11,7 @@ import starsoverme.common.event.MailCreateEvent;
 import starsoverme.domain.auth.entity.AuthEntity;
 import starsoverme.domain.auth.repository.AuthRepository;
 import starsoverme.domain.payment.client.TossPaymentClient;
+import starsoverme.domain.payment.converter.PaymentConverter;
 import starsoverme.domain.payment.dto.BillingKeyIssueRequest;
 import starsoverme.domain.payment.dto.BillingKeyIssueResponse;
 import starsoverme.domain.payment.dto.BillingPaymentRequest;
@@ -30,7 +31,6 @@ import starsoverme.domain.payment.repository.SubscriptionRepository;
 import starsoverme.exceptions.BusinessException;
 import starsoverme.exceptions.ErrorCode;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
@@ -108,13 +108,14 @@ public class PaymentService {
             log.warn("[빌링키 발급 실패] userId : {}, 오류 종류 : {}", userId, e.getClass().getSimpleName());
             throw new BusinessException(ErrorCode.BILLING_KEY_ISSUE_FAILED);
         }
-        BillingKeyEntity billingKey = billingKeyRepository.save(BillingKeyEntity.builder()
+        /*BillingKeyEntity billingKey = billingKeyRepository.save(BillingKeyEntity.builder()
                 .userId(userId)
                 .customerKey(billing.getCustomerKey())
                 .billingKey(billing.getBillingKey())
                 .cardCompany(billing.getCardCompany())
                 .maskedCardNumber(billing.getCard().getNumber())
-                .build());
+                .build());*/
+        BillingKeyEntity billingKey = billingKeyRepository.save(PaymentConverter.toBillingKeyEntity(userId, billing));
 
         // 4. 결제를 요청하기 "전에" READY로 저장 → 중간에 문제가 생겨도 시도한 기록이 남음
         String orderId = UUID.randomUUID().toString();
@@ -218,11 +219,12 @@ public class PaymentService {
 
         // 엔티티 목록을 하나씩 DTO로 바꿔서 새 목록으로 만듦(결제 기록이 없으면 오류가 아니라 빈 목록([])이 됨)
         return paymentRepository.findByUserIdOrderByPaymentIdDesc(userId).stream()
-                .map(payment -> toHistoryResponse(payment))
+                //.map(payment -> toHistoryResponse(payment))
+                .map(payment -> PaymentConverter.toHistoryResponse(payment))
                 .toList();
     }
 
-    // 엔티티 → DTO 변환
+   /* // 엔티티 → DTO 변환
     private PaymentHistoryResponse toHistoryResponse(PaymentEntity payment) {
         LocalDate periodStart = null;
         LocalDate periodEnd = null;
@@ -244,7 +246,7 @@ public class PaymentService {
                 .periodStart(periodStart)
                 .periodEnd(periodEnd)
                 .build();
-    }
+    }*/
 
     // 결과를 확인하는 중인 결제가 있으면 새 결제를 막음
     private void checkNoPendingPayment(Long userId) {
