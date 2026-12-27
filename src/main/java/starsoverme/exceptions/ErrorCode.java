@@ -65,6 +65,7 @@ public enum ErrorCode {
             "잠시 후 다시 시도해 주세요."),
 
     // 알림 : 1800 ~ 1899
+    NOT_FOUND_NOTIFICATION(HttpStatus.NOT_FOUND, 1800, "알림을 찾을 수 없습니다"),
 
     // 날씨 : 1900~ 1999
     WEATHER_API_ERROR(HttpStatus.BAD_GATEWAY, 1900, "날씨 정보를 가져오지 못했습니다."),
