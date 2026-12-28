@@ -5,6 +5,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import starsoverme.common.event.NotificationCreatedEvent;
+import starsoverme.domain.astro.service.AstroEventService;
 import starsoverme.domain.auth.entity.AuthEntity;
 import starsoverme.domain.auth.service.AuthService;
 import starsoverme.domain.notification.converter.NotificationConverter;
@@ -22,9 +23,12 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class NotificationService {
 
+    private static final String DEFAULT_ASTRO_LABEL = " 천문";    // 천문현상이 삭제된 경우
+
     private final NotificationRepository notificationRepository;
     private final NotificationConverter notificationConverter;
     private final AuthService authService;
+    private final AstroEventService astroEventService;
     private final ApplicationEventPublisher applicationEventPublisher;
 
 
@@ -46,13 +50,17 @@ public class NotificationService {
 
         notificationRepository.save(notification);
 
-        String senderNickname = null;
+        String messageName = null;
         if (event.getSenderId() != null) {
-            senderNickname = authService.getNickname(event.getSenderId());
+            messageName = authService.getNickname(event.getSenderId());
+        }
+        if (isAstroAlarm(event.getType())) {
+            messageName = getAstroLabelMap(List.of(notification))
+                    .getOrDefault(event.getTargetId(), DEFAULT_ASTRO_LABEL);
         }
 
         NotificationResponse response = notificationConverter
-                .toResponse(notification, senderNickname);
+                .toResponse(notification, messageName);
 
         applicationEventPublisher.publishEvent(response);
     }
@@ -114,25 +122,44 @@ public class NotificationService {
                 .toList();
 
         Map<Long, String> nicknames = authService.getNicknameMap(senderIdList);
+        Map<Long, String> astroLabels = getAstroLabelMap(notificationList);
 
         return notificationList.stream()
                 .map(n -> {
-                    String senderNickname = n.getSenderId() == null
+                    String messageName = n.getSenderId() == null
                             ? null
                             : nicknames.getOrDefault(n.getSenderId(), "알 수 없음");
+                    if (isAstroAlarm(n.getType())) {
+                        messageName = astroLabels.getOrDefault(n.getTargetId(), DEFAULT_ASTRO_LABEL);
+                    }
 
-                    return notificationConverter.toResponse(n, senderNickname);
+                    return notificationConverter.toResponse(n, messageName);
                 })
                 .toList();
     }
 
+
+    // 천문현상 알림의 문구에 넣을 날짜와 현상명 조회
+    private Map<Long, String> getAstroLabelMap(List<Notification> notificationList) {
+        List<Long> eventIdList = notificationList.stream()
+                .filter(notification -> isAstroAlarm(notification.getType()))
+                .map(Notification::getTargetId)
+                .distinct()
+                .toList();
+
+        return astroEventService.getAlarmLabelMap(eventIdList);
+    }
+
+    private boolean isAstroAlarm(NotificationType type) {
+        return type == NotificationType.ASTRO_WEEK_BEFORE || type == NotificationType.ASTRO_DAY_BEFORE;
+    }
 
     private boolean isAlarm(AuthEntity authEntity, NotificationType type) {
         return switch(type) {
             case LIKE, COMMENT,  FOLLOW -> authEntity.isActivityAlarm();
             case SUBSCRIPTION, SUBSCRIPTION_START, SUBSCRIPTION_CANCELED, SUBSCRIPTION_RENEW_SOON,
                  SUBSCRIPTION_EXPIRE_SOON, SUBSCRIPTION_EXPIRED -> authEntity.isSubscriptionAlarm();
-            case SPOT, ASTRO -> authEntity.isSpotAlarm();
+            case SPOT, ASTRO, ASTRO_WEEK_BEFORE, ASTRO_DAY_BEFORE -> authEntity.isSpotAlarm();
             case REPORT -> true;
         };
     }

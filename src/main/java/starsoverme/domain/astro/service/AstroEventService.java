@@ -2,11 +2,16 @@ package starsoverme.domain.astro.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import starsoverme.common.event.NotificationCreatedEvent;
 import starsoverme.domain.astro.client.AstroEventClient;
 import starsoverme.domain.astro.dto.AstroEventResponse;
 import starsoverme.domain.astro.entity.AstroEventEntity;
 import starsoverme.domain.astro.repository.AstroEventRepository;
+import starsoverme.domain.astro.vo.AstroAlarmType;
+import starsoverme.domain.auth.service.AuthService;
+import starsoverme.domain.notification.type.NotificationType;
 import starsoverme.exceptions.BusinessException;
 
 import java.time.LocalDate;
@@ -15,6 +20,8 @@ import java.time.YearMonth;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -23,6 +30,7 @@ public class AstroEventService {
 
     private static final ZoneId KOREA = ZoneId.of("Asia/Seoul");
     private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("H:mm");
+    private static final DateTimeFormatter ALARM_DATE_FORMATTER = DateTimeFormatter.ofPattern("(M월 d일) ");
     private static final int COLLECT_MONTHS = 24;           // 올해 1월부터 내년 12월까지
     private static final int MONTH_LENGTH = 6;              // 월 요약의 locdate 길이 (202612)
     private static final int EVENT_NAME_LENGTH = 100;
@@ -30,6 +38,8 @@ public class AstroEventService {
 
     private final AstroEventClient astroEventClient;
     private final AstroEventRepository astroEventRepository;
+    private final AuthService authService;
+    private final ApplicationEventPublisher publisher;
 
     // 올해와 내년 천문현상 저장 (이미 값이 있는 달은 API 호출 안 함)
     public void collectAstroEvent() {
@@ -38,6 +48,65 @@ public class AstroEventService {
         for (int i = 0; i < COLLECT_MONTHS; i++) {
             collectMonth(startMonth.plusMonths(i));
         }
+    }
+
+    // 7일 뒤, 1일 뒤 천문현상 알림
+    public void sendAlarm() {
+        sendAlarm(7, NotificationType.ASTRO_WEEK_BEFORE);
+        sendAlarm(1, NotificationType.ASTRO_DAY_BEFORE);
+    }
+
+    // daysBefore 일 뒤의 천문현상을 유료 회원에게 알림 (수신 설정은 알림 쪽에서 확인)
+    public void sendAlarm(int daysBefore, NotificationType type) {
+        List<AstroEventEntity> eventList = findAlarmEventList(daysBefore);
+        if (eventList.isEmpty()) {
+            return;
+        }
+
+        List<Long> userIdList = authService.findPremiumUserIdList();
+        for (AstroEventEntity event : eventList) {
+            for (Long userId : userIdList) {
+                publishNotification(userId, event.getEventId(), type);
+            }
+            log.info("[천문현상 알림] {}일 전 : {}, 대상 {}명", daysBefore, event.getEventName(), userIdList.size());
+        }
+    }
+
+    // 알림 문구에 넣을 날짜와 현상명 조회 (예 : "(1월 4일) 사분의자리 유성우 극대")
+    public Map<Long, String> getAlarmLabelMap(List<Long> eventIdList) {
+        return astroEventRepository.findAllById(eventIdList).stream()
+                .collect(Collectors.toMap(AstroEventEntity::getEventId, this::toAlarmLabel));
+    }
+
+    // 현상명 뒤의 "(ZHR=80) (IMO 기준)" 같은 부가 설명은 제외
+    private String toAlarmLabel(AstroEventEntity event) {
+        return event.getOccurredAt().format(ALARM_DATE_FORMATTER)
+                + event.getEventName().replaceAll("\\(.*", "").trim();
+    }
+
+    // 한 명이 실패해도 나머지는 계속 보내도록 기록만 남김
+    private void publishNotification(Long userId, Long eventId, NotificationType type) {
+        try {
+            publisher.publishEvent(NotificationCreatedEvent.builder()
+                    .receiverId(userId)
+                    .targetId(eventId)
+                    .type(type)
+                    .build());
+        } catch (Exception e) {
+            log.error("[천문현상 알림] 요청 실패 : userId={}, eventId={}", userId, eventId, e);
+        }
+    }
+
+    // 오늘부터 daysBefore 일 뒤에 일어나는 천문현상 중 알림을 보낼 것만 조회
+    private List<AstroEventEntity> findAlarmEventList(int daysBefore) {
+        LocalDate targetDate = LocalDate.now(KOREA).plusDays(daysBefore);
+
+        return astroEventRepository
+                .findByMonthlyFalseAndOccurredAtGreaterThanEqualAndOccurredAtLessThanOrderByOccurredAt(
+                        targetDate.atStartOfDay(), targetDate.plusDays(1).atStartOfDay())
+                .stream()
+                .filter(event -> AstroAlarmType.isAlarmTarget(event.getEventName()))
+                .toList();
     }
 
     // 한 달치 천문현상 저장

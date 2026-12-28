@@ -23,6 +23,8 @@ public interface AuthService {
 
     Optional<AuthEntity> findById(Long userId);
 
+    List<Long> findPremiumUserIdList();
+
     String getEmail(Long userId);
 
     String issueRefreshToken(AuthEntity user);

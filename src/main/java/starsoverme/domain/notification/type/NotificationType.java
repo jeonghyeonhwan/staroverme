@@ -14,6 +14,9 @@ public enum NotificationType {
     SUBSCRIPTION_EXPIRED("구독이 만료되었습니다."),
     SPOT("관심 관측지에 새로운 소식이 있습니다."),
     ASTRO("새로운 천문현상 소식이 있습니다."),
+    // %s 에 "(1월 4일) 사분의자리 유성우 극대" 처럼 날짜와 현상명이 들어감
+    ASTRO_WEEK_BEFORE("7일 뒤%s 현상이 있습니다."),
+    ASTRO_DAY_BEFORE("내일%s 현상이 있습니다."),
     REPORT("신고 처리 결과가 등록되었습니다.");
 
     private final String messageFormat;
