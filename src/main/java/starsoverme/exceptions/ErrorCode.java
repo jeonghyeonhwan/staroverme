@@ -16,6 +16,8 @@ public enum ErrorCode {
     SUSPENDED(HttpStatus.FORBIDDEN, 1013, "회원은 정지 상태입니다."),
     NOT_ACTIVE(HttpStatus.FORBIDDEN, 1014, "회원의 상태가 비정상입니다."),
     ACTIVE_SUBSCRIPTION(HttpStatus.CONFLICT, 1015, "구독 중에는 탈퇴할 수 없습니다. 먼저 구독을 해지해 주세요."),
+    BAD_TARGET(HttpStatus.BAD_REQUEST, 1016, "관리자는 처리할 수 없습니다."),
+    ALREADY_SUSPENDED(HttpStatus.BAD_REQUEST, 1016, "이미 정지된 회원입니다."),
 
     // 인증 및 인가 : 1100 ~ 1199
     LOGIN_REQUIRED(HttpStatus.UNAUTHORIZED, 1100, "로그인이 필요합니다."),
@@ -34,7 +36,9 @@ public enum ErrorCode {
 
     NULL_POST_ID(HttpStatus.NOT_FOUND, 1210, "id 가 null 입니다."),
     NOT_FOUND_REPORT(HttpStatus.NOT_FOUND,1211,"존재하지 않는 신고입니다."),
-    
+    BAD_POST(HttpStatus.BAD_REQUEST, 1212, "신고 요청된 내용과 삭제하려는 내용이 맞지않습니다."),
+    BAD_REPORT_STATUS(HttpStatus.BAD_REQUEST, 1213, "아직 접수되지 않은 신고이거나, 이미 처리된 신고입니다."),
+
     // 댓글 : 1300 ~ 1399
     NOT_FOUND_COMMENT(HttpStatus.NOT_FOUND, 1300, "존재하지 않는 댓글입니다."),
     FORBIDDEN_COMMENT(HttpStatus.FORBIDDEN, 1301, "댓글 권한이 없습니다."),

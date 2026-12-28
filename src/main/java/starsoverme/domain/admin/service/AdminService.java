@@ -39,7 +39,8 @@ public class AdminService {
     private final PostRepository postRepository;
     private final AuthRepository authRepository;
 
-    // TODO 회원 정지 해제
+    // ----------------------회원 관리 ---------------------------------
+    // 회원 정지 해제
     @Transactional
     public void activeUser(Long userId, String suspendReason) {
         AuthEntity user = authRepository.findById(userId)
@@ -47,11 +48,20 @@ public class AdminService {
         user.changeStatus("ACTIVE", suspendReason);
     }
 
-    // TODO 회원 정지
+    // 회원 정지
     @Transactional
     public void suspendUser(Long userId, String suspendReason) {
         AuthEntity user = authRepository.findById(userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_USER));
+
+        if (user.getRole().equals("ADMIN")) {
+            throw new BusinessException(ErrorCode.BAD_TARGET);
+        }
+
+        if (user.getStatus().equals("SUSPENDED")) {
+            throw new BusinessException(ErrorCode.ALREADY_SUSPENDED);
+        }
+
         user.changeStatus("SUSPENDED", suspendReason);
     }
 
@@ -88,9 +98,7 @@ public class AdminService {
                 .build();
     }
 
-    // -------------------------------------------------------
-
-    // TODO 신고자에게 알림 이벤트
+    // ----------------------게시글 관리 ---------------------------------
 
     // 단순히 '처리하기' 버튼을 누름으로써, '처리중' 상태로 변환
     @Transactional
@@ -107,6 +115,11 @@ public class AdminService {
         // 게시글 아이디가 안 들어온 경우
         if (req.getPostId() == null) {
             throw new BusinessException(ErrorCode.NULL_POST_ID);
+        }
+
+        // 처리 순서 검증(PENDING -> IN_PROGRESS -> DONE)
+        if (reportEntity.getStatus() != ReportStatus.IN_PROGRESS) {
+            throw new BusinessException(ErrorCode.BAD_REPORT_STATUS);
         }
 
         // result(DELETE, KEEP) = KEEP 일 경우. '처리중'상태만 변경 -> '처리완료'
@@ -131,7 +144,6 @@ public class AdminService {
                 (status == null) ? adminRepository.findAllBy(pageable)
                         : adminRepository.findAllByStatus(status, pageable);
 
-        // 응답용 DTO로
         List<PostReportSummaryResponse> reportList = reportPageEntity.getContent().stream()
                 .map(AdminConverter::toPostReportSummaryResponse)
                 .toList();
