@@ -28,6 +28,10 @@ public class FollowService {
 
     @Transactional
     public void createFollow(Long fromUserId, Long toUserId) {
+        if (fromUserId == null) {
+            throw new BusinessException(ErrorCode.LOGIN_REQUIRED);
+        }
+
         if(fromUserId.equals(toUserId)){
             throw new BusinessException(ErrorCode.SELF_FOLLOW);
         }
@@ -64,6 +68,10 @@ public class FollowService {
 
     @Transactional
     public void deleteFollow(Long fromUserId, Long toUserId) {
+        if (fromUserId == null) {
+            throw new BusinessException(ErrorCode.LOGIN_REQUIRED);
+        }
+
         FollowEntity follow = followRepository.findByFromUserIdAndToUserId(fromUserId, toUserId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_USER));
 
