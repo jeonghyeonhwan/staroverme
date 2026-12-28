@@ -41,6 +41,20 @@
                 </div>
                 <div id="observationIndex"></div>
             </section>
+
+            <!-- 천문현상 : 이번 달 제목 / 이번 달 설명 / 오늘(없으면 가장 가까운 예정) -->
+            <section class="astro-event">
+                <div class="section-heading">
+                    <h2 th:text="|${currentMonth}월 천문현상|">12월 천문현상</h2>
+                </div>
+                <p class="astro-event-monthly"
+                   th:text="${monthlyEvent ?: '이번 달 천문현상 정보가 없습니다.'}">이번 달 천문현상</p>
+                <p class="astro-event-description"
+                   th:if="${monthlyDescription}"
+                   th:text="${monthlyDescription}">이번 달 천문현상 설명</p>
+                <p class="astro-event-daily"
+                   th:text="${dailyEvent ?: '예정된 천문현상이 없습니다.'}">오늘의 천문현상</p>
+            </section>
         </aside>
     </section>
 

@@ -55,7 +55,8 @@
 }
 
 .selected-post,
-.observation-index {
+.observation-index,
+.astro-event {
     padding: 22px;
     border: 1px solid #cccccc;
     border-radius: 12px;
@@ -67,6 +68,28 @@
 
 .observation-index {
     flex: 1;
+}
+
+.astro-event p {
+    margin: 0;
+    word-break: keep-all;
+}
+
+.astro-event .astro-event-monthly {
+    margin-bottom: 8px;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.astro-event .astro-event-description {
+    margin-bottom: 14px;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.astro-event .astro-event-daily {
+    color: #777777;
+    font-size: 13px;
 }
 
 .section-heading {
