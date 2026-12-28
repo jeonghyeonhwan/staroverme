@@ -76,3 +76,7 @@ open-meteo:
 
 tour-api:
   service-key: ${TOUR_API_KEY:}
+
+toss:
+  secret-key: ${TOSS_SECRET_KEY:}
+  client-key: ${TOSS_CLIENT_KEY:}
