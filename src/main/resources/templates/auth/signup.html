@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <!-- 작성자 : 박도영, 작성일 : 2026-12-21 -->
-<!-- SCR-02 회원가입 (이메일 인증 ②는 P2 → BE 구현 후 추가) -->
+<!-- SCR-02 회원가입 -->
 <head>
     <meta charset="UTF-8">
     <title>회원가입 - Stars over me</title>
@@ -19,12 +19,27 @@
             <!-- ① 이메일 (중복 여부는 가입 요청 시 서버에서 확인) -->
             <div class="field">
                 <label class="field__label" for="email">이메일 <span class="required">*</span></label>
-                <input class="input" type="email" id="email" name="email" autocomplete="email"
-                       placeholder="stars@example.com" maxlength="100" required>
+                <div class="field__row">
+                    <input class="input" type="email" id="email" name="email" autocomplete="email"
+                           placeholder="stars@example.com" maxlength="100" required>
+                    <button type="button" class="btn btn--outline" id="sendCodeBtn" disabled>인증 메일 받기</button>
+                </div>
                 <p class="field__msg" id="emailMsg"></p>
             </div>
 
-            <!-- ② 이메일 인증 : TODO BE 인증 메일 API(FUNC-USER-010~018) 구현 후 추가 -->
+            <!-- ② 이메일 인증 : 인증 메일을 보낸 뒤에 표시 -->
+            <div class="field hidden" id="emailCodeField">
+                <label class="field__label" for="emailCode">
+                    인증 코드 <span class="required">*</span>
+                    <span class="code-timer" id="emailCodeTimer"></span>
+                </label>
+                <div class="field__row">
+                    <input class="input" type="text" id="emailCode" inputmode="numeric" autocomplete="one-time-code"
+                           placeholder="숫자 6자리" maxlength="6">
+                    <button type="button" class="btn btn--outline" id="confirmCodeBtn">확인</button>
+                </div>
+                <p class="field__msg" id="emailCodeMsg" role="status"></p>
+            </div>
 
             <!-- ③ 비밀번호 · 비밀번호 확인 -->
             <div class="field">

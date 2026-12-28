@@ -19,6 +19,12 @@ public enum ErrorCode {
     BAD_TARGET(HttpStatus.BAD_REQUEST, 1016, "관리자는 처리할 수 없습니다."),
     ALREADY_SUSPENDED(HttpStatus.BAD_REQUEST, 1017, "이미 정지된 회원입니다."),
     NOT_SUSPEND_STATUS(HttpStatus.BAD_REQUEST, 1018, "이미 정지되지 않은 회원을 해제하려 하고있습니다."),
+    EMAIL_NOT_VERIFIED(HttpStatus.BAD_REQUEST, 1020, "이메일 인증을 완료해 주세요."),
+    INVALID_VERIFICATION_CODE(HttpStatus.BAD_REQUEST, 1021, "인증 코드가 일치하지 않습니다."),
+    EXPIRED_VERIFICATION_CODE(HttpStatus.BAD_REQUEST, 1022, "인증 코드가 만료되었습니다. 재전송해 주세요."),
+    VERIFICATION_FAIL_LIMIT(HttpStatus.TOO_MANY_REQUESTS, 1023, "인증 코드를 여러 번 틀렸습니다. 재전송해 주세요."),
+    VERIFICATION_RESEND_LIMIT(HttpStatus.TOO_MANY_REQUESTS, 1024, "인증 메일은 1분에 한 번만 보낼 수 있습니다."),
+    VERIFICATION_MAIL_FAILED(HttpStatus.BAD_GATEWAY, 1025, "인증 메일을 보내지 못했습니다. 잠시 후 다시 시도해 주세요."),
 
     // 인증 및 인가 : 1100 ~ 1199
     LOGIN_REQUIRED(HttpStatus.UNAUTHORIZED, 1100, "로그인이 필요합니다."),

@@ -3,7 +3,7 @@
 (() => {
     // BE API (UserApiController) : 모두 로그인한 본인 기준, 비로그인이면 401
     // - 내 정보     : GET   /api/users/me
-    //                → { nickname, role, profileImageUrl, activityAlarm, subscriptionAlarm, spotAlarm,
+    //                → { userId, nickname, role, profileImageUrl, activityAlarm, subscriptionAlarm, spotAlarm,
     //                    postCount, commentCount, likeCount, followerCount, followingCount }
     // - 내 게시글   : GET   /api/users/me/posts?page=     → { postList: [{ postId, title, thumbnailUrl, likeCount, commentCount }], page, hasNext }
     // - 닉네임 변경 : PATCH /api/users/me           { nickname }                       실패 1002 닉네임 중복
@@ -12,10 +12,15 @@
     // - 회원 탈퇴   : POST  /api/users/me/withdraw  { password }                       실패 1011 비밀번호 불일치, 1015 구독 중
     // - 좋아요한 글 : GET   /api/users/me/likes?page=     → 내 게시글과 같은 형식
     // - 내 댓글     : GET   /api/users/me/comments?page=  → { commentList: [{ commentId, postId, postTitle, content, createdAt }], page, hasNext }
+    // - 팔로워      : GET   /api/users/{userId}/followers?page=
+    // - 팔로잉      : GET   /api/users/{userId}/followings?page=
+    //                → { userList: [{ userId, nickname, profileImageUrl, postCount,
+    //                                 mine, following, withdrawn }], page, hasNext }
     // - 사진 변경   : PUT   /api/users/me/photo     multipart "photo"                  → { profileImageUrl }
     // TODO 결제 파트에서 가져올 API (유료회원일 때만 호출)
     // - 내 구독     : GET   /api/subscriptions/me   → { nextPaymentDate }
     // 이미 있는 API : DELETE /api/posts/{postId}, DELETE /api/posts/{postId}/likes
+    //                 POST /api/follows/create/{userId}, DELETE /api/follows/delete/{userId}
     const ME_API = "/api/users/me";
     const SUBSCRIPTION_API = "/api/subscriptions/me";
 
@@ -47,6 +52,13 @@
             ])
         }
     };
+
+    const FOLLOW_EMPTY = {followers: "팔로워가 없습니다.", followings: "팔로우한 회원이 없습니다."};
+
+    const followDialog = document.getElementById("followDialog");
+    const followPanel = document.getElementById("followPanel");
+    let myUserId = null;            // 내 정보를 조회한 뒤에 채워짐
+    let currentFollowTab = null;
 
     const nicknameInput = document.getElementById("nickname");
     const alarmForm = document.getElementById("alarmForm");
@@ -91,6 +103,7 @@
         const profileError = document.getElementById("profileError");
         try {
             const user = await Api.get(ME_API);
+            myUserId = user.userId;
             const roleLabel = ROLE_LABELS[user.role] ?? "-";
             const profileRole = document.getElementById("profileRole");
             profileRole.textContent = roleLabel;
@@ -276,6 +289,108 @@
         link.append(createElement("p", "", comment.content), info);
         return link;
     }
+
+    /* ---------- 팔로워 · 팔로잉 목록 ---------- */
+
+    function showFollowTab(name) {
+        currentFollowTab = name;
+        document.querySelectorAll("[data-follow-tab]").forEach(button => {
+            button.setAttribute("aria-pressed", String(button.dataset.followTab === name));
+        });
+        followPanel.querySelector("[data-list]").replaceChildren();
+        followPanel.querySelector("[data-message]").hidden = true;
+        followPanel.querySelector("[data-more]").hidden = true;
+        loadFollowList(name, 0);
+    }
+
+    async function loadFollowList(name, page) {
+        const list = followPanel.querySelector("[data-list]");
+        const message = followPanel.querySelector("[data-message]");
+        const moreButton = followPanel.querySelector("[data-more]");
+
+        await withDisabled(moreButton, async () => {
+            try {
+                const data = await Api.get(`/api/users/${myUserId}/${name}?page=${page}`);
+                if (currentFollowTab !== name) {
+                    return;     // 응답을 기다리는 동안 다른 탭으로 바뀐 경우
+                }
+                if (page === 0) {
+                    list.replaceChildren();
+                }
+                list.append(...data.userList.map(createFollowItem));
+                message.textContent = FOLLOW_EMPTY[name];
+                message.hidden = list.children.length > 0;
+                moreButton.hidden = !data.hasNext;
+                moreButton.onclick = () => loadFollowList(name, page + 1);
+            } catch (err) {
+                handleError(err);
+                if (currentFollowTab === name) {
+                    message.textContent = "목록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.";
+                    message.hidden = false;
+                }
+            }
+        });
+    }
+
+    function createFollowItem(user) {
+        const item = createElement("div", "profile-follow-item");
+        const link = createElement("a");
+        link.href = `/users/${user.userId}`;
+        const avatar = createElement("div", "mypage-avatar");
+        if (user.profileImageUrl) {
+            avatar.append(createImage(user.profileImageUrl, ""));
+        }
+        const info = createElement("div");
+        info.append(
+            createElement("strong", "", user.nickname),
+            createElement("span", "", `게시글 ${user.postCount}`)
+        );
+        link.append(avatar, info);
+        item.append(link);
+
+        if (!user.withdrawn) {
+            const button = createElement("button", "post-button small");
+            button.type = "button";
+            showFollowing(button, user.following);
+            button.addEventListener("click", () => withDisabled(button, () => toggleFollow(button, user)));
+            item.append(button);
+        }
+        return item;
+    }
+
+    function showFollowing(button, following) {
+        button.textContent = following ? "팔로잉 ✓" : "팔로우";
+        button.classList.toggle("primary", !following);
+    }
+
+    async function toggleFollow(button, user) {
+        try {
+            if (user.following) {
+                await Api.delete(`/api/follows/delete/${user.userId}`);
+            } else {
+                await Api.post(`/api/follows/create/${user.userId}`);
+            }
+            user.following = !user.following;
+            showFollowing(button, user.following);
+            await loadProfile();    // 팔로잉 수 갱신
+        } catch (err) {
+            handleError(err);
+            alert(err.message);
+        }
+    }
+
+    document.querySelectorAll("[data-follow-open]").forEach(button => {
+        button.addEventListener("click", () => {
+            if (myUserId === null) {
+                return;     // 내 정보를 아직 불러오지 못한 경우
+            }
+            followDialog.showModal();
+            showFollowTab(button.dataset.followOpen);
+        });
+    });
+    document.querySelectorAll("[data-follow-tab]").forEach(button => {
+        button.addEventListener("click", () => showFollowTab(button.dataset.followTab));
+    });
 
     // 카드 메뉴 바깥을 누르면 닫기
     document.addEventListener("click", event => {

@@ -29,6 +29,7 @@ public final class UserConverter {
     // [Entity] 회원 + 활동 개수 -> DTO
     public static UserProfileResponse toProfileResponse(AuthEntity user, UserActivityCount count) {
         return UserProfileResponse.builder()
+                .userId(user.getUserId())
                 .nickname(user.getNickname())
                 .role(user.getRole())
                 .profileImageUrl(user.getProfileImageUrl())
