@@ -12,6 +12,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import starsoverme.domain.auth.entity.AuthEntity;
+import starsoverme.domain.auth.repository.RefreshTokenRepository;
+import starsoverme.domain.auth.service.EmailVerificationService;
 import starsoverme.domain.post.entity.PostEntity;
 import starsoverme.domain.post.entity.PostPhotoEntity;
 import starsoverme.domain.post.entity.PostStatus;
@@ -50,6 +52,18 @@ public class UserService {
     private final PostPhotoRepository postPhotoRepository;
     private final UserPhotoStorage userPhotoStorage;
     private final PasswordEncoder passwordEncoder;
+    private final EmailVerificationService emailVerificationService;
+    private final RefreshTokenRepository refreshTokenRepository;
+
+    // 비밀번호 변경 인증 코드 발송
+    public void sendPasswordCode(Long loginUserId) {
+        emailVerificationService.sendPasswordCode(getLoginUser(loginUserId).getEmail());
+    }
+
+    // 비밀번호 변경 인증 코드 확인 (실패 횟수가 저장되어야 해서 @Transactional 을 붙이지 않음)
+    public void confirmPasswordCode(Long loginUserId, String code) {
+        emailVerificationService.confirmCode(getLoginUser(loginUserId).getEmail(), code);
+    }
 
     // 내 정보 조회
     @Transactional(readOnly = true)
@@ -174,6 +188,7 @@ public class UserService {
         if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPassword())) {
             throw new BusinessException(ErrorCode.BAD_PASSWORD);
         }
+        emailVerificationService.useVerification(user.getEmail());
         user.changePassword(passwordEncoder.encode(request.getNewPassword()));
         log.info("[비밀번호 변경] 회원 id : {}", loginUserId);
     }
@@ -190,7 +205,6 @@ public class UserService {
     }
 
     // 회원 탈퇴 (논리 삭제) : 회원 정보와 게시글·댓글은 남기고 팔로우 관계만 삭제
-    // TODO Refresh Token 구현 후 DB 에 저장된 토큰도 삭제
     @Transactional
     public void withdraw(Long loginUserId, UserWithdrawRequest request) {
         AuthEntity user = getLoginUser(loginUserId);
@@ -201,6 +215,7 @@ public class UserService {
             throw new BusinessException(ErrorCode.ACTIVE_SUBSCRIPTION);
         }
         userRepository.deleteFollows(loginUserId);
+        refreshTokenRepository.deleteByUser(user);
         user.withdraw();
         log.info("[회원 탈퇴] 회원 id : {}", loginUserId);
     }

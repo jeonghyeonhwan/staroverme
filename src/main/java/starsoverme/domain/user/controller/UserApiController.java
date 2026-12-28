@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import starsoverme.config.security.JwtUtil;
+import starsoverme.domain.user.dto.PasswordEmailConfirmRequest;
 import starsoverme.domain.user.dto.UserAlarmUpdateRequest;
 import starsoverme.domain.user.dto.UserCommentListResponse;
 import starsoverme.domain.user.dto.UserNicknameUpdateRequest;
@@ -97,6 +98,27 @@ public class UserApiController {
         return ResponseEntity.noContent().build();
     }
 
+    // 비밀번호 변경 인증 코드 발송
+    @PostMapping("/password/email-code")
+    public ResponseEntity<Void> sendPasswordCode(
+            @Parameter(hidden = true)
+            @AuthenticationPrincipal Long loginUserId
+    ) {
+        userService.sendPasswordCode(loginUserId);
+        return ResponseEntity.noContent().build();
+    }
+
+    // 비밀번호 변경 인증 코드 확인
+    @PostMapping("/password/email-code/confirm")
+    public ResponseEntity<Void> confirmPasswordCode(
+            @Parameter(hidden = true)
+            @AuthenticationPrincipal Long loginUserId,
+            @RequestBody @Valid PasswordEmailConfirmRequest request
+    ) {
+        userService.confirmPasswordCode(loginUserId, request.getCode());
+        return ResponseEntity.noContent().build();
+    }
+
     // 비밀번호 변경
     @PatchMapping("/password")
     public ResponseEntity<Void> updatePassword(
@@ -129,6 +151,7 @@ public class UserApiController {
         userService.withdraw(loginUserId, request);
         return ResponseEntity.noContent()
                 .header(HttpHeaders.SET_COOKIE, jwtUtil.deleteAccessTokenCookie().toString())
+                .header(HttpHeaders.SET_COOKIE, jwtUtil.deleteRefreshTokenCookie().toString())
                 .build();
     }
 }
