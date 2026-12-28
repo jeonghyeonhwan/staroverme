@@ -42,6 +42,12 @@
     overflow-wrap: anywhere;
 }
 
+.mypage-email {
+    color: #666666;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
 .mypage-counts {
     margin: 16px 0 0;
     display: flex;
@@ -223,6 +229,20 @@
 .mypage-input-row {
     display: flex;
     gap: 8px;
+}
+
+/* 비밀번호 변경 : 이메일 인증 */
+.mypage-code-send {
+    width: 100%;
+}
+
+.mypage-input-row:not([hidden]) + .mypage-code-send {
+    margin-top: 8px;
+}
+
+.mypage-code-timer {
+    margin-left: 6px;
+    color: #d93025;
 }
 
 .mypage-row {

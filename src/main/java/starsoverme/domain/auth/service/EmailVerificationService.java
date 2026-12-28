@@ -39,7 +39,19 @@ public class EmailVerificationService {
         if (authRepository.existsByEmail(email)) {
             throw new BusinessException(ErrorCode.DUPLICATE_EMAIL);
         }
+        issueAndSend(email, "회원가입");
+    }
 
+    // 비밀번호 변경 시, 이메일 인증
+    public void sendPasswordCode(String email) {
+        if (!authRepository.existsByEmail(email)) {
+            throw new BusinessException(ErrorCode.NOT_FOUND_USER);
+        }
+        issueAndSend(email, "비밀번호 변경");
+    }
+
+    // 이메일 전송 공통 로직
+    private void issueAndSend(String email, String purpose) {
         // 1. 재전송 간격 확인
         LocalDateTime now = LocalDateTime.now();
         EmailVerificationEntity verification = emailVerificationRepository.findByEmail(email)
@@ -56,15 +68,15 @@ public class EmailVerificationService {
 
         MailCreateEvent event = MailCreateEvent.builder()
                 .mailAddress(email)
-                .subject("[Stars over me] 회원가입 인증 코드")
+                .subject(String.format("[Stars over me] %s 인증 코드",purpose))
                 .content("""
-                Stars over me 회원가입 인증 코드입니다.
+                Stars over me %s 인증 코드입니다.
                 
                 인증 코드 : %s
                 
-                %d분 안에 회원가입 화면에 입력해 주세요.
+                %d분 안에 %s 화면에 입력해 주세요.
                 본인이 요청하지 않았다면 이 메일을 무시하셔도 됩니다.
-                """.formatted(code, CODE_VALID_MINUTES))
+                """.formatted(purpose, code, CODE_VALID_MINUTES, purpose))
                 .build();
 
         publisher.publishEvent(event);

@@ -24,6 +24,7 @@
         <div>
             <div class="mypage-name">
                 <h1 id="profileNickname"></h1>
+                <span class="mypage-email" id="profileEmail"></span>
                 <span class="post-badge dark" id="profileRole" hidden></span>
             </div>
             <p class="mypage-counts">
@@ -169,6 +170,15 @@
         <input class="post-input" id="currentPassword" type="password" autocomplete="current-password"
                aria-describedby="currentPasswordMsg">
         <p class="post-field-msg" id="currentPasswordMsg" role="status"></p>
+        <!-- 이메일 인증 : 코드 입력칸은 인증 메일을 보낸 뒤에 표시 -->
+        <label for="passwordCode">이메일 인증 <span class="mypage-code-timer" id="passwordCodeTimer"></span></label>
+        <div class="mypage-input-row" id="passwordCodeRow" hidden>
+            <input class="post-input" id="passwordCode" type="text" inputmode="numeric" autocomplete="one-time-code"
+                   placeholder="숫자 6자리" maxlength="6" aria-describedby="passwordCodeMsg">
+            <button class="post-button" id="passwordCodeConfirmButton" type="button">확인</button>
+        </div>
+        <button class="post-button mypage-code-send" id="passwordCodeSendButton" type="button">인증 메일 받기</button>
+        <p class="post-field-msg" id="passwordCodeMsg" role="status"></p>
         <label for="newPassword">새 비밀번호</label>
         <input class="post-input" id="newPassword" type="password" autocomplete="new-password"
                placeholder="영문·숫자 포함 8자 이상" aria-describedby="newPasswordMsg">
