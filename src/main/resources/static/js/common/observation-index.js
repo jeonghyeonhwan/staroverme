@@ -51,6 +51,7 @@ async function getWeatherElementList(regionId) {
             createObservationRow('강수확률', formatWeather(weather.precipitationProb, '%')),
             createObservationRow('구름량', formatWeather(weather.cloudCover, '%')),
             createObservationRow('월령', formatMoon(weather.moonAge, weather.moonPhase)),
+            createObservationRow('월출 / 월몰', formatMoonTime(weather.moonrise, weather.moonset)),
             createObservationRow('미세먼지', formatDust(weather.pm10, PM10_LIMIT_LIST)),
             createObservationRow('초미세먼지', formatDust(weather.pm25, PM25_LIMIT_LIST))
         ];
@@ -119,6 +120,20 @@ function formatWeather(value, unit) {
 function formatMoon(moonAge, moonPhase) {
     const text = formatWeather(moonAge, '일');
     return moonPhase ? `${text}(${moonPhase})` : text;
+}
+
+// 월출, 월몰 시각 : 21:00 / 내일 11:00 (월몰이 월출보다 이르면 다음날 지는 것)
+// 월출만 null 이면 달이 뜨지 않는 날이므로 "없음", 월몰이 null 이면 수집 전이므로 "-"
+function formatMoonTime(moonrise, moonset) {
+    if (moonrise === null && moonset === null) {
+        return '-';
+    }
+    const riseText = moonrise === null ? '없음' : moonrise.slice(0, 5);
+    if (moonset === null) {
+        return `${riseText} / -`;
+    }
+    const isTomorrow = moonrise !== null && moonset < moonrise;
+    return `${riseText} / ${isTomorrow ? '내일 ' : ''}${moonset.slice(0, 5)}`;
 }
 
 function formatDust(value, limitList) {
