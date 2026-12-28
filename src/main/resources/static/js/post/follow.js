@@ -4,7 +4,7 @@
     const followButton = document.getElementById('followButton');
     const chatStartButton = document.getElementById('chatStartButton');
 
-    let following = false;
+    let following = detail.dataset.following === 'true';
 
     function renderFollowButton() {
         if (!followButton) {

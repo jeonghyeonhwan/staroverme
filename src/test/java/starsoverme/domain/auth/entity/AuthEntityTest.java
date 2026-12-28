@@ -21,6 +21,17 @@ class AuthEntityTest {
     }
 
     @Test
+    @DisplayName("표시 닉네임 : 탈퇴하면 '탈퇴한 회원', 아니면 원래 닉네임")
+    void getDisplayNickname() {
+        AuthEntity user = AuthEntity.builder().email("star@test.com").nickname("별지기").build();
+        assertThat(user.getDisplayNickname()).isEqualTo("별지기");
+
+        user.withdraw();
+
+        assertThat(user.getDisplayNickname()).isEqualTo("탈퇴한 회원");
+    }
+
+    @Test
     @DisplayName("탈퇴 : 이메일이 100자여도 컬럼 길이를 넘지 않는다")
     void withdrawLongEmail() {
         AuthEntity user = AuthEntity.builder().email("a".repeat(91) + "@test.com").build();

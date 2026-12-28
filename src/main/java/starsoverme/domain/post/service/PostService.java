@@ -79,6 +79,8 @@ public class PostService {
         boolean canViewSetting = owner || isPremiumOrAdmin(loginUserId);
         boolean liked = loginUserId != null
                 && likeRepository.existsByPost_PostIdAndUser_UserId(postId, loginUserId);
+        boolean following = loginUserId != null
+                && followRepository.existsByFromUserIdAndToUserId(loginUserId, post.getUser().getUserId());
         ShootingSettingEntity shootingSetting = null;
         if (canViewSetting) {
             shootingSetting = shootingSettingRepository.findById(postId).orElse(null);
@@ -92,6 +94,7 @@ public class PostService {
                 shootingSetting,
                 owner,
                 liked,
+                following,
                 !canViewSetting
         );
     }

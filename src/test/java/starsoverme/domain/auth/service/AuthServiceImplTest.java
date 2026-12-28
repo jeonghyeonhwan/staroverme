@@ -50,7 +50,7 @@ class AuthServiceImplTest {
     void getNickname_success() {
         // given
         AuthEntity user = mock(AuthEntity.class);
-        given(user.getNickname()).willReturn("별보는사람");
+        given(user.getDisplayNickname()).willReturn("별보는사람");
         given(authRepository.findById(5L)).willReturn(Optional.of(user));
 
         // when
@@ -81,11 +81,11 @@ class AuthServiceImplTest {
         // given
         AuthEntity user1 = mock(AuthEntity.class);
         given(user1.getUserId()).willReturn(5L);
-        given(user1.getNickname()).willReturn("별보는사람");
+        given(user1.getDisplayNickname()).willReturn("별보는사람");
 
         AuthEntity user2 = mock(AuthEntity.class);
         given(user2.getUserId()).willReturn(8L);
-        given(user2.getNickname()).willReturn("달토끼");
+        given(user2.getDisplayNickname()).willReturn("달토끼");
 
         List<Long> userIdList = List.of(5L, 8L, 999L);   // 999 는 없는 회원
         given(authRepository.findAllById(userIdList)).willReturn(List.of(user1, user2));

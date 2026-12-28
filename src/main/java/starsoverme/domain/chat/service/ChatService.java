@@ -149,7 +149,7 @@ public class ChatService {
             Long targetUserId
     ) {
         String targetNickname = authRepository.findById(targetUserId)
-                .map(AuthEntity::getNickname)
+                .map(AuthEntity::getDisplayNickname)
                 .orElse("알수없음");
 
         String lastMessageContent = chatMessageRepository
