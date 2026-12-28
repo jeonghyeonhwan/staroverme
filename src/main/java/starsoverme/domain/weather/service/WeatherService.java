@@ -6,20 +6,21 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import starsoverme.domain.region.entity.RegionEntity;
 import starsoverme.domain.region.repository.RegionRepository;
+import starsoverme.domain.weather.client.AirClient;
+import starsoverme.domain.weather.client.CloudClient;
 import starsoverme.domain.weather.client.WeatherClient;
 import starsoverme.domain.weather.converter.WeatherConverter;
+import starsoverme.domain.weather.dto.AirResponse;
+import starsoverme.domain.weather.dto.CloudResponse;
 import starsoverme.domain.weather.dto.ForecastResponse;
 import starsoverme.domain.weather.dto.WeatherResponse;
 import starsoverme.domain.weather.entity.WeatherInfoEntity;
 import starsoverme.domain.weather.repository.WeatherInfoRepository;
 import starsoverme.exceptions.BusinessException;
-import starsoverme.domain.weather.client.CloudClient;
-import starsoverme.domain.weather.dto.CloudResponse;
-import starsoverme.domain.weather.client.AirClient;
-import starsoverme.domain.weather.dto.AirResponse;
 import starsoverme.exceptions.ErrorCode;
 
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
@@ -59,8 +60,26 @@ public class WeatherService {
 
         return weatherInfoRepository
                 .findFirstByRegionIdAndTargetAtGreaterThanEqualOrderByTargetAtAsc(regionId, currentHour)
-                .map(WeatherConverter::toResponse)
+                .map(weather -> WeatherConverter.toResponse(weather, findMoonset(weather)))
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_WEATHER));
+    }
+
+    // 월출 이후의 월몰 시각 찾기 (당일 월몰이 없거나 월출보다 이르면 다음날 월몰, 수집 전이면 null)
+    private LocalTime findMoonset(WeatherInfoEntity weather) {
+        LocalTime moonrise = weather.getMoonrise();
+        LocalTime moonset = weather.getMoonset();
+
+        // 달이 뜨지 않는 날은 어제 뜬 달의 월몰이므로 당일 값 사용
+        if (moonrise == null || (moonset != null && moonset.isAfter(moonrise))) {
+            return moonset;
+        }
+
+        LocalDateTime tomorrow = weather.getTargetAt().toLocalDate().plusDays(1).atStartOfDay();
+        return weatherInfoRepository
+                .findFirstByRegionIdAndTargetAtGreaterThanEqualAndTargetAtLessThanAndMoonsetIsNotNull(
+                        weather.getRegionId(), tomorrow, tomorrow.plusDays(1))
+                .map(WeatherInfoEntity::getMoonset)
+                .orElse(null);
     }
 
     private void collect(RegionEntity region) {

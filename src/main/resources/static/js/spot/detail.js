@@ -88,29 +88,30 @@ const favoriteSpotButton = document.getElementById('favoriteSpotButton');
 
 if (favoriteSpotButton) {
     favoriteSpotButton.addEventListener('click', async () => {
-        const response = await fetch(
-            `/api/observation-spots/${favoriteSpotButton.dataset.spotId}/favorite`,
-            { method: 'POST' }
-        );
-
-        if (response.status === 401) {
-            location.href = `/login?redirect=${location.pathname}`;
-            return;
+        const enabled = favoriteSpotButton.getAttribute('aria-pressed') !== 'true';
+        favoriteSpotButton.disabled = true;
+        try {
+            const response = await fetch(
+                `/api/observation-spots/${favoriteSpotButton.dataset.spotId}/favorite?enabled=${enabled}`,
+                { method: 'POST' }
+            );
+            if (response.status === 401) {
+                location.href = `/login?redirect=${location.pathname}`;
+                return;
+            }
+            if (response.status === 403 && enabled) {
+                alert('유료 회원만 관심 관측지를 등록할 수 있습니다.');
+                return;
+            }
+            if (!response.ok) throw new Error();
+            const data = await response.json();
+            if (typeof data.favorite !== 'boolean') throw new Error();
+            favoriteSpotButton.setAttribute('aria-pressed', String(data.favorite));
+            favoriteSpotButton.textContent = data.favorite ? '관심 관측지 해제' : '관심 관측지 등록';
+        } catch {
+            alert('관심 관측지 변경에 실패했습니다. 다시 시도해 주세요.');
+        } finally {
+            favoriteSpotButton.disabled = false;
         }
-
-        if (response.status === 403) {
-            alert('유료 회원만 관심 관측지를 등록할 수 있습니다.');
-            return;
-        }
-
-        if (!response.ok) {
-            alert('관심 관측지 등록에 실패했습니다.');
-            return;
-        }
-
-        const data = await response.json();
-        favoriteSpotButton.textContent = data.favorite
-            ? '관심 관측지 해제'
-            : '관심 관측지 등록';
     });
 }

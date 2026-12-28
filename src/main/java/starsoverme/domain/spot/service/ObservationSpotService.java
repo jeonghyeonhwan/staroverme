@@ -182,8 +182,27 @@ public class ObservationSpotService {
         return earthRadiusKm * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
+    public List<ObservationSpotResponse> getFavoriteSpots(Long userId) {
+        if (userId == null) {
+            throw new BusinessException(ErrorCode.LOGIN_REQUIRED);
+        }
+        AuthEntity user = authRepository.findById(userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_USER));
+        if (!"ACTIVE".equals(user.getStatus())
+                || (!"PREMIUM".equals(user.getRole()) && !"ADMIN".equals(user.getRole()))) {
+            throw new BusinessException(ErrorCode.MAP_SUBSCRIPTION_REQUIRED);
+        }
+        return favoriteSpotRepository.findFavoriteSpots(userId).stream()
+                .map(ObservationSpotConverter::toObservationSpotResponse)
+                .toList();
+    }
+
+    public boolean isFavorite(Long userId, Long spotId) {
+        return userId != null && favoriteSpotRepository.findByUserIdAndSpotId(userId, spotId).isPresent();
+    }
+
     @Transactional
-    public boolean toggleFavoriteSpot(Long userId, Long spotId) {
+    public boolean updateFavoriteSpot(Long userId, Long spotId, Boolean enabled) {
         if (userId == null) {
             throw new BusinessException(ErrorCode.LOGIN_REQUIRED);
         }
@@ -191,20 +210,27 @@ public class ObservationSpotService {
         AuthEntity user = authRepository.findById(userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_USER));
 
-        if (!"PREMIUM".equals(user.getRole()) && !"ADMIN".equals(user.getRole())) {
+        if (!"ACTIVE".equals(user.getStatus())) {
             throw new BusinessException(ErrorCode.FORBIDDEN_SPOT);
-        }
-
-        if (!observationSpotRepository.existsById(spotId)) {
-            throw new BusinessException(ErrorCode.NOT_FOUND_SPOT);
         }
 
         Optional<FavoriteSpotEntity> favorite =
                 favoriteSpotRepository.findByUserIdAndSpotId(userId, spotId);
-
-        if (favorite.isPresent()) {
-            favoriteSpotRepository.delete(favorite.get());
+        // 기존 요청은 토글로 처리하고, 명시한 상태는 중복 요청에도 유지한다.
+        boolean register = enabled != null ? enabled : favorite.isEmpty();
+        if (!register) {
+            favorite.ifPresent(favoriteSpotRepository::delete);
             return false;
+        }
+
+        if (!"PREMIUM".equals(user.getRole()) && !"ADMIN".equals(user.getRole())) {
+            throw new BusinessException(ErrorCode.FORBIDDEN_SPOT);
+        }
+        if (favorite.isPresent()) {
+            return true;
+        }
+        if (!observationSpotRepository.existsById(spotId)) {
+            throw new BusinessException(ErrorCode.NOT_FOUND_SPOT);
         }
 
         favoriteSpotRepository.save(FavoriteSpotEntity.builder()

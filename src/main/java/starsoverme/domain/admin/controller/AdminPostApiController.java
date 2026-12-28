@@ -9,6 +9,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -24,6 +25,7 @@ import starsoverme.domain.report.entity.ReportStatus;
 @RestController
 @RequestMapping("/api/admin")
 @RequiredArgsConstructor
+@PreAuthorize("hasRole('ADMIN')")
 public class AdminPostApiController {
 
     private final AdminService adminService;
@@ -43,7 +45,6 @@ public class AdminPostApiController {
 
         // 게시글 삭제/유지 처리
         adminService.processReport(req, reportId);
-
 
         log.info("[관리자] 게시글 삭제 완료 | reportId : {}", reportId);
         return ResponseEntity.ok().build();

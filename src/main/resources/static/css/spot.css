@@ -25,10 +25,34 @@
     padding: 12px 18px;
     border: 0;
     border-radius: 999px;
-    background: #111;
+    background: #2563eb;
     color: #fff;
     font-weight: 700;
     cursor: pointer;
+}
+
+#favoriteSpotButton::before {
+    content: "☆";
+    margin-right: 6px;
+}
+
+#favoriteSpotButton[aria-pressed="true"] {
+    background: #fff1f2;
+    color: #b91c1c;
+    box-shadow: inset 0 0 0 1px #fca5a5;
+}
+
+#favoriteSpotButton[aria-pressed="true"]::before {
+    content: "★";
+}
+
+#favoriteSpotButton:hover {
+    filter: brightness(.94);
+}
+
+#favoriteSpotButton:disabled {
+    opacity: .65;
+    cursor: progress;
 }
 
 .spot-top-grid {

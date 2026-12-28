@@ -83,9 +83,13 @@ async function initArchive() {
     // 공개 범위 조회와 별개로 내 사진과 지도 표시
     if (!ownerId) void loadSharing();
 
+    let photoMap;
+    const sdk = loadKakaoMap();
+    if (!ownerId) setupArchiveFilters(sdk, () => photoMap?.relayout());
+
     try {
-        await loadKakaoMap();
-        createArchiveMap(container, groups);
+        await sdk;
+        photoMap = createArchiveMap(container, groups);
     } catch (error) {
         container.textContent = mapErrorMessage(error);
         console.error(error);
@@ -204,6 +208,137 @@ function createArchiveMap(container, groups) {
     }
     setPhotoMarkerSize(map, container);
     kakao.maps.event.addListener(map, 'zoom_changed', () => setPhotoMarkerSize(map, container));
+    return map;
+}
+
+function setupArchiveFilters(sdk, restorePhotos) {
+    const filters = document.getElementById('archiveFilters');
+    const [photos, favorites] = filters.querySelectorAll('button');
+    const help = document.getElementById('photoHelp');
+    const photoHelp = help.textContent;
+    const archive = document.querySelector('.map-archive');
+    const hasPhotos = !archive.hidden;
+    const list = document.getElementById('favoriteList');
+    const canvas = document.getElementById('favoriteMap');
+    let spotMap;
+    let markers = [];
+    let requestId = 0;
+    filters.hidden = false;
+
+    function select(showFavorites) {
+        photos.setAttribute('aria-pressed', String(!showFavorites));
+        favorites.setAttribute('aria-pressed', String(showFavorites));
+        help.textContent = showFavorites
+            ? '이름을 누르면 지도가 이동합니다. 별을 누르면 상세 정보를 볼 수 있습니다.'
+            : photoHelp;
+        document.getElementById('photoList').hidden = showFavorites;
+        document.getElementById('photoStats').hidden = showFavorites;
+        document.getElementById('map').hidden = showFavorites;
+        document.querySelector('.map-column').classList.toggle('show-favorites', showFavorites);
+        archive.hidden = showFavorites || !hasPhotos;
+        list.hidden = canvas.hidden = !showFavorites;
+        document.getElementById('favoriteStats').hidden = true;
+    }
+
+    async function showFavorites() {
+        const id = ++requestId;
+        select(true);
+        markers.forEach(marker => marker.setMap(null));
+        markers = [];
+        list.textContent = '관심 관측지를 불러오는 중입니다.';
+        let spots;
+        try {
+            spots = await mapRequest('/api/observation-spots/favorites');
+        } catch (error) {
+            if (id === requestId) list.textContent = mapErrorMessage(error);
+            return;
+        }
+        if (id !== requestId) return;
+        list.replaceChildren();
+        if (!spots.length) {
+            const link = document.createElement('a');
+            link.href = '/spots';
+            link.textContent = '관측지 둘러보기 →';
+            list.append('등록한 관심 관측지가 없습니다. ', link);
+        }
+        document.getElementById('favoriteCount').textContent = spots.length;
+        document.getElementById('favoriteRegions').textContent = new Set(spots.map(s => s.regionId)).size;
+        document.getElementById('favoriteStats').hidden = false;
+        const rows = spots.map(spot => createFavoriteRow(list, spot));
+
+        try {
+            await sdk;
+            if (id !== requestId) return;
+            const center = new kakao.maps.LatLng(36.5, 128);
+            if (!spotMap) {
+                spotMap = new kakao.maps.Map(canvas, {center, level: 12});
+                spotMap.addControl(new kakao.maps.ZoomControl(), kakao.maps.ControlPosition.RIGHT);
+            }
+            spotMap.relayout();
+            const bounds = new kakao.maps.LatLngBounds();
+            spots.forEach((spot, index) => {
+                const position = new kakao.maps.LatLng(spot.latitude, spot.longitude);
+                bounds.extend(position);
+                const pin = document.createElement('a');
+                pin.href = '/spots/' + spot.spotId;
+                pin.className = 'favorite-pin';
+                pin.title = spot.spotName + ' 상세 보기';
+                pin.setAttribute('aria-label', pin.title);
+                pin.textContent = '★';
+                markers.push(new kakao.maps.CustomOverlay({
+                    map: spotMap, position, content: pin, clickable: true, yAnchor: 0.5
+                }));
+                rows[index].disabled = false;
+                rows[index].onclick = () => {
+                    spotMap.setLevel(5);
+                    spotMap.setCenter(position);
+                    pin.focus({preventScroll: true});
+                };
+            });
+            if (spots.length > 1) {
+                spotMap.setBounds(bounds, 60, 60, 60, 60);
+            } else {
+                spotMap.setLevel(spots.length ? 6 : 12);
+                spotMap.setCenter(spots.length ? bounds.getSouthWest() : center);
+            }
+        } catch (error) {
+            if (id === requestId) canvas.textContent = mapErrorMessage(error);
+        }
+    }
+
+    photos.onclick = () => {
+        ++requestId;
+        select(false);
+        restorePhotos();
+    };
+    favorites.onclick = showFavorites;
+    // 다른 탭의 등록 변경이나 상세 화면에서 복귀한 경우 목록을 다시 조회한다.
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && !list.hidden) showFavorites();
+    });
+    window.addEventListener('pageshow', event => {
+        if (event.persisted && !list.hidden) showFavorites();
+    });
+}
+
+function createFavoriteRow(list, spot) {
+    const row = document.createElement('div');
+    row.className = 'favorite-row';
+    const focus = document.createElement('button');
+    focus.type = 'button';
+    focus.disabled = true;
+    const name = document.createElement('strong');
+    name.textContent = spot.spotName;
+    const address = document.createElement('small');
+    address.textContent = spot.address ?? '';
+    focus.append(name, address);
+    const detail = document.createElement('a');
+    detail.href = '/spots/' + spot.spotId;
+    detail.textContent = '상세';
+    detail.setAttribute('aria-label', spot.spotName + ' 상세 보기');
+    row.append(focus, detail);
+    list.append(row);
+    return focus;
 }
 
 initArchive();
