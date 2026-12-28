@@ -16,4 +16,10 @@ public class AstroEventScheduler {
     public void collectAstroEvent() {
         astroEventService.collectAstroEvent();
     }
+
+    // 매일 낮 12시에 7일 뒤, 1일 뒤 천문현상 알림
+    @Scheduled(cron = "0 0 12 * * *", zone = "Asia/Seoul")
+    public void sendAstroAlarm() {
+        astroEventService.sendAlarm();
+    }
 }

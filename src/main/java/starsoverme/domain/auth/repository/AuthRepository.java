@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import starsoverme.domain.auth.entity.AuthEntity;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface AuthRepository extends JpaRepository<AuthEntity, Long> {
@@ -16,6 +17,14 @@ public interface AuthRepository extends JpaRepository<AuthEntity, Long> {
     boolean existsByNickname(String nickname);
 
     Optional<AuthEntity> findByEmail(String email);
+
+    // 유료 기능을 쓸 수 있는 회원 ID 조회 (정지·탈퇴 회원 제외)
+    @Query("""
+            SELECT u.userId FROM AuthEntity u
+            WHERE u.status = 'ACTIVE'
+              AND u.role IN ('PREMIUM', 'ADMIN')
+            """)
+    List<Long> findPremiumUserIdList();
 
     // 관리자 회원 목록 조회. 조건이 null 이면 해당 조건은 무시. keyword 는 nickname 또는 email
     @Query("""

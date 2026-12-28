@@ -26,4 +26,11 @@ public class AstroEventApiController {
     public void collectAstroEvent() {
         astroEventService.collectAstroEvent();
     }
+
+    // 수동 천문현상 알림 API (자동은 스케줄러로 구현, 호출할 때마다 알림이 발송됨)
+    @PreAuthorize("hasRole('ADMIN')")
+    @PostMapping("/alarm")
+    public void sendAlarm() {
+        astroEventService.sendAlarm();
+    }
 }

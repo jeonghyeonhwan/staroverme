@@ -105,6 +105,11 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
+    public List<Long> findPremiumUserIdList() {
+        return authRepository.findPremiumUserIdList();
+    }
+
+    @Override
     @Transactional
     public AuthRegisterResponse createUser(AuthRegisterRequest reqDto) {
         // email 중복 여부 확인

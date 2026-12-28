@@ -12,6 +12,7 @@ import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 import starsoverme.common.event.NotificationCreatedEvent;
+import starsoverme.domain.astro.service.AstroEventService;
 import starsoverme.domain.auth.entity.AuthEntity;
 import starsoverme.domain.auth.service.AuthService;
 import starsoverme.domain.notification.converter.NotificationConverter;
@@ -47,6 +48,8 @@ class NotificationServiceTest {
     NotificationRepository notificationRepository;
     @Mock
     AuthService authService;
+    @Mock
+    AstroEventService astroEventService;
     @Spy
     NotificationConverter notificationConverter;    // 의존성이 없어 진짜 객체로 문구까지 확인
     @InjectMocks
@@ -97,6 +100,25 @@ class NotificationServiceTest {
         verify(authService, never()).getNickname(any());
     }
 
+    @Test
+    @DisplayName("생성 : 천문현상 알림은 날짜와 현상명이 담긴 문구로 발행한다")
+    void create_astroAlarm() {
+        // given
+        givenReceiver(true, true, true);
+        given(astroEventService.getAlarmLabelMap(List.of(6L))).willReturn(Map.of(6L, "(1월 4일) 사분의자리 유성우 극대"));
+
+        // when
+        notificationService.create(NotificationCreatedEvent.builder()
+                .receiverId(RECEIVER_ID)
+                .targetId(6L)
+                .type(NotificationType.ASTRO_WEEK_BEFORE)
+                .build());
+
+        // then
+        assertThat(publishedResponse().getMessage())
+                .isEqualTo("7일 뒤(1월 4일) 사분의자리 유성우 극대 현상이 있습니다.");
+    }
+
     // 해당 설정 하나만 끄고 나머지는 켜서, 타입이 올바른 설정을 보는지 확인
     @ParameterizedTest(name = "{0}")
     @CsvSource({
@@ -110,7 +132,9 @@ class NotificationServiceTest {
             "SUBSCRIPTION_EXPIRE_SOON, true,  false, true",
             "SUBSCRIPTION_EXPIRED, true,  false, true",
             "SPOT,         true,  true,  false",
-            "ASTRO,        true,  true,  false"
+            "ASTRO,        true,  true,  false",
+            "ASTRO_WEEK_BEFORE, true,  true,  false",
+            "ASTRO_DAY_BEFORE, true,  true,  false"
     })
     @DisplayName("생성 : 해당 알림 수신을 끄면 저장하지도 발행하지도 않는다")
     void create_alarmOff(
@@ -143,6 +167,8 @@ class NotificationServiceTest {
             "SUBSCRIPTION_EXPIRED, false, true,  false",
             "SPOT,         false, false, true",
             "ASTRO,        false, false, true",
+            "ASTRO_WEEK_BEFORE, false, false, true",
+            "ASTRO_DAY_BEFORE, false, false, true",
             "REPORT,       false, false, false"     // 설정이 없어 모두 꺼도 전송
     })
     @DisplayName("생성 : 다른 알림 수신을 꺼도 해당 설정이 켜져 있으면 전송한다")
@@ -200,6 +226,25 @@ class NotificationServiceTest {
                         "회원2님이 회원님을 팔로우합니다.",
                         "알 수 없음님이 댓글을 남겼습니다.",
                         "신고 처리 결과가 등록되었습니다.");
+    }
+
+    @Test
+    @DisplayName("목록 : 천문현상 알림은 날짜와 현상명을 표시하고, 삭제된 현상이면 이름 없이 표시한다")
+    void getNotifications_astroAlarm() {
+        // given
+        given(notificationRepository.findByReceiverIdOrderByNotificationIdDesc(RECEIVER_ID))
+                .willReturn(List.of(astroNotificationOf(6L), astroNotificationOf(999L)));
+        given(astroEventService.getAlarmLabelMap(List.of(6L, 999L)))
+                .willReturn(Map.of(6L, "(1월 4일) 사분의자리 유성우 극대"));
+
+        // when
+        List<NotificationResponse> result = notificationService.getNotifications(RECEIVER_ID);
+
+        // then
+        assertThat(result).extracting(NotificationResponse::getMessage)
+                .containsExactly(
+                        "내일(1월 4일) 사분의자리 유성우 극대 현상이 있습니다.",
+                        "내일 천문 현상이 있습니다.");
     }
 
     @Test
@@ -322,6 +367,14 @@ class NotificationServiceTest {
                 .receiverId(RECEIVER_ID)
                 .senderId(senderId)
                 .type(type)
+                .build();
+    }
+
+    private Notification astroNotificationOf(Long eventId) {
+        return Notification.builder()
+                .receiverId(RECEIVER_ID)
+                .targetId(eventId)
+                .type(NotificationType.ASTRO_DAY_BEFORE)
                 .build();
     }
 
