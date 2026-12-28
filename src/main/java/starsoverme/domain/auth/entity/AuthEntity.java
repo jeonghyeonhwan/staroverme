@@ -94,7 +94,7 @@ public class AuthEntity {
         String suffix = "_" + UUID.randomUUID().toString().substring(0, WITHDRAWN_HASH_LENGTH);
         int maxLength = EMAIL_LENGTH - suffix.length();     // 컬럼 길이를 넘으면 원래 이메일 뒷부분을 자름
         this.email = (email.length() > maxLength ? email.substring(0, maxLength) : email) + suffix;
-        this.nickname = nickname + suffix;
+        this.nickname = "탈퇴한 회원";
     }
 
     public boolean isWithdrawn() {

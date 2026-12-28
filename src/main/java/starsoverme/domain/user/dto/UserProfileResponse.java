@@ -9,6 +9,7 @@ import lombok.Getter;
 @Builder
 public class UserProfileResponse {
     private Long userId;
+    private String email;
     private String nickname;
     private String role;
     private String profileImageUrl;     // 등록한 사진이 없으면 null
