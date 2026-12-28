@@ -1,10 +1,17 @@
 // 작성일 : 2026-12-24 (날씨 표시 추가 : 박지훈)
-// 관측 정보(날씨, 광공해) 공통 위젯 : loadObservationIndex(표시할 요소, 지역 번호)
-// 날씨 GET /api/weather/{regionId}, 광공해 GET /api/light-pollution/{regionId}
+// 관측 정보(관측지수, 날씨, 광공해) 공통 위젯 : loadObservationIndex(표시할 요소, 지역 번호)
+// 관측지수 GET /api/observation-index/{regionId}, 날씨 GET /api/weather/{regionId}, 광공해 GET /api/light-pollution/{regionId}
 const DEFAULT_REGION_ID = '1';      // 전국을 고르면 기본 지역(서울) 날씨를 표시
 const PM10_LIMIT_LIST = [30, 80, 150];  // 환경부 기준 : 좋음, 보통, 나쁨의 최댓값
 const PM25_LIMIT_LIST = [15, 35, 75];
 const DUST_GRADE_LIST = ['좋음', '보통', '나쁨', '매우 나쁨'];
+const SCORE_GRADE_LIST = [      // 관측지수 등급 : 최소 점수가 높은 순서
+    { min: 80, name: '매우 좋음' },
+    { min: 60, name: '좋음' },
+    { min: 40, name: '보통' },
+    { min: 20, name: '나쁨' },
+    { min: 0, name: '매우 나쁨' }
+];
 
 // 요소별 마지막 요청 번호 (늦게 도착한 이전 지역의 응답을 무시하기 위함)
 const observationRequestMap = new WeakMap();
@@ -19,7 +26,8 @@ async function loadObservationIndex(box, regionId) {
     observationRequestMap.set(box, requestId);
     box.replaceChildren();
 
-    const [weatherElementList, lightElementList] = await Promise.all([
+    const [scoreElementList, weatherElementList, lightElementList] = await Promise.all([
+        getScoreElementList(regionId || DEFAULT_REGION_ID),
         getWeatherElementList(regionId || DEFAULT_REGION_ID),
         getLightElementList(regionId)
     ]);
@@ -27,7 +35,33 @@ async function loadObservationIndex(box, regionId) {
     if (requestId !== observationRequestMap.get(box)) {
         return;
     }
-    box.replaceChildren(...weatherElementList, ...lightElementList);
+    box.replaceChildren(...scoreElementList, ...weatherElementList, ...lightElementList);
+}
+
+// 관측지수 : 조회에 실패하면 안내 문구를 반환
+async function getScoreElementList(regionId) {
+    const regionName = await getRegionName(regionId);
+
+    try {
+        const response = await fetch(`/api/observation-index/${regionId}`);
+        if (response.status === 404) {
+            return [createObservationText(`${regionName} 관측지수 : 아직 계산된 정보가 없습니다.`)];
+        }
+        if (!response.ok) {
+            throw new Error(`관측지수 조회 실패 : ${response.status}`);
+        }
+
+        const index = await response.json();
+        const row = createObservationRow(
+            `${regionName} · ${new Date(index.targetAt).getHours()}시 기준`,
+            formatScore(index.score)
+        );
+        row.classList.add('observation-index-score');
+        return [row];
+    } catch (error) {
+        console.error(error);
+        return [createObservationText(`${regionName} 관측지수 : 정보를 불러오지 못했습니다.`)];
+    }
 }
 
 // 날씨 : 조회에 실패하면 안내 문구를 반환
@@ -134,6 +168,11 @@ function formatMoonTime(moonrise, moonset) {
     }
     const isTomorrow = moonrise !== null && moonset < moonrise;
     return `${riseText} / ${isTomorrow ? '내일 ' : ''}${moonset.slice(0, 5)}`;
+}
+
+function formatScore(score) {
+    const grade = SCORE_GRADE_LIST.find(item => score >= item.min);
+    return `${score}점 (${grade.name})`;
 }
 
 function formatDust(value, limitList) {

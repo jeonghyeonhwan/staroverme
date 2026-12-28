@@ -35,9 +35,9 @@ public class EmailVerificationService {
 
     private final EmailVerificationRepository emailVerificationRepository;
     private final AuthRepository authRepository;
-    private final JavaMailSender mailSender;
 
     private final ApplicationEventPublisher publisher;
+
     // 인증 코드 발송 (메일 발송 동안 DB 커넥션을 잡지 않도록 트랜잭션으로 묶지 않음)
     public void sendCode(String email) {
         if (authRepository.existsByEmail(email)) {

@@ -343,3 +343,13 @@
     padding: 12px 0;
     border-bottom: 1px solid #eef1f5;
 }
+
+.observation-index-score {
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.observation-index-score strong {
+    font-size: 22px;
+    white-space: nowrap;
+}

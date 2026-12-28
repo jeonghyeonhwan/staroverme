@@ -11,6 +11,9 @@ public interface WeatherInfoRepository extends JpaRepository<WeatherInfoEntity, 
 
     List<WeatherInfoEntity> findAllByRegionId(Long regionId);
 
+    // 기준 시각 이후의 모든 지역 날씨 조회 (관측지수 계산용)
+    List<WeatherInfoEntity> findAllByTargetAtGreaterThanEqual(LocalDateTime targetAt);
+
     Optional<WeatherInfoEntity> findFirstByRegionIdAndTargetAtGreaterThanEqualOrderByTargetAtAsc(
             Long regionId,
             LocalDateTime targetAt
