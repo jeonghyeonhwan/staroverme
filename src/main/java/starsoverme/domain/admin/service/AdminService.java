@@ -3,9 +3,11 @@ package starsoverme.domain.admin.service;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import starsoverme.common.event.NotificationCreatedEvent;
 import starsoverme.domain.admin.converter.AdminConverter;
 import starsoverme.domain.admin.dto.AdminUserListResponse;
 import starsoverme.domain.admin.dto.AdminUserSummaryResponse;
@@ -18,6 +20,7 @@ import starsoverme.domain.admin.repository.AdminRepository;
 import starsoverme.domain.admin.repository.AdminRepository.UserPostCount;
 import starsoverme.domain.auth.entity.AuthEntity;
 import starsoverme.domain.auth.repository.AuthRepository;
+import starsoverme.domain.notification.type.NotificationType;
 import starsoverme.domain.post.entity.PostEntity;
 import starsoverme.domain.post.repository.PostRepository;
 import starsoverme.domain.report.entity.ReportEntity;
@@ -27,6 +30,7 @@ import starsoverme.exceptions.ErrorCode;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -38,6 +42,7 @@ public class AdminService {
     private final AdminRepository adminRepository;
     private final PostRepository postRepository;
     private final AuthRepository authRepository;
+    private final ApplicationEventPublisher publisher;
 
     // TODO 회원 정지 해제
     @Transactional
@@ -122,6 +127,14 @@ public class AdminService {
         post.deleteByAdmin();   // 게시글 상태 = ADMIN_DELETED
         reportEntity.completeReportProcess(req.getMessage(), req.getResult());   // 신고 게시글 상태 = DONE, 안내메시지 저장
         log.info("[관리자] 게시글 DELETE 선택 | reportId : {}", reportId);
+
+        NotificationCreatedEvent event = NotificationCreatedEvent.builder()
+                .receiverId(reportEntity.getReporter().getUserId())
+                .targetId(req.getPostId())
+                .type(NotificationType.REPORT)
+                .build();
+
+        publisher.publishEvent(event);
     }
 
     // 신고된 게시글 목록 페이지단위 조회
