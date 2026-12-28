@@ -48,6 +48,16 @@ public enum ErrorCode {
     DUPLICATE_FOLLOW(HttpStatus.CONFLICT, 1501, "이미 팔로우한 회원입니다."),
 
     // 결제 : 1600 ~ 1699
+    DUPLICATE_SUBSCRIPTION(HttpStatus.CONFLICT, 1600, "이미 구독 중입니다."),
+    CUSTOMER_KEY_MISMATCH(HttpStatus.BAD_REQUEST, 1601, "고객 정보가 일치하지 않습니다."),
+    PAYMENT_FAILED(HttpStatus.BAD_REQUEST, 1602, "결제에 실패했습니다. 카드 상태를 확인해 주세요."),
+    PAYMENT_RESULT_UNKNOWN(HttpStatus.BAD_GATEWAY, 1603,
+            "결제 결과를 확인하지 못했습니다. 다시 결제하지 말고 20분쯤 뒤에 결제 내역을 확인해 주세요."),
+    PAYMENT_CHECKING(HttpStatus.CONFLICT, 1608, "이전 결제를 확인하고 있습니다. 20분쯤 뒤에 다시 확인해 주세요."),
+    BILLING_KEY_ISSUE_FAILED(HttpStatus.BAD_GATEWAY, 1604, "카드 등록에 실패했습니다. 다시 시도해 주세요."),
+    SUBSCRIPTION_NOT_FOUND(HttpStatus.NOT_FOUND, 1605, "이용 중인 구독이 없습니다."),
+    ALREADY_CANCELED_SUBSCRIPTION(HttpStatus.CONFLICT, 1606, "이미 해지한 구독입니다."),
+    NOT_CANCELED_SUBSCRIPTION(HttpStatus.CONFLICT, 1607, "해지한 구독이 아닙니다."),
 
     // 지도 : 1700 ~ 1799
     LIGHT_POLLUTION_API_ERROR(HttpStatus.BAD_GATEWAY, 1700, "빛공해 정보를 가져오지 못했습니다."),

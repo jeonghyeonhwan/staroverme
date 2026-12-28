@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<!-- 작성자 : 조성식, 작성일 : 2026-12-24 -->
+<!-- SCR-13 구독 안내·결제 -->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>구독 - Stars over me</title>
+    <link rel="stylesheet" th:href="@{/css/header.css}">
+    <!-- 버튼, 상자 모양은 팀 공통인 post.css 사용 -->
+    <link rel="stylesheet" th:href="@{/css/post.css}">
+    <link rel="stylesheet" th:href="@{/css/payment/subscription.css}">
+</head>
+<body>
+
+<!-- 팀 공통 상단 메뉴를 가져옴 -->
+<div th:replace="~{fragments/header :: header}"></div>
+
+<main class="post-page subscription-page">
+    <h1>Stars over me 구독</h1>
+    <p class="subscription-guide">촬영 설정값, 개인 촬영 지도, 관측 알림을 모두 이용해 보세요</p>
+
+    <!-- 결제 성공, 실패 안내가 나올 자리 (JS로 채움) -->
+    <p class="subscription-result" id="subscriptionResult" role="status" hidden></p>
+
+    <div class="plan-list">
+        <!-- ① 무료 플랜 -->
+        <section class="plan-card">
+            <h2 class="plan-name">무료회원</h2>
+            <p class="plan-price">0원</p>
+            <ul>
+                <li>사진·기본 설명 조회</li>
+                <li>게시글 작성 · 댓글 · 좋아요 · 팔로우</li>
+                <li>활동·구독 알림</li>
+                <li class="excluded">촬영 설정값 조회</li>
+                <li class="excluded">개인 촬영 지도 아카이빙</li>
+                <li class="excluded">관심 관측지 · 천문현상 알림</li>
+            </ul>
+            <!-- 로그인한 무료회원에게만 보이는 표시 (JS로 보여 줌) -->
+            <p class="plan-status" id="freePlanStatus" hidden>현재 이용 중</p>
+        </section>
+
+        <!-- ② 유료 플랜 -->
+        <section class="plan-card premium">
+            <h2 class="plan-name">유료회원 · 월 구독 <span class="post-badge dark">추천</span></h2>
+            <!-- price : SubscriptionViewController에서 넘겨준 금액 -->
+            <!-- formatInteger : 4900 → 4,900 (천 단위 쉼표) -->
+            <p class="plan-price">
+                <span th:text="${#numbers.formatInteger(price, 1, 'COMMA')} + '원'">0원</span>
+                <small>/ 월</small>
+            </p>
+            <ul>
+                <li>무료회원 기능 전체</li>
+                <li>촬영 설정값 조회 (카메라·렌즈·ISO·조리개·노출)</li>
+                <li>개인 촬영 지도 아카이빙 · 공유</li>
+                <li>관심 관측지 최적 조건 알림</li>
+                <li>천문현상 알림</li>
+                <li>결제 즉시 적용 · 언제든 해지 가능</li>
+            </ul>
+
+            <!-- ③ 구독하지 않은 회원에게 보이는 버튼 -->
+            <!-- tossClientKey : 토스 카드 등록창을 열 때 쓰는 공개용 키 (시크릿 키는 절대 넣지 않음) -->
+            <button class="post-button primary plan-button" id="subscribeButton" type="button"
+                    th:data-client-key="${tossClientKey}">구독 결제하기</button>
+            <!-- 구독 중인 회원에게 버튼 대신 보이는 안내 (JS로 바꿔 보여 줌) -->
+            <p class="plan-status" id="subscriptionStatus" hidden></p>
+            <!-- 구독 관리 화면으로 가는 링크. 해지한 회원에게는 "구독 다시 시작하기"로 보임 (JS로 바꿈) -->
+            <a class="post-button plan-manage" id="manageLink" th:href="@{/mypage/subscription}" hidden>결제 내역 · 구독 관리</a>
+        </section>
+    </div>
+
+    <section class="post-box">
+        <div class="post-box-heading"><h2>구독 안내</h2></div>
+        <ul class="subscription-notice">
+            <li>결제가 승인되면 바로 유료회원으로 바뀝니다.</li>
+            <li>매월 같은 날 자동 결제됩니다.</li>
+            <li>해지해도 만료일까지 유료 기능을 이용할 수 있습니다.</li>
+            <li>결제·해지·만료 시 알림과 이메일을 보내 드립니다.</li>
+        </ul>
+    </section>
+</main>
+
+<!-- 토스 카드 등록창, 팀 공통 API 호출 모듈, 이 화면의 동작 순서로 불러옴 -->
+<script src="https://js.tosspayments.com/v2/standard"></script>
+<script th:src="@{/js/common/auth/api.js}"></script>
+<script th:src="@{/js/payment/subscription.js}"></script>
+
+</body>
+</html>
