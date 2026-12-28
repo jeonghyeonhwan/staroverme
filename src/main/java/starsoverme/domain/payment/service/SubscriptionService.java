@@ -6,8 +6,10 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import starsoverme.common.event.MailCreateEvent;
+import starsoverme.common.event.NotificationCreatedEvent;
 import starsoverme.domain.auth.entity.AuthEntity;
 import starsoverme.domain.auth.repository.AuthRepository;
+import starsoverme.domain.notification.type.NotificationType;
 import starsoverme.domain.payment.converter.PaymentConverter;
 import starsoverme.domain.payment.dto.SubscriptionResponse;
 import starsoverme.domain.payment.entity.PaymentEntity;
@@ -41,6 +43,8 @@ public class SubscriptionService {
 
     public static final String CANCELED_REASON = "해지하신 구독의 이용 기간이 끝났습니다.";
     public static final String PAYMENT_FAILED_REASON = "등록된 카드로 자동 결제를 하지 못했습니다. 카드 상태를 확인해 주세요.";
+
+    private static final int REMIND_DAYS = 3; // 만료 며칠 전에 안내할지 (바꾸면 NotificationType 의 문구도 수정)
 
     // 내 구독 조회
     @Transactional(readOnly = true)
@@ -76,6 +80,7 @@ public class SubscriptionService {
         subscriptionLogService.saveLog(subscription, null,
                 SubscriptionLogType.CANCEL, "자동 갱신 해지 신청 (만료일까지 이용 가능)");
 
+        publishNotification(userId, NotificationType.SUBSCRIPTION_CANCELED);
         publishCancelMail(subscription);
 
         return PaymentConverter.toSubscriptionResponse(subscription);
@@ -125,8 +130,10 @@ public class SubscriptionService {
                 .build());
     }
 
-    // 만료 안내 메일을 보내 달라고 이벤트로 알림(스케줄러는 다른 패키지에 있어서 public 처리)
-    public void publishExpireMail(Long userId, String reason) {
+    // 만료 안내 메일과 알림을 보내 달라고 이벤트로 알림(스케줄러는 다른 패키지에 있어서 public 처리)
+    public void notifyExpired(Long userId, String reason) {
+        publishNotification(userId, NotificationType.SUBSCRIPTION_EXPIRED);
+
         try {
             String content = """
                     구독이 만료되었습니다.
@@ -144,6 +151,61 @@ public class SubscriptionService {
             // 만료 처리는 이미 끝났으므로 기록만 남김
             log.error("구독 만료 메일 요청 실패 : userId={}", userId, e);
         }
+    }
+
+    // 알림이 실패해도 메일은 계속 보내도록 기록만 남김
+    private void publishNotification(Long userId, NotificationType type) {
+        try {
+            publisher.publishEvent(NotificationCreatedEvent.builder()
+                    .receiverId(userId)
+                    .type(type)
+                    .build());
+        } catch (Exception e) {
+            log.error("구독 알림 요청 실패 : userId={}, type={}", userId, type, e);
+        }
+    }
+
+    // 만료일이 정확히 3일 뒤인 구독 목록 ("3일 이내"로 조회하면 매일 반복해서 안내가 감)
+    @Transactional(readOnly = true)
+    public List<SubscriptionEntity> findSubscriptionsToRemind() {
+        LocalDateTime start = LocalDate.now().plusDays(REMIND_DAYS).atStartOfDay();
+
+        return subscriptionRepository.findByStatusAndExpiresAtGreaterThanEqualAndExpiresAtLessThan(
+                SubscriptionStatus.ACTIVE, start, start.plusDays(1));
+    }
+
+    // 만료 임박 안내 메일과 알림을 보내 달라고 이벤트로 알림. 자동 갱신 중이면 결제 예정, 해지했으면 이용 종료를 안내
+    public void notifyExpireSoon(SubscriptionEntity subscription) {
+        publishNotification(subscription.getUserId(), subscription.isAutoRenewal()
+                ? NotificationType.SUBSCRIPTION_RENEW_SOON
+                : NotificationType.SUBSCRIPTION_EXPIRE_SOON);
+
+        LocalDate expireDate = subscription.getExpiresAt().toLocalDate();
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy.MM.dd");
+
+        String subject;
+        String content;
+        if (subscription.isAutoRenewal()) {
+            subject = "[Stars over me] 구독 결제 %d일 전 안내".formatted(REMIND_DAYS);
+            content = """
+                    %s에 등록된 카드로 %,d원이 자동 결제될 예정입니다.
+
+                    계속 이용하지 않으시려면 결제일 전에 '결제 내역 · 구독 관리' 화면에서 해지해 주세요.
+                    """.formatted(expireDate.format(formatter), PaymentService.MONTHLY_PRICE);
+        } else {
+            subject = "[Stars over me] 구독 만료 %d일 전 안내".formatted(REMIND_DAYS);
+            content = """
+                    해지하신 구독은 %s까지 이용할 수 있으며, 이후에는 무료회원으로 바뀝니다.
+
+                    계속 이용하시려면 그 전에 '결제 내역 · 구독 관리' 화면에서 구독을 다시 시작해 주세요.
+                    """.formatted(expireDate.minusDays(1).format(formatter));
+        }
+
+        publisher.publishEvent(MailCreateEvent.builder()
+                .receiverId(subscription.getUserId())
+                .subject(subject)
+                .content(content)
+                .build());
     }
 
     // 오늘 만료되는 해지 구독의 번호 목록

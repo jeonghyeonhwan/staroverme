@@ -86,7 +86,7 @@ public class SubscriptionRenewalService {
             TossErrorResponse error = e.getResponseBodyAs(TossErrorResponse.class);
             subscriptionService.failRenewal(payment.getPaymentId(), error.getCode(), error.getMessage());
 
-            subscriptionService.publishExpireMail(payment.getUserId(), SubscriptionService.PAYMENT_FAILED_REASON);
+            subscriptionService.notifyExpired(payment.getUserId(), SubscriptionService.PAYMENT_FAILED_REASON);
 
             log.warn("[자동 갱신 실패] orderId={}, code={}", orderId, error.getCode());
             return;
@@ -100,7 +100,7 @@ public class SubscriptionRenewalService {
         // 성공 처리 후 결제 완료 메일 요청
         // 위에서 조회한 subscription에는 예전 만료일이 있으므로, 돌려받은 renewed를 사용
         SubscriptionEntity renewed = subscriptionService.completeRenewal(payment.getPaymentId(), paymentKey, paidAt);
-        paymentService.publishPaymentMail(payment, renewed);
+        paymentService.notifyPaymentCompleted(payment, renewed);
         log.info("[자동 갱신 성공] orderId={}", orderId);
     }
 }

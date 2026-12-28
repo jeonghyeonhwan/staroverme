@@ -27,7 +27,7 @@ public class SubscriptionScheduler {
                 if (expired.isEmpty()) {
                     continue; // 만료시키지 않았으므로 메일 없이 다음 구독으로
                 }
-                subscriptionService.publishExpireMail(expired.get().getUserId(), SubscriptionService.CANCELED_REASON);
+                subscriptionService.notifyExpired(expired.get().getUserId(), SubscriptionService.CANCELED_REASON);
 
                 log.info("구독 만료 처리 : subscriptionId={}", subscriptionId);
             } catch (Exception e) {
@@ -48,6 +48,19 @@ public class SubscriptionScheduler {
                 // 결제 오류에는 빌링키가 들어 있을 수 있어서 오류 종류만 남김
                 log.error("자동 갱신 처리 실패 : subscriptionId={}, 오류 종류={}",
                         subscriptionId, e.getClass().getSimpleName());
+            }
+        }
+    }
+
+    // 매일 오전 10시에 만료 3일 전 안내 메일과 알림 발송
+    @Scheduled(cron = "${SUBSCRIPTION_REMIND_CRON:0 0 10 * * *}", zone = "Asia/Seoul")
+    public void remindSubscriptions() {
+        for (SubscriptionEntity subscription : subscriptionService.findSubscriptionsToRemind()) {
+            try {
+                subscriptionService.notifyExpireSoon(subscription);
+            } catch (Exception e) {
+                // 한 건이 실패해도 나머지는 계속 발송
+                log.error("구독 만료 임박 안내 실패 : subscriptionId={}", subscription.getSubscriptionId(), e);
             }
         }
     }

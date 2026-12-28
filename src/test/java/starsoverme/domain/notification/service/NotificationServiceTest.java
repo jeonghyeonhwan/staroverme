@@ -104,6 +104,11 @@ class NotificationServiceTest {
             "LIKE,         false, true,  true",
             "FOLLOW,       false, true,  true",
             "SUBSCRIPTION, true,  false, true",
+            "SUBSCRIPTION_START, true,  false, true",
+            "SUBSCRIPTION_CANCELED, true,  false, true",
+            "SUBSCRIPTION_RENEW_SOON, true,  false, true",
+            "SUBSCRIPTION_EXPIRE_SOON, true,  false, true",
+            "SUBSCRIPTION_EXPIRED, true,  false, true",
             "SPOT,         true,  true,  false",
             "ASTRO,        true,  true,  false"
     })
@@ -126,6 +131,11 @@ class NotificationServiceTest {
             "LIKE,         true,  false, false",
             "FOLLOW,       true,  false, false",
             "SUBSCRIPTION, false, true,  false",
+            "SUBSCRIPTION_START, false, true,  false",
+            "SUBSCRIPTION_CANCELED, false, true,  false",
+            "SUBSCRIPTION_RENEW_SOON, false, true,  false",
+            "SUBSCRIPTION_EXPIRE_SOON, false, true,  false",
+            "SUBSCRIPTION_EXPIRED, false, true,  false",
             "SPOT,         false, false, true",
             "ASTRO,        false, false, true",
             "REPORT,       false, false, false"     // 설정이 없어 모두 꺼도 전송

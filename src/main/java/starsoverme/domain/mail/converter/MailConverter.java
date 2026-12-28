@@ -11,6 +11,7 @@ public class MailConverter {
         return MailMessage.builder()
                 .mailId(mailEntity.getMailId())
                 .receiverId(mailEntity.getReceiverId())
+                .mailAddress(mailEntity.getMailAddress())
                 .subject(mailEntity.getSubject())
                 .content(mailEntity.getContent())
                 .build();

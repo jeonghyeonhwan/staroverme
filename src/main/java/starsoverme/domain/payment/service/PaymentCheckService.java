@@ -74,7 +74,7 @@ public class PaymentCheckService {
             subscription = paymentService.completeFirstPayment(
                     payment.getPaymentId(), result.getPaymentKey(), paidAt);
         }
-        paymentService.publishPaymentMail(payment, subscription);
+        paymentService.notifyPaymentCompleted(payment, subscription);
 
         log.info("[결제 확인 : 성공] orderId={}", payment.getOrderId());
     }
@@ -95,7 +95,7 @@ public class PaymentCheckService {
         if (payment.isAutoRenewal()) {
             subscriptionService.failRenewal(payment.getPaymentId(), code, message);
 
-            subscriptionService.publishExpireMail(payment.getUserId(), SubscriptionService.PAYMENT_FAILED_REASON);
+            subscriptionService.notifyExpired(payment.getUserId(), SubscriptionService.PAYMENT_FAILED_REASON);
         } else {
             payment.fail(code, message);
             paymentRepository.save(payment);

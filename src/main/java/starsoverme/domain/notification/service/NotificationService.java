@@ -115,7 +115,8 @@ public class NotificationService {
     private boolean isAlarm(AuthEntity authEntity, NotificationType type) {
         return switch(type) {
             case LIKE, COMMENT,  FOLLOW -> authEntity.isActivityAlarm();
-            case SUBSCRIPTION -> authEntity.isSubscriptionAlarm();
+            case SUBSCRIPTION, SUBSCRIPTION_START, SUBSCRIPTION_CANCELED, SUBSCRIPTION_RENEW_SOON,
+                 SUBSCRIPTION_EXPIRE_SOON, SUBSCRIPTION_EXPIRED -> authEntity.isSubscriptionAlarm();
             case SPOT, ASTRO -> authEntity.isSpotAlarm();
             case REPORT -> true;
         };

@@ -8,8 +8,10 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClientException;
 import starsoverme.common.event.MailCreateEvent;
+import starsoverme.common.event.NotificationCreatedEvent;
 import starsoverme.domain.auth.entity.AuthEntity;
 import starsoverme.domain.auth.repository.AuthRepository;
+import starsoverme.domain.notification.type.NotificationType;
 import starsoverme.domain.payment.client.TossPaymentClient;
 import starsoverme.domain.payment.converter.PaymentConverter;
 import starsoverme.domain.payment.dto.BillingKeyIssueRequest;
@@ -161,12 +163,18 @@ public class PaymentService {
             log.error("구독 이력 저장 실패 : orderId={}", orderId, e);
         }
 
-        publishPaymentMail(payment, subscription);
+        notifyPaymentCompleted(payment, subscription);
 
         return user.getRole();
     }
 
-    void publishPaymentMail(PaymentEntity payment, SubscriptionEntity subscription) {
+    // 결제 완료 메일과 구독 시작 알림을 보내 달라고 이벤트로 알림
+    void notifyPaymentCompleted(PaymentEntity payment, SubscriptionEntity subscription) {
+        // 자동 갱신은 새로 시작한 것이 아니므로 메일만 보냄
+        if (!payment.isAutoRenewal()) {
+            publishStartNotification(payment);
+        }
+
         try {
             String nextPaymentDate = subscription.getExpiresAt()
                     .format(DateTimeFormatter.ofPattern("yyyy.MM.dd"));
@@ -188,6 +196,18 @@ public class PaymentService {
         } catch (Exception e) {
             // 결제는 이미 성공했으므로 메일 때문에 실패로 처리하지 않고 기록만 남김
             log.error("결제 완료 메일 요청 실패 : orderId={}", payment.getOrderId(), e);
+        }
+    }
+
+    private void publishStartNotification(PaymentEntity payment) {
+        try {
+            publisher.publishEvent(NotificationCreatedEvent.builder()
+                    .receiverId(payment.getUserId())
+                    .type(NotificationType.SUBSCRIPTION_START)
+                    .build());
+        } catch (Exception e) {
+            // 결제는 이미 성공했으므로 기록만 남기고, 메일은 계속 보냄
+            log.error("구독 시작 알림 요청 실패 : orderId={}", payment.getOrderId(), e);
         }
     }
 
