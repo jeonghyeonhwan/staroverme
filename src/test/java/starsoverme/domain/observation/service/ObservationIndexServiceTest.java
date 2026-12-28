@@ -91,7 +91,7 @@ class ObservationIndexServiceTest {
 
         assertThat(index.getScore()).isEqualTo(100);
         // 갱신된 점수도 알림 확인 대상
-        verify(spotAlarmService).sendTonightAlarm(eq(List.of(index)), any());
+        verify(spotAlarmService).sendCurrentAlarm(eq(List.of(index)), any());
         verify(observationIndexRepository).saveAll(captor.capture());
         assertThat(captor.getValue()).isEmpty();
     }

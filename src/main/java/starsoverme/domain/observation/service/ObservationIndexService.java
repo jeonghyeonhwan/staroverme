@@ -86,7 +86,7 @@ public class ObservationIndexService {
         // 갱신된 점수도 알림 대상에 포함
         List<ObservationIndexEntity> indexList = new ArrayList<>(newList);
         indexList.addAll(updateList);
-        spotAlarmService.sendTonightAlarm(indexList, now);
+        spotAlarmService.sendCurrentAlarm(indexList, now);
     }
 
     @Transactional(readOnly = true)
