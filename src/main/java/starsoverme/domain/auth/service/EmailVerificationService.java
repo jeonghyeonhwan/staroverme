@@ -4,10 +4,12 @@ package starsoverme.domain.auth.service;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.mail.MailException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
+import starsoverme.common.event.MailCreateEvent;
 import starsoverme.domain.auth.entity.EmailVerificationEntity;
 import starsoverme.domain.auth.repository.AuthRepository;
 import starsoverme.domain.auth.repository.EmailVerificationRepository;
@@ -35,6 +37,7 @@ public class EmailVerificationService {
     private final AuthRepository authRepository;
     private final JavaMailSender mailSender;
 
+    private final ApplicationEventPublisher publisher;
     // 인증 코드 발송 (메일 발송 동안 DB 커넥션을 잡지 않도록 트랜잭션으로 묶지 않음)
     public void sendCode(String email) {
         if (authRepository.existsByEmail(email)) {
@@ -55,15 +58,20 @@ public class EmailVerificationService {
         verification.issueCode(code, now, now.plusMinutes(CODE_VALID_MINUTES));
         EmailVerificationEntity saved = emailVerificationRepository.save(verification);
 
-        // 3. 메일 발송, 실패하면 바로 다시 요청할 수 있도록 저장한 코드 삭제
-        try {
-            mailSender.send(createMail(email, code));
-            log.info("[이메일 인증] 코드 발송 완료");
-        } catch (MailException e) {
-            log.error("[이메일 인증] 코드 발송 실패", e);
-            emailVerificationRepository.delete(saved);
-            throw new BusinessException(ErrorCode.VERIFICATION_MAIL_FAILED);
-        }
+        MailCreateEvent event = MailCreateEvent.builder()
+                .mailAddress(email)
+                .subject("[Stars over me] 회원가입 인증 코드")
+                .content("""
+                Stars over me 회원가입 인증 코드입니다.
+                
+                인증 코드 : %s
+                
+                %d분 안에 회원가입 화면에 입력해 주세요.
+                본인이 요청하지 않았다면 이 메일을 무시하셔도 됩니다.
+                """.formatted(code, CODE_VALID_MINUTES))
+                .build();
+
+        publisher.publishEvent(event);
     }
 
     // 인증 코드 확인 (예외가 나도 실패 횟수가 저장되어야 해서 트랜잭션으로 묶지 않음)
@@ -94,20 +102,5 @@ public class EmailVerificationService {
                 .filter(entity -> entity.isVerified() && !entity.isExpired())
                 .orElseThrow(() -> new BusinessException(ErrorCode.EMAIL_NOT_VERIFIED));
         emailVerificationRepository.delete(verification);
-    }
-
-    private SimpleMailMessage createMail(String email, String code) {
-        SimpleMailMessage mail = new SimpleMailMessage();
-        mail.setTo(email);
-        mail.setSubject("[Stars over me] 회원가입 인증 코드");
-        mail.setText("""
-                Stars over me 회원가입 인증 코드입니다.
-                
-                인증 코드 : %s
-                
-                %d분 안에 회원가입 화면에 입력해 주세요.
-                본인이 요청하지 않았다면 이 메일을 무시하셔도 됩니다.
-                """.formatted(code, CODE_VALID_MINUTES));
-        return mail;
     }
 }

@@ -80,6 +80,7 @@ public class SubscriptionService {
         subscriptionLogService.saveLog(subscription, null,
                 SubscriptionLogType.CANCEL, "자동 갱신 해지 신청 (만료일까지 이용 가능)");
 
+        publishNotification(userId, NotificationType.SUBSCRIPTION_CANCELED);
         publishCancelMail(subscription);
 
         return PaymentConverter.toSubscriptionResponse(subscription);

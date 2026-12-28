@@ -32,7 +32,10 @@ public class MailConsumer {
 
         mailService.changeStatus(mailId, MailStatus.SENDING);
 
-        String to = authService.getEmail(mailMessage.getReceiverId());
+        String to = mailMessage.getMailAddress();
+        if (to == null) {
+            to = authService.getEmail(mailMessage.getReceiverId());
+        }
 
         SimpleMailMessage mail = new SimpleMailMessage();
         mail.setTo(to);

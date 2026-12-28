@@ -18,6 +18,8 @@ public class MailEntity {
 
     private Long receiverId;
 
+    private String mailAddress;
+
     private String subject;
 
     @Column(columnDefinition = "TEXT")
@@ -35,11 +37,13 @@ public class MailEntity {
     @Builder
     public MailEntity(Long receiverId,
                       String subject,
-                      String content
+                      String content,
+                      String mailAddress
     ) {
         this.receiverId = receiverId;
         this.subject = subject;
         this.content = content;
+        this.mailAddress = mailAddress;
         this.status = MailStatus.PENDING;
         this.createdAt = LocalDateTime.now();
         this.tryCount = 0;
@@ -53,7 +57,7 @@ public class MailEntity {
     public void prepareResend() {
         this.status = MailStatus.PENDING;
         this.tryCount++;
-        this.lastTryAt = LocalDateTime.now();
+        this.lastTryAt = mailAddress == null ? LocalDateTime.now() : null;
     }
 
 }

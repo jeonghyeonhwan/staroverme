@@ -8,6 +8,7 @@ public enum NotificationType {
     // 시스템 알림
     SUBSCRIPTION("구독 상태가 변경되었습니다."),
     SUBSCRIPTION_START("구독이 시작되었습니다."),
+    SUBSCRIPTION_CANCELED("구독이 해지되었습니다."),
     SUBSCRIPTION_RENEW_SOON("3일 뒤 구독이 자동 결제될 예정입니다."),
     SUBSCRIPTION_EXPIRE_SOON("3일 뒤 구독이 만료됩니다."),
     SUBSCRIPTION_EXPIRED("구독이 만료되었습니다."),

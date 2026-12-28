@@ -21,6 +21,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -30,7 +31,7 @@ import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
-// 만료 임박, 만료 시 메일과 알림 검증
+// 해지, 만료 임박, 만료 시 메일과 알림 검증
 @ExtendWith(MockitoExtension.class)
 class SubscriptionServiceTest {
 
@@ -103,6 +104,23 @@ class SubscriptionServiceTest {
         assertThat(mail.getContent())
                 .contains(subscription.getExpiresAt().minusDays(1).format(FORMATTER))
                 .doesNotContain("4,900원");
+    }
+
+    @Test
+    @DisplayName("해지 : 마지막 이용일을 담은 메일과 알림을 보낸다")
+    void cancelMySubscription() {
+        SubscriptionEntity subscription = subscription();
+        given(subscriptionRepository.findFirstByUserIdAndStatusOrderByExpiresAtDesc(
+                USER_ID, SubscriptionStatus.ACTIVE)).willReturn(Optional.of(subscription));
+
+        subscriptionService.cancelMySubscription(USER_ID);
+
+        assertThat(subscription.isAutoRenewal()).isFalse();
+        assertNotification(NotificationType.SUBSCRIPTION_CANCELED);
+        MailCreateEvent mail = publishedMail();
+        assertThat(mail.getReceiverId()).isEqualTo(USER_ID);
+        assertThat(mail.getSubject()).contains("해지");
+        assertThat(mail.getContent()).contains(subscription.getExpiresAt().minusDays(1).format(FORMATTER));
     }
 
     @Test
