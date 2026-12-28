@@ -31,7 +31,6 @@ import starsoverme.exceptions.ErrorCode;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -69,8 +68,8 @@ public class AdminService {
             throw new BusinessException(ErrorCode.BAD_TARGET);
         }
 
-        // 이유) 탈퇴 유저를 정지/정지 해제하면 ACTIVE가 되므로.
-        if (!user.getStatus().equals("WITHDRAWN")) {
+        // WITHDRAW를 포함한 이유) 탈퇴 유저를 정지/정지 해제하면 ACTIVE가 되므로.
+        if (!user.getStatus().equals("ACTIVE")) {
             throw new BusinessException(ErrorCode.ALREADY_SUSPENDED);
         }
 
