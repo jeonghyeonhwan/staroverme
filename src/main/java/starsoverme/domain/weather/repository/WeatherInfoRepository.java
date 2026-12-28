@@ -15,5 +15,12 @@ public interface WeatherInfoRepository extends JpaRepository<WeatherInfoEntity, 
             Long regionId,
             LocalDateTime targetAt
     );
+
+    // 기간 내에서 월몰 시각이 있는 행 조회
+    Optional<WeatherInfoEntity> findFirstByRegionIdAndTargetAtGreaterThanEqualAndTargetAtLessThanAndMoonsetIsNotNull(
+            Long regionId,
+            LocalDateTime start,
+            LocalDateTime end
+    );
 }
 

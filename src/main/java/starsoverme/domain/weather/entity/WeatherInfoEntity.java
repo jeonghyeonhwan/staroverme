@@ -10,6 +10,7 @@ import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import starsoverme.domain.moon.vo.MoonPhase;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -66,9 +67,10 @@ public class WeatherInfoEntity {
         this.targetAt = targetAt;
     }
 
-    // 월령 값 적용
+    // 월령 값 적용 (달의 위상은 월령으로 계산해서 함께 저장)
     public void updateMoonAge(BigDecimal moonAge) {
         this.moonAge = moonAge;
+        this.moonPhase = MoonPhase.from(moonAge).getPhaseName();
         this.collectedAt = LocalDateTime.now();
     }
 
