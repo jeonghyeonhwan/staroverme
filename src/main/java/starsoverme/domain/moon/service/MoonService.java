@@ -60,9 +60,9 @@ public class MoonService {
 
     // 하루치 월령 채우기 (월령은 모든 지역이 같은 값)
     private void fillMoonAge(List<RegionEntity> regionList, LocalDate date, List<WeatherInfoEntity> weatherList) {
-        // 1. 월령이 빈 행과, 그 날짜에 날씨 행이 없는 지역 찾기
+        // 1. 월령이나 달의 위상이 빈 행과, 그 날짜에 날씨 행이 없는 지역 찾기
         List<WeatherInfoEntity> emptyList = weatherList.stream()
-                .filter(weather -> weather.getMoonAge() == null)
+                .filter(weather -> weather.getMoonAge() == null || weather.getMoonPhase() == null)
                 .toList();
         List<RegionEntity> noRowRegionList = regionList.stream()
                 .filter(region -> weatherList.stream()

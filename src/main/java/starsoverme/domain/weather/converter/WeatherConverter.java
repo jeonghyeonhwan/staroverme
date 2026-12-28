@@ -18,6 +18,8 @@ public class WeatherConverter {
                 .cloudCover(weather.getCloudCover())
                 .pm10(weather.getPm10())
                 .pm25(weather.getPm25())
+                .moonAge(weather.getMoonAge())
+                .moonPhase(weather.getMoonPhase())
                 .build();
     }
 }

@@ -50,6 +50,7 @@ async function getWeatherElementList(regionId) {
             createObservationRow('습도', formatWeather(weather.humidity, '%')),
             createObservationRow('강수확률', formatWeather(weather.precipitationProb, '%')),
             createObservationRow('구름량', formatWeather(weather.cloudCover, '%')),
+            createObservationRow('월령', formatMoon(weather.moonAge, weather.moonPhase)),
             createObservationRow('미세먼지', formatDust(weather.pm10, PM10_LIMIT_LIST)),
             createObservationRow('초미세먼지', formatDust(weather.pm25, PM25_LIMIT_LIST))
         ];
@@ -112,6 +113,12 @@ async function loadRegionNameMap() {
 // 아직 수집되지 않은 값은 "-"로 표시
 function formatWeather(value, unit) {
     return value === null ? '-' : `${value}${unit}`;
+}
+
+// 월령 뒤에 달의 위상을 붙여 표시 : 19.5일(기우는 달)
+function formatMoon(moonAge, moonPhase) {
+    const text = formatWeather(moonAge, '일');
+    return moonPhase ? `${text}(${moonPhase})` : text;
 }
 
 function formatDust(value, limitList) {

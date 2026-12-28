@@ -18,4 +18,6 @@ public class WeatherResponse {
     private Integer cloudCover;
     private Integer pm10;
     private Integer pm25;
+    private BigDecimal moonAge;     // 월령(일), 수집 전이면 null
+    private String moonPhase;       // 달의 위상, 수집 전이면 null
 }
