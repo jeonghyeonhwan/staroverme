@@ -15,12 +15,16 @@ import starsoverme.domain.follow.converter.FollowConverter;
 import starsoverme.domain.follow.entity.FollowEntity;
 import starsoverme.domain.follow.repository.FollowRepository;
 import starsoverme.domain.notification.type.NotificationType;
+import starsoverme.exceptions.BusinessException;
+import starsoverme.exceptions.ErrorCode;
 
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 @ExtendWith(MockitoExtension.class)
 class FollowServiceTest {
@@ -79,5 +83,27 @@ class FollowServiceTest {
 
         // then
         verify(followRepository).delete(follow);
+    }
+
+    @Test
+    @DisplayName("팔로우 : 비회원이면 LOGIN_REQUIRED 예외, 저장과 알림 발행을 하지 않는다")
+    void createFollow_guest() {
+        // when & then
+        assertThatThrownBy(() -> followService.createFollow(null, TO_USER_ID))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.LOGIN_REQUIRED);
+        verifyNoInteractions(followRepository, publisher);
+    }
+
+    @Test
+    @DisplayName("팔로우 취소 : 비회원이면 LOGIN_REQUIRED 예외, 삭제하지 않는다")
+    void deleteFollow_guest() {
+        // when & then
+        assertThatThrownBy(() -> followService.deleteFollow(null, TO_USER_ID))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.LOGIN_REQUIRED);
+        verifyNoInteractions(followRepository);
     }
 }
