@@ -21,6 +21,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
@@ -31,6 +32,8 @@ public class AstroEventService {
     private static final ZoneId KOREA = ZoneId.of("Asia/Seoul");
     private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("H:mm");
     private static final DateTimeFormatter ALARM_DATE_FORMATTER = DateTimeFormatter.ofPattern("(M월 d일) ");
+    private static final DateTimeFormatter DAILY_DATE_FORMATTER = DateTimeFormatter.ofPattern("M월 d일");
+    private static final int UPCOMING_DAYS = 30;            // 일별 현상을 며칠 뒤까지 찾을지
     private static final int COLLECT_MONTHS = 24;           // 올해 1월부터 내년 12월까지
     private static final int MONTH_LENGTH = 6;              // 월 요약의 locdate 길이 (202612)
     private static final int EVENT_NAME_LENGTH = 100;
@@ -48,6 +51,31 @@ public class AstroEventService {
         for (int i = 0; i < COLLECT_MONTHS; i++) {
             collectMonth(startMonth.plusMonths(i));
         }
+    }
+
+    // 이번 달 천문현상 (제목과 설명)
+    public Optional<AstroEventEntity> findMonthlyEvent() {
+        return astroEventRepository
+                .findFirstByMonthlyTrueAndOccurredAt(LocalDate.now(KOREA).withDayOfMonth(1).atStartOfDay());
+    }
+
+    // 오늘 천문현상, 없으면 가장 가까운 예정 현상 (예 : "오늘 망", "1월 3일 지구 근일점" / 같은 날 여러 개면 모두 표시)
+    public Optional<String> findDailyEventText() {
+        LocalDate today = LocalDate.now(KOREA);
+        List<AstroEventEntity> eventList = astroEventRepository
+                .findByMonthlyFalseAndOccurredAtGreaterThanEqualAndOccurredAtLessThanOrderByOccurredAt(
+                        today.atStartOfDay(), today.plusDays(UPCOMING_DAYS + 1).atStartOfDay());
+        if (eventList.isEmpty()) {
+            return Optional.empty();
+        }
+
+        LocalDate eventDate = eventList.get(0).getOccurredAt().toLocalDate();
+        String dateText = eventDate.equals(today) ? "오늘" : eventDate.format(DAILY_DATE_FORMATTER);
+
+        return Optional.of(eventList.stream()
+                .filter(event -> event.getOccurredAt().toLocalDate().equals(eventDate))
+                .map(event -> event.getEventName().replaceAll("\\(ZHR.*", "").trim())
+                .collect(Collectors.joining(" · ", dateText + " ", "")));
     }
 
     // 7일 뒤, 1일 뒤 천문현상 알림

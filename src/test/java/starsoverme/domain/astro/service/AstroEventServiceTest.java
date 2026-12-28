@@ -92,6 +92,46 @@ class AstroEventServiceTest {
         verify(publisher, times(2)).publishEvent(any(Object.class));
     }
 
+    @Test
+    @DisplayName("일별 : 오늘 현상이 있으면 '오늘'로 표시하고 부가 설명은 뺀다")
+    void findDailyEventText_today() {
+        LocalDateTime today = LocalDate.now(ZoneId.of("Asia/Seoul")).atStartOfDay();
+        givenDailyEvents(
+                eventOf("망", today.plusHours(3)),
+                eventOf("사자자리 유성우 극대기(ZHR=15) (IMO 기준)", today.plusHours(8)),
+                eventOf("상현", today.plusDays(2)));
+
+        assertThat(astroEventService.findDailyEventText()).contains("오늘 망 · 사자자리 유성우 극대기");
+    }
+
+    @Test
+    @DisplayName("일별 : 오늘 현상이 없으면 가장 가까운 날의 현상을 날짜와 함께 표시한다")
+    void findDailyEventText_upcoming() {
+        LocalDateTime target = LocalDate.now(ZoneId.of("Asia/Seoul")).plusDays(3).atStartOfDay();
+        givenDailyEvents(eventOf("개기일식(국내 관측 불가)", target), eventOf("상현", target.plusDays(1)));
+
+        assertThat(astroEventService.findDailyEventText()).contains(
+                "%d월 %d일 개기일식(국내 관측 불가)".formatted(target.getMonthValue(), target.getDayOfMonth()));
+    }
+
+    @Test
+    @DisplayName("일별 : 예정된 현상이 없으면 빈 값을 반환한다")
+    void findDailyEventText_empty() {
+        givenDailyEvents();
+
+        assertThat(astroEventService.findDailyEventText()).isEmpty();
+    }
+
+    private AstroEventEntity eventOf(String name, LocalDateTime occurredAt) {
+        return AstroEventEntity.builder().eventName(name).occurredAt(occurredAt).build();
+    }
+
+    private void givenDailyEvents(AstroEventEntity... events) {
+        given(astroEventRepository
+                .findByMonthlyFalseAndOccurredAtGreaterThanEqualAndOccurredAtLessThanOrderByOccurredAt(any(), any()))
+                .willReturn(List.of(events));
+    }
+
     private void givenEvents(String... names) {
         given(astroEventRepository
                 .findByMonthlyFalseAndOccurredAtGreaterThanEqualAndOccurredAtLessThanOrderByOccurredAt(any(), any()))
