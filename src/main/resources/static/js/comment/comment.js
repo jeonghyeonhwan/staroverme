@@ -1,22 +1,17 @@
 (() => {
     const postId = document.getElementById("postDetail").dataset.postId;
     const isLogin = document.getElementById("commentSection").dataset.login === "true";
-    const commentForm = document.getElementById("commentForm");
     const commentList = document.getElementById("commentList");
     const commentCount = document.getElementById("commentCount");
     const commentInput = document.getElementById("commentInput");
     const commentLength = document.getElementById("commentLength");
     const commentCreateButton = document.getElementById("commentCreateButton");
 
-    function goLogin() {
-        location.href = "/login?redirect=" + encodeURIComponent(location.pathname);
-    }
-
     function moveToLoginIfNeeded(err) {
         if (err.status !== 401) {
             return false;
         }
-        goLogin();
+        location.href = "/login?redirect=" + encodeURIComponent(location.pathname);
         return true;
     }
 
@@ -34,10 +29,10 @@
             const item = document.createElement("div");
             item.className = "comment-item";
             item.innerHTML = `
-                <div class="comment-avatar"></div>
+                <a class="comment-avatar" aria-label="댓글 작성자 프로필 보기"></a>
                 <div class="comment-body">
                     <div class="comment-meta">
-                        <strong></strong>
+                        <a class="comment-writer"><strong></strong></a>
                         <time>${comment.createdAt.substring(0, 10)}</time>
                     </div>
                     <p></p>
@@ -45,6 +40,9 @@
                 </div>
             `;
             item.querySelector("strong").textContent = comment.nickname;
+            item.querySelectorAll("a").forEach(link => {
+                link.href = `/users/${comment.userId}`;
+            });
             item.querySelector("p").textContent = comment.content;
 
             const actions = item.querySelector(".comment-actions");
@@ -103,20 +101,18 @@
         }
     }
 
+    loadComments().catch(err => alert(err.message));
+
+    // 비회원 화면에는 댓글 입력칸이 없음
+    if (!isLogin) {
+        return;
+    }
+
     commentInput.addEventListener("input", () => {
         commentLength.textContent = `${commentInput.value.length} / 1000`;
     });
 
-    // 비회원이 댓글 입력칸이나 등록 버튼을 누르면 로그인 화면으로 이동
-    if (!isLogin) {
-        commentForm.addEventListener("click", goLogin);
-    }
-
     commentCreateButton.addEventListener("click", async () => {
-        if (!isLogin) {
-            return;
-        }
-
         const content = commentInput.value.trim();
         if (!content) {
             alert("댓글을 입력하세요.");
@@ -137,6 +133,4 @@
             commentCreateButton.disabled = false;
         }
     });
-
-    loadComments().catch(err => alert(err.message));
 })();

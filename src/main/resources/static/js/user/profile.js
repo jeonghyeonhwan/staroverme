@@ -109,7 +109,7 @@
             element.textContent = (profile[element.dataset.count] ?? 0).toLocaleString();
         });
         showFollowing(followButton, profile.following);
-        document.getElementById("profileActions").hidden = profile.mine || profile.withdrawn;
+        document.getElementById("profileActions").hidden = !isLogin || profile.mine || profile.withdrawn;
         const mapLink = document.getElementById("profileMap");
         mapLink.href = profile.mine ? "/map" : "/map/" + userId;
         mapLink.hidden = profile.withdrawn;
