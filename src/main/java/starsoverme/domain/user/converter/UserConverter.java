@@ -30,6 +30,7 @@ public final class UserConverter {
     public static UserProfileResponse toProfileResponse(AuthEntity user, UserActivityCount count) {
         return UserProfileResponse.builder()
                 .userId(user.getUserId())
+                .email(user.getEmail())
                 .nickname(user.getNickname())
                 .role(user.getRole())
                 .profileImageUrl(user.getProfileImageUrl())

@@ -3,11 +3,13 @@
 (() => {
     // BE API (UserApiController) : 모두 로그인한 본인 기준, 비로그인이면 401
     // - 내 정보     : GET   /api/users/me
-    //                → { userId, nickname, role, profileImageUrl, activityAlarm, subscriptionAlarm, spotAlarm,
+    //                → { userId, email, nickname, role, profileImageUrl, activityAlarm, subscriptionAlarm, spotAlarm,
     //                    postCount, commentCount, likeCount, followerCount, followingCount }
     // - 내 게시글   : GET   /api/users/me/posts?page=     → { postList: [{ postId, title, thumbnailUrl, likeCount, commentCount }], page, hasNext }
     // - 닉네임 변경 : PATCH /api/users/me           { nickname }                       실패 1002 닉네임 중복
-    // - 비밀번호    : PATCH /api/users/me/password  { currentPassword, newPassword }   실패 1011 현재 비밀번호 불일치
+    // - 비밀번호    : PATCH /api/users/me/password  { currentPassword, newPassword }   실패 1011 현재 비밀번호 불일치, 1020 이메일 미인증
+    //   인증 메일 : POST  /api/users/me/password/email-code                          회원의 이메일로 코드 발송
+    //   코드 확인 : POST  /api/users/me/password/email-code/confirm  { code }        확인 후 30분 안에 변경
     // - 알림 설정   : PATCH /api/users/me/alarms    { activityAlarm, subscriptionAlarm, spotAlarm }
     // - 회원 탈퇴   : POST  /api/users/me/withdraw  { password }                       실패 1011 비밀번호 불일치, 1015 구독 중
     // - 좋아요한 글 : GET   /api/users/me/likes?page=     → 내 게시글과 같은 형식
@@ -65,6 +67,14 @@
     const alarmError = document.getElementById("alarmError");
     const passwordDialog = document.getElementById("passwordDialog");
     const passwordForm = document.getElementById("passwordForm");
+    const codeInput = document.getElementById("passwordCode");
+    const codeRow = document.getElementById("passwordCodeRow");
+    const codeTimer = document.getElementById("passwordCodeTimer");
+    const codeSendButton = document.getElementById("passwordCodeSendButton");
+    const codeConfirmButton = document.getElementById("passwordCodeConfirmButton");
+    const CODE_VALID_SECONDS = 5 * 60;      // BE EmailVerificationService 의 CODE_VALID_MINUTES 와 동일
+    let codeState = "none";                 // none : 발송 전, sent : 코드 입력 대기, verified : 인증 완료
+    let codeTimerId = null;
     const withdrawDialog = document.getElementById("withdrawDialog");
     const withdrawForm = document.getElementById("withdrawForm");
 
@@ -110,6 +120,7 @@
             profileRole.hidden = false;
             document.getElementById("subscriptionRole").textContent = roleLabel;
             showNickname(user.nickname);
+            document.getElementById("profileEmail").textContent = user.email;
             showAvatar(user.profileImageUrl);
             document.querySelectorAll("[data-count]").forEach(element => {
                 element.textContent = (user[element.dataset.count] ?? 0).toLocaleString();
@@ -486,7 +497,10 @@
         dialog.showModal();
     }
 
-    document.getElementById("passwordOpenButton").addEventListener("click", () => openDialog(passwordDialog));
+    document.getElementById("passwordOpenButton").addEventListener("click", () => {
+        openDialog(passwordDialog);
+        setCodeState(codeState);    // 창을 닫았다 열어도 인증 상태는 유지
+    });
     document.getElementById("withdrawOpenButton").addEventListener("click", () => openDialog(withdrawDialog));
     document.querySelectorAll("[data-close]").forEach(button => {
         button.addEventListener("click", () => button.closest("dialog").close());
@@ -494,6 +508,91 @@
     // 다시 입력하면 오류 문구 정리
     document.querySelectorAll("dialog input, #nickname").forEach(input => {
         input.addEventListener("input", () => FieldMsg.clear(input.id));
+    });
+
+    // 비밀번호 변경 이메일 인증 : 상태에 맞게 입력칸·버튼·안내 문구 표시
+    function setCodeState(state) {
+        codeState = state;
+        codeRow.hidden = state !== "sent";
+        codeSendButton.disabled = state === "verified";
+        codeSendButton.textContent = {none: "인증 메일 받기", sent: "재전송", verified: "인증 완료"}[state];
+        if (state !== "sent") {
+            clearInterval(codeTimerId);
+            codeTimer.textContent = "";
+            codeInput.value = "";
+        }
+        if (state === "sent") {
+            FieldMsg.show("passwordCode", "가입한 이메일로 인증 메일을 보냈습니다. 메일이 없으면 스팸함도 확인해 주세요.", "");
+        } else if (state === "verified") {
+            FieldMsg.show("passwordCode", "이메일 인증이 완료되었습니다.", "success");
+        } else {
+            FieldMsg.clear("passwordCode");
+        }
+    }
+
+    function startCodeTimer() {
+        const endAt = Date.now() + CODE_VALID_SECONDS * 1000;
+
+        function tick() {
+            const left = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
+            codeTimer.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+            if (left === 0) {
+                setCodeState("none");
+                FieldMsg.show("passwordCode", "인증 코드가 만료되었습니다. 인증 메일을 다시 받아 주세요.");
+            }
+        }
+
+        clearInterval(codeTimerId);
+        codeTimerId = setInterval(tick, 1000);
+        tick();
+    }
+
+    codeSendButton.addEventListener("click", async () => {
+        codeSendButton.disabled = true;
+        codeConfirmButton.disabled = true;      // 보내는 동안 이전 코드를 확인하지 않게 막음
+        codeSendButton.textContent = "보내는 중...";
+        try {
+            await Api.post(ME_API + "/password/email-code");
+            codeInput.value = "";
+            setCodeState("sent");
+            startCodeTimer();
+            codeInput.focus();
+        } catch (err) {
+            handleError(err);
+            setCodeState(codeState);
+            FieldMsg.show("passwordCode", err.message);     // 1024 : 재전송 간격 제한
+        } finally {
+            codeConfirmButton.disabled = false;
+        }
+    });
+
+    async function confirmCode() {
+        const code = codeInput.value.trim();
+        if (!/^\d{6}$/.test(code)) {
+            FieldMsg.show("passwordCode", "인증 코드는 숫자 6자리입니다.");
+            return;
+        }
+        codeSendButton.disabled = true;
+        await withDisabled(codeConfirmButton, async () => {
+            try {
+                await Api.post(ME_API + "/password/email-code/confirm", {code});
+                setCodeState("verified");
+            } catch (err) {
+                handleError(err);
+                codeSendButton.disabled = false;
+                FieldMsg.show("passwordCode", err.message);
+            }
+        });
+    }
+
+    codeConfirmButton.addEventListener("click", confirmCode);
+    codeInput.addEventListener("keydown", event => {
+        if (event.key === "Enter") {
+            event.preventDefault();     // 비밀번호 변경 대신 코드 확인
+            if (!codeConfirmButton.disabled) {
+                confirmCode();
+            }
+        }
     });
 
     passwordForm.addEventListener("submit", async event => {
@@ -508,17 +607,27 @@
             newPasswordConfirm: newPassword === newPasswordConfirm ? "" : "비밀번호가 일치하지 않습니다."
         };
         Object.entries(errors).forEach(([id, message]) => FieldMsg.show(id, message, message ? "error" : ""));
-        if (Object.values(errors).some(Boolean)) {
+        if (codeState !== "verified") {
+            FieldMsg.show("passwordCode", "이메일 인증을 완료해 주세요.");
+        }
+        if (codeState !== "verified" || Object.values(errors).some(Boolean)) {
             return;
         }
 
         await withDisabled(event.submitter, async () => {
             try {
                 await Api.patch(ME_API + "/password", {currentPassword, newPassword});
+                setCodeState("none");       // 사용한 인증은 서버에서 삭제됨
                 passwordDialog.close();
                 alert("비밀번호를 변경했습니다.");
             } catch (err) {
                 handleError(err);
+                // 1020 : 인증 후 30분이 지나 만료
+                if (err.code === 1020) {
+                    setCodeState("none");
+                    FieldMsg.show("passwordCode", "이메일 인증이 만료되었습니다. 다시 인증해 주세요.");
+                    return;
+                }
                 // 1011 : 현재 비밀번호 불일치
                 FieldMsg.show(err.code === 1011 ? "currentPassword" : "newPasswordConfirm", err.message);
             }
