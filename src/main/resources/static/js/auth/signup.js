@@ -2,7 +2,9 @@
 // SCR-02 회원가입
 // BE : POST /api/users  { email, password, nickname }
 //      성공 201 → { userId, email, nickname }
-//      실패 → { code, message }  (1000 입력값, 1001 이메일 중복, 1002 닉네임 중복)
+//      실패 → { code, message }  (1000 입력값, 1001 이메일 중복, 1002 닉네임 중복, 1020 이메일 미인증)
+//      POST /api/email-verifications          { email }        인증 코드 발송 → 204
+//      POST /api/email-verifications/confirm  { email, code }  인증 코드 확인 → 204
 // 입력 규칙은 BE AuthRegisterRequest 와 같게 맞춤 (화면에서 먼저 막고, 최종 검증은 서버)
 
 (() => {
@@ -17,6 +19,17 @@
     const agreeRequired = [...document.querySelectorAll(".agree-required")];
     const signupBtn = document.getElementById("signupBtn");
     const signupError = document.getElementById("signupError");
+
+    // ② 이메일 인증
+    const CODE_VALID_SECONDS = 5 * 60;  // BE EmailVerificationService 의 CODE_VALID_MINUTES 와 같게 맞춤
+    const sendCodeBtn = document.getElementById("sendCodeBtn");
+    const codeField = document.getElementById("emailCodeField");
+    const codeInput = document.getElementById("emailCode");
+    const codeTimer = document.getElementById("emailCodeTimer");
+    const confirmCodeBtn = document.getElementById("confirmCodeBtn");
+    let sentEmail = null;       // 코드를 보낸 이메일
+    let verifiedEmail = null;   // 인증을 마친 이메일
+    let timerId = null;
 
     // BE 규칙과 동일 : 이메일 형식·100자, 비밀번호 영문+숫자 8~72자, 닉네임 2~12자
     const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -70,7 +83,8 @@
         const fieldsOk = Object.keys(RULES).every(key => RULES[key](inputs[key].value) === "");
         const notRejected = inputs.email.value.trim() !== rejected.email
             && inputs.nickname.value.trim() !== rejected.nickname;
-        return fieldsOk && notRejected && isAllAgreed();
+        const emailVerified = inputs.email.value.trim() === verifiedEmail;
+        return fieldsOk && notRejected && emailVerified && isAllAgreed();
     }
 
     function updateSubmitButton() {
@@ -92,6 +106,115 @@
         signupError.textContent = message;
         signupError.classList.toggle("hidden", !message);
     }
+
+    // ② 이메일 인증 : 이메일을 보냈거나 인증한 주소와 다르게 고치면 처음부터 다시
+    function updateSendButton() {
+        const email = inputs.email.value.trim();
+        sendCodeBtn.disabled = RULES.email(email) !== "" || email === verifiedEmail;
+    }
+
+    function resetVerification() {
+        clearInterval(timerId);
+        sentEmail = null;
+        verifiedEmail = null;
+        codeInput.value = "";
+        codeTimer.textContent = "";
+        codeField.classList.add("hidden");
+        sendCodeBtn.textContent = "인증 메일 받기";
+        FieldMsg.clear("emailCode");
+    }
+
+    function startTimer() {
+        const endAt = Date.now() + CODE_VALID_SECONDS * 1000;
+
+        function tick() {
+            const left = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
+            codeTimer.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+            if (left === 0) {
+                clearInterval(timerId);
+                confirmCodeBtn.disabled = true;
+                FieldMsg.show("emailCode", "인증 코드가 만료되었습니다. 재전송해 주세요.");
+            }
+        }
+
+        clearInterval(timerId);
+        timerId = setInterval(tick, 1000);
+        tick();
+    }
+
+    async function sendCode() {
+        const email = inputs.email.value.trim();
+        sendCodeBtn.disabled = true;
+        sendCodeBtn.textContent = "보내는 중...";
+        inputs.email.readOnly = true;   // 보내는 동안 주소가 바뀌지 않게 막음
+        try {
+            await Api.post("/api/email-verifications", {email});
+            sentEmail = email;
+            codeInput.value = "";
+            codeInput.disabled = false;
+            confirmCodeBtn.disabled = false;
+            codeField.classList.remove("hidden");
+            FieldMsg.clear("email");
+            FieldMsg.show("emailCode", "인증 메일을 보냈습니다. 메일이 없으면 스팸함도 확인해 주세요.", "");
+            startTimer();
+            codeInput.focus();
+        } catch (err) {
+            if (err.code === 1001) {
+                rejected.email = email;
+            }
+            FieldMsg.show("email", ERROR_MESSAGES[err.code] || err.message);
+        } finally {
+            inputs.email.readOnly = false;
+            sendCodeBtn.textContent = sentEmail ? "재전송" : "인증 메일 받기";
+            updateSendButton();
+        }
+    }
+
+    async function confirmCode() {
+        const email = sentEmail;
+        const code = codeInput.value.trim();
+        if (!/^\d{6}$/.test(code)) {
+            FieldMsg.show("emailCode", "인증 코드는 숫자 6자리입니다.");
+            return;
+        }
+
+        confirmCodeBtn.disabled = true;
+        try {
+            await Api.post("/api/email-verifications/confirm", {email, code});
+            if (email !== sentEmail) {
+                return;     // 확인하는 사이에 이메일을 고친 경우
+            }
+            clearInterval(timerId);
+            verifiedEmail = email;
+            codeTimer.textContent = "";
+            codeInput.disabled = true;
+            FieldMsg.show("emailCode", "이메일 인증이 완료되었습니다.", "success");
+            updateSendButton();
+            updateSubmitButton();
+        } catch (err) {
+            if (email === sentEmail) {
+                FieldMsg.show("emailCode", err.message);
+                confirmCodeBtn.disabled = false;
+            }
+        }
+    }
+
+    sendCodeBtn.addEventListener("click", sendCode);
+    confirmCodeBtn.addEventListener("click", confirmCode);
+    codeInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+            e.preventDefault();     // 가입 요청 대신 코드 확인
+            if (!confirmCodeBtn.disabled) {
+                confirmCode();
+            }
+        }
+    });
+    inputs.email.addEventListener("input", () => {
+        if (sentEmail && inputs.email.value.trim() !== sentEmail) {
+            resetVerification();
+        }
+        updateSendButton();
+    });
 
     // 입력 중에는 버튼 상태만, 칸을 벗어날 때(blur) 안내 문구 표시
     Object.keys(inputs).forEach(key => {
@@ -157,6 +280,11 @@
                 rejected[field] = body[field];
                 FieldMsg.show(field, message);
                 inputs[field].focus();
+            } else if (err.code === 1020) {
+                // 인증 후 30분이 지나 만료된 경우
+                resetVerification();
+                updateSendButton();
+                FieldMsg.show("email", "이메일 인증이 만료되었습니다. 다시 인증해 주세요.");
             } else {
                 showSignupError(message);
             }

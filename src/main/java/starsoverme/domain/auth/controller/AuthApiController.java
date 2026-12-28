@@ -18,8 +18,11 @@ import starsoverme.domain.auth.dto.AuthLoginRequest;
 import starsoverme.domain.auth.dto.AuthLoginResponse;
 import starsoverme.domain.auth.dto.AuthRegisterRequest;
 import starsoverme.domain.auth.dto.AuthRegisterResponse;
+import starsoverme.domain.auth.dto.EmailCodeConfirmRequest;
+import starsoverme.domain.auth.dto.EmailCodeSendRequest;
 import starsoverme.domain.auth.entity.AuthEntity;
 import starsoverme.domain.auth.service.AuthService;
+import starsoverme.domain.auth.service.EmailVerificationService;
 
 @Slf4j
 @RestController
@@ -27,6 +30,7 @@ import starsoverme.domain.auth.service.AuthService;
 public class AuthApiController {
     private final AuthService authService;
     private final JwtUtil jwtUtil;
+    private final EmailVerificationService emailVerificationService;
 
     @PostMapping("/api/login")
     public ResponseEntity<AuthLoginResponse> login(@RequestBody @Valid AuthLoginRequest reqDto) {
@@ -60,6 +64,20 @@ public class AuthApiController {
                 .header(HttpHeaders.SET_COOKIE, jwtUtil.deleteAccessTokenCookie().toString())
                 .header(HttpHeaders.SET_COOKIE, jwtUtil.deleteRefreshTokenCookie().toString())
                 .build();
+    }
+
+    // 회원가입 인증 코드 발송 (박도영 2026-12-28)
+    @PostMapping("/api/email-verifications")
+    public ResponseEntity<Void> sendEmailCode(@RequestBody @Valid EmailCodeSendRequest reqDto) {
+        emailVerificationService.sendCode(reqDto.getEmail());
+        return ResponseEntity.noContent().build();
+    }
+
+    // 회원가입 인증 코드 확인 (박도영 2026-12-28)
+    @PostMapping("/api/email-verifications/confirm")
+    public ResponseEntity<Void> confirmEmailCode(@RequestBody @Valid EmailCodeConfirmRequest reqDto) {
+        emailVerificationService.confirmCode(reqDto.getEmail(), reqDto.getCode());
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/api/users")

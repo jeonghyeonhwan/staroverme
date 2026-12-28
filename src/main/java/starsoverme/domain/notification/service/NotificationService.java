@@ -5,11 +5,15 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import starsoverme.common.event.NotificationCreatedEvent;
+import starsoverme.domain.auth.entity.AuthEntity;
 import starsoverme.domain.auth.service.AuthService;
 import starsoverme.domain.notification.converter.NotificationConverter;
 import starsoverme.domain.notification.dto.NotificationResponse;
 import starsoverme.domain.notification.entity.Notification;
 import starsoverme.domain.notification.repository.NotificationRepository;
+import starsoverme.domain.notification.type.NotificationType;
+import starsoverme.exceptions.BusinessException;
+import starsoverme.exceptions.ErrorCode;
 
 import java.util.List;
 import java.util.Map;
@@ -26,6 +30,13 @@ public class NotificationService {
 
     @Transactional
     public void create(NotificationCreatedEvent event) {
+        AuthEntity authEntity = authService.findById(event.getReceiverId())
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_USER));
+
+        if(!isAlarm(authEntity, event.getType())) {
+            return;
+        }
+
         Notification notification = Notification.builder()
                         .receiverId(event.getReceiverId())
                         .senderId(event.getSenderId())
@@ -64,10 +75,11 @@ public class NotificationService {
     }
 
     @Transactional
-    public void read(Long notificationId) {
+    public void read(Long receiverId, Long notificationId) {
         Notification notification = notificationRepository
                 .findById(notificationId)
-                .orElseThrow(() -> new IllegalArgumentException("알림이 존재하지 않습니다."));
+                .filter(n -> n.getReceiverId().equals(receiverId))
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_NOTIFICATION));
 
         notification.read();
     }
@@ -89,8 +101,23 @@ public class NotificationService {
         Map<Long, String> nicknames = authService.getNicknameMap(senderIdList);
 
         return notificationList.stream()
-                .map(n -> notificationConverter.toResponse(n,
-                        n.getSenderId() == null ? null : nicknames.getOrDefault(n.getSenderId(), "알 수 없음")))
+                .map(n -> {
+                    String senderNickname = n.getSenderId() == null
+                            ? null
+                            : nicknames.getOrDefault(n.getSenderId(), "알 수 없음");
+
+                    return notificationConverter.toResponse(n, senderNickname);
+                })
                 .toList();
+    }
+
+
+    private boolean isAlarm(AuthEntity authEntity, NotificationType type) {
+        return switch(type) {
+            case LIKE, COMMENT,  FOLLOW -> authEntity.isActivityAlarm();
+            case SUBSCRIPTION -> authEntity.isSubscriptionAlarm();
+            case SPOT, ASTRO -> authEntity.isSpotAlarm();
+            case REPORT -> true;
+        };
     }
 }

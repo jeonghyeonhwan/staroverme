@@ -54,7 +54,7 @@ public class SecurityConfig {
                         .permitAll()    // swagger
                         .requestMatchers(
                                 "/",
-                                "/api/users", "/api/login",
+                                "/api/users", "/api/login", "/api/email-verifications/**",
                                 "/signup", "/login")
                         .permitAll()    // 비회원 화면 진입 경로
                         // TODO 아래에 추가되는 외부API 적용 예정

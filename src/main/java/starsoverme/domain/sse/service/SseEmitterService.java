@@ -5,17 +5,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import starsoverme.config.sse.SseConfig;
-import starsoverme.domain.auth.service.AuthService;
-import starsoverme.domain.notification.converter.NotificationConverter;
-import starsoverme.domain.notification.dto.NotificationResponse;
-import starsoverme.domain.notification.entity.Notification;
-import starsoverme.domain.notification.repository.NotificationRepository;
 import starsoverme.domain.sse.repository.SseEmitterRepository;
 
 import java.io.IOException;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 
 @Slf4j
@@ -24,11 +16,8 @@ import java.util.Optional;
 public class SseEmitterService {
 
     private final SseEmitterRepository sseEmitterRepository;
-    private final NotificationRepository notificationRepository;
-    private final NotificationConverter notificationConverter;
-    private final AuthService authService;
 
-    public SseEmitter subscribe(Long receiverId, Long lastEventId) {
+    public SseEmitter subscribe(Long receiverId) {
 
         SseEmitter emitter = new SseEmitter(SseConfig.DEFAULT_TIME);
 
@@ -55,31 +44,6 @@ public class SseEmitterService {
             emitter.send(SseEmitter.event().name("connect").data("connected"));
         } catch (IOException e) {
             emitter.completeWithError(e);
-        }
-
-        if(lastEventId != null) {
-            List<Notification> unReadList = notificationRepository
-                    .findByReceiverIdAndNotificationIdGreaterThanOrderByNotificationIdAsc(receiverId, lastEventId);
-
-            List<Long> senderIdList = unReadList.stream()
-                    .map(Notification::getSenderId)
-                    .filter(Objects::nonNull)
-                    .distinct()
-                    .toList();
-
-            Map<Long, String> nicknames = authService.getNicknameMap(senderIdList);
-
-            for(Notification n : unReadList) {
-
-                String senderNickname = n.getSenderId() == null
-                        ? null
-                        : nicknames.getOrDefault(n.getSenderId(), "알 수 없음");
-
-                NotificationResponse unReadPayload = notificationConverter
-                        .toResponse(n, senderNickname);
-
-                send(receiverId, n.getNotificationId(), "unread", unReadPayload);
-            }
         }
 
         return emitter;

@@ -16,6 +16,12 @@ public enum ErrorCode {
     SUSPENDED(HttpStatus.FORBIDDEN, 1013, "회원은 정지 상태입니다."),
     NOT_ACTIVE(HttpStatus.FORBIDDEN, 1014, "회원의 상태가 비정상입니다."),
     ACTIVE_SUBSCRIPTION(HttpStatus.CONFLICT, 1015, "구독 중에는 탈퇴할 수 없습니다. 먼저 구독을 해지해 주세요."),
+    EMAIL_NOT_VERIFIED(HttpStatus.BAD_REQUEST, 1020, "이메일 인증을 완료해 주세요."),
+    INVALID_VERIFICATION_CODE(HttpStatus.BAD_REQUEST, 1021, "인증 코드가 일치하지 않습니다."),
+    EXPIRED_VERIFICATION_CODE(HttpStatus.BAD_REQUEST, 1022, "인증 코드가 만료되었습니다. 재전송해 주세요."),
+    VERIFICATION_FAIL_LIMIT(HttpStatus.TOO_MANY_REQUESTS, 1023, "인증 코드를 여러 번 틀렸습니다. 재전송해 주세요."),
+    VERIFICATION_RESEND_LIMIT(HttpStatus.TOO_MANY_REQUESTS, 1024, "인증 메일은 1분에 한 번만 보낼 수 있습니다."),
+    VERIFICATION_MAIL_FAILED(HttpStatus.BAD_GATEWAY, 1025, "인증 메일을 보내지 못했습니다. 잠시 후 다시 시도해 주세요."),
 
     // 인증 및 인가 : 1100 ~ 1199
     LOGIN_REQUIRED(HttpStatus.UNAUTHORIZED, 1100, "로그인이 필요합니다."),
@@ -75,6 +81,7 @@ public enum ErrorCode {
             "잠시 후 다시 시도해 주세요."),
 
     // 알림 : 1800 ~ 1899
+    NOT_FOUND_NOTIFICATION(HttpStatus.NOT_FOUND, 1800, "알림을 찾을 수 없습니다"),
 
     // 날씨 : 1900~ 1999
     WEATHER_API_ERROR(HttpStatus.BAD_GATEWAY, 1900, "날씨 정보를 가져오지 못했습니다."),

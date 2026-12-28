@@ -39,10 +39,6 @@ public class FavoriteSpotEntity {
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
-    public void markAlerted(LocalDateTime now) {
-        this.lastAlertedAt = now;
-    }
-
     @Builder
     private FavoriteSpotEntity(Long userId, Long spotId, int alertScore) {
         this.userId = userId;

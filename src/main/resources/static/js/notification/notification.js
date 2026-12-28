@@ -49,8 +49,6 @@
                 if ((notification.type === 'COMMENT' || notification.type === 'LIKE')
                     && notification.targetId) {
                     location.href = `/posts/${notification.targetId}`;
-                } else if (notification.type === 'SPOT' && notification.targetId) {
-                    location.href = `/spots/${notification.targetId}`;
                 } else {
                     loadNotifications();
                 }
@@ -99,6 +97,10 @@
     });
 
     const eventSource = new EventSource('/subscribe');
+    // 연결될 때마다(재연결 포함) 서버가 connect 를 보내므로, 끊긴 사이 놓친 알림까지 다시 불러옴
+    eventSource.addEventListener('connect', () => {
+        loadNotifications();
+    });
     eventSource.addEventListener('notification', () => {
         loadNotifications();
     });

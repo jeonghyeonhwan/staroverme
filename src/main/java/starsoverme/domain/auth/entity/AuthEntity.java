@@ -14,6 +14,7 @@ import lombok.NoArgsConstructor;
 import lombok.ToString;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Entity
 @Table(name = "`user`")
@@ -22,6 +23,9 @@ import java.time.LocalDateTime;
 @Getter
 @ToString(exclude = "password")
 public class AuthEntity {
+    private static final int EMAIL_LENGTH = 100;        // email 컬럼 길이
+    private static final int WITHDRAWN_HASH_LENGTH = 5; // 탈퇴 시 이메일·닉네임 뒤에 붙이는 해시 길이
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "user_id")
@@ -80,10 +84,16 @@ public class AuthEntity {
         this.profileImageUrl = profileImageUrl;
     }
 
-    // 회원 탈퇴 (논리 삭제) : 회원 정보는 그대로 두고 상태와 탈퇴일만 기록 (박도영 2026-12-23)
+    // 회원 탈퇴 (논리 삭제) : 상태와 탈퇴일을 기록하고, 같은 이메일·닉네임으로 재가입할 수 있게 둘 다 변경
     public void withdraw() {
         this.status = "WITHDRAWN";
         this.withdrawnAt = LocalDateTime.now();
+
+        // star@test.com → star@test.com_3f9a1, 별지기 → 별지기_3f9a1
+        String suffix = "_" + UUID.randomUUID().toString().substring(0, WITHDRAWN_HASH_LENGTH);
+        int maxLength = EMAIL_LENGTH - suffix.length();     // 컬럼 길이를 넘으면 원래 이메일 뒷부분을 자름
+        this.email = (email.length() > maxLength ? email.substring(0, maxLength) : email) + suffix;
+        this.nickname = nickname + suffix;
     }
 
     public void changeStatus(String status, String suspendReason) {
