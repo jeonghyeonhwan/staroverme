@@ -7,6 +7,10 @@ public enum NotificationType {
 
     // 시스템 알림
     SUBSCRIPTION("구독 상태가 변경되었습니다."),
+    SUBSCRIPTION_START("구독이 시작되었습니다."),
+    SUBSCRIPTION_RENEW_SOON("3일 뒤 구독이 자동 결제될 예정입니다."),
+    SUBSCRIPTION_EXPIRE_SOON("3일 뒤 구독이 만료됩니다."),
+    SUBSCRIPTION_EXPIRED("구독이 만료되었습니다."),
     SPOT("관심 관측지에 새로운 소식이 있습니다."),
     ASTRO("새로운 천문현상 소식이 있습니다."),
     REPORT("신고 처리 결과가 등록되었습니다.");
