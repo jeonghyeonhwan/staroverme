@@ -22,6 +22,7 @@ import starsoverme.domain.auth.entity.AuthEntity;
 import starsoverme.domain.auth.repository.AuthRepository;
 import starsoverme.domain.notification.type.NotificationType;
 import starsoverme.domain.post.entity.PostEntity;
+import starsoverme.domain.post.entity.PostStatus;
 import starsoverme.domain.post.repository.PostRepository;
 import starsoverme.domain.report.entity.ReportEntity;
 import starsoverme.domain.report.entity.ReportStatus;
@@ -93,9 +94,7 @@ public class AdminService {
                 .build();
     }
 
-    // -------------------------------------------------------
-
-    // TODO 신고자에게 알림 이벤트
+    // ------------------------------------------------------
 
     // 단순히 '처리하기' 버튼을 누름으로써, '처리중' 상태로 변환
     @Transactional
@@ -109,6 +108,11 @@ public class AdminService {
     public void processReport(PostReportProcessRequest req, Long reportId) {
         ReportEntity reportEntity = adminRepository.findById(reportId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_REPORT));
+
+        if(reportEntity.getStatus().equals(ReportStatus.DONE)) {
+            throw new BusinessException(ErrorCode.ALREADY_REPORT_DONE);
+        }
+
         // 게시글 아이디가 안 들어온 경우
         if (req.getPostId() == null) {
             throw new BusinessException(ErrorCode.NULL_POST_ID);

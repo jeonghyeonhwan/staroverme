@@ -1,0 +1,266 @@
+package starsoverme.domain.notification.service;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.Spy;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
+import starsoverme.common.event.NotificationCreatedEvent;
+import starsoverme.domain.auth.entity.AuthEntity;
+import starsoverme.domain.auth.service.AuthService;
+import starsoverme.domain.notification.converter.NotificationConverter;
+import starsoverme.domain.notification.dto.NotificationResponse;
+import starsoverme.domain.notification.entity.Notification;
+import starsoverme.domain.notification.repository.NotificationRepository;
+import starsoverme.domain.notification.type.NotificationType;
+import starsoverme.exceptions.BusinessException;
+import starsoverme.exceptions.ErrorCode;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+
+@ExtendWith(MockitoExtension.class)
+class NotificationServiceTest {
+
+    private static final Long RECEIVER_ID = 1L;
+    private static final Long SENDER_ID = 2L;
+    private static final Long NOTIFICATION_ID = 10L;
+
+    @Mock
+    ApplicationEventPublisher publisher;
+    @Mock
+    NotificationRepository notificationRepository;
+    @Mock
+    AuthService authService;
+    @Spy
+    NotificationConverter notificationConverter;    // 의존성이 없어 진짜 객체로 문구까지 확인
+    @InjectMocks
+    NotificationService notificationService;
+
+    // ===================== create =====================
+
+    @Test
+    @DisplayName("생성 : 알림을 저장하고 보낸 사람 닉네임이 담긴 응답을 발행한다")
+    void create_success() {
+        // given
+        givenReceiver(true, true, true);
+        given(authService.getNickname(SENDER_ID)).willReturn("회원2");
+
+        // when
+        notificationService.create(NotificationCreatedEvent.builder()
+                .receiverId(RECEIVER_ID)
+                .senderId(SENDER_ID)
+                .targetId(5L)
+                .type(NotificationType.LIKE)
+                .build());
+
+        // then
+        Notification saved = savedNotification();
+        assertThat(saved.getReceiverId()).isEqualTo(RECEIVER_ID);
+        assertThat(saved.getSenderId()).isEqualTo(SENDER_ID);
+        assertThat(saved.getTargetId()).isEqualTo(5L);
+        assertThat(saved.getType()).isEqualTo(NotificationType.LIKE);
+        assertThat(saved.isRead()).isFalse();
+
+        NotificationResponse response = publishedResponse();
+        assertThat(response.getReceiverId()).isEqualTo(RECEIVER_ID);
+        assertThat(response.getMessage()).isEqualTo("회원2님이 회원님의 글을 좋아합니다.");
+    }
+
+    @Test
+    @DisplayName("생성 : 시스템 알림은 보낸 사람 없이 저장하고 닉네임을 조회하지 않는다")
+    void create_systemNotification() {
+        // given
+        givenReceiver(true, true, true);
+
+        // when
+        notificationService.create(eventOf(NotificationType.SUBSCRIPTION));
+
+        // then
+        assertThat(savedNotification().getSenderId()).isNull();
+        assertThat(publishedResponse().getMessage()).isEqualTo("구독 상태가 변경되었습니다.");
+        verify(authService, never()).getNickname(any());
+    }
+
+    // 해당 설정 하나만 끄고 나머지는 켜서, 타입이 올바른 설정을 보는지 확인
+    @ParameterizedTest(name = "{0}")
+    @CsvSource({
+            "COMMENT,      false, true,  true",
+            "LIKE,         false, true,  true",
+            "FOLLOW,       false, true,  true",
+            "SUBSCRIPTION, true,  false, true",
+            "SPOT,         true,  true,  false",
+            "ASTRO,        true,  true,  false"
+    })
+    @DisplayName("생성 : 해당 알림 수신을 끄면 저장하지도 발행하지도 않는다")
+    void create_alarmOff(NotificationType type, boolean activity, boolean subscription, boolean spot) {
+        // given
+        givenReceiver(activity, subscription, spot);
+
+        // when
+        notificationService.create(eventOf(type));
+
+        // then
+        verifyNoInteractions(notificationRepository, publisher);
+    }
+
+    // 해당 설정 하나만 켜고 나머지는 꺼서, 다른 설정의 영향을 받지 않는지 확인
+    @ParameterizedTest(name = "{0}")
+    @CsvSource({
+            "COMMENT,      true,  false, false",
+            "LIKE,         true,  false, false",
+            "FOLLOW,       true,  false, false",
+            "SUBSCRIPTION, false, true,  false",
+            "SPOT,         false, false, true",
+            "ASTRO,        false, false, true",
+            "REPORT,       false, false, false"     // 설정이 없어 모두 꺼도 전송
+    })
+    @DisplayName("생성 : 다른 알림 수신을 꺼도 해당 설정이 켜져 있으면 전송한다")
+    void create_onlyRelatedAlarmOn(NotificationType type, boolean activity, boolean subscription, boolean spot) {
+        // given
+        givenReceiver(activity, subscription, spot);
+
+        // when
+        notificationService.create(eventOf(type));
+
+        // then
+        assertThat(savedNotification().getType()).isEqualTo(type);
+        assertThat(publishedResponse().getType()).isEqualTo(type);
+    }
+
+    @Test
+    @DisplayName("생성 : 받는 사람이 없으면 NOT_FOUND_USER 예외")
+    void create_receiverNotFound() {
+        // given
+        given(authService.findById(RECEIVER_ID)).willReturn(Optional.empty());
+
+        // when & then
+        assertThatThrownBy(() -> notificationService.create(eventOf(NotificationType.REPORT)))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.NOT_FOUND_USER);
+        verifyNoInteractions(notificationRepository, publisher);
+    }
+
+    // ===================== getNotifications =====================
+
+    @Test
+    @DisplayName("목록 : 시스템 알림은 고정 문구, 찾을 수 없는 회원은 '알 수 없음'으로 표시한다")
+    void getNotifications_messages() {
+        // given
+        given(notificationRepository.findByReceiverIdOrderByNotificationIdDesc(RECEIVER_ID))
+                .willReturn(List.of(
+                        notificationOf(SENDER_ID, NotificationType.FOLLOW),
+                        notificationOf(999L, NotificationType.COMMENT),
+                        notificationOf(null, NotificationType.REPORT)));
+        given(authService.getNicknameMap(List.of(SENDER_ID, 999L)))
+                .willReturn(Map.of(SENDER_ID, "회원2"));
+
+        // when
+        List<NotificationResponse> result = notificationService.getNotifications(RECEIVER_ID);
+
+        // then
+        assertThat(result).extracting(NotificationResponse::getMessage)
+                .containsExactly(
+                        "회원2님이 회원님을 팔로우합니다.",
+                        "알 수 없음님이 댓글을 남겼습니다.",
+                        "신고 처리 결과가 등록되었습니다.");
+    }
+
+    @Test
+    @DisplayName("목록 : 시스템 알림만 있어도 예외 없이 조회한다")
+    void getNotifications_onlySystem() {
+        // given : 보낸 사람이 없으면 실제 서비스도 Map.of() 를 반환 (null 로 조회하면 NPE)
+        given(notificationRepository.findByReceiverIdOrderByNotificationIdDesc(RECEIVER_ID))
+                .willReturn(List.of(notificationOf(null, NotificationType.SPOT)));
+        given(authService.getNicknameMap(List.of())).willReturn(Map.of());
+
+        // when
+        List<NotificationResponse> result = notificationService.getNotifications(RECEIVER_ID);
+
+        // then
+        assertThat(result).hasSize(1);
+        assertThat(result.get(0).getSenderId()).isNull();
+    }
+
+    // ===================== read =====================
+
+    @Test
+    @DisplayName("읽음 : 본인 알림이면 읽음으로 바뀐다")
+    void read_success() {
+        // given
+        Notification notification = notificationOf(SENDER_ID, NotificationType.LIKE);
+        given(notificationRepository.findById(NOTIFICATION_ID)).willReturn(Optional.of(notification));
+
+        // when
+        notificationService.read(RECEIVER_ID, NOTIFICATION_ID);
+
+        // then
+        assertThat(notification.isRead()).isTrue();
+    }
+
+    @Test
+    @DisplayName("읽음 : 다른 사람의 알림이면 NOT_FOUND_NOTIFICATION 예외, 읽음으로 바뀌지 않는다")
+    void read_notOwner() {
+        // given
+        Notification notification = notificationOf(SENDER_ID, NotificationType.LIKE);
+        given(notificationRepository.findById(NOTIFICATION_ID)).willReturn(Optional.of(notification));
+
+        // when & then
+        assertThatThrownBy(() -> notificationService.read(999L, NOTIFICATION_ID))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.NOT_FOUND_NOTIFICATION);
+        assertThat(notification.isRead()).isFalse();
+    }
+
+    // ===================== 공통 준비 메서드 =====================
+
+    private void givenReceiver(boolean activity, boolean subscription, boolean spot) {
+        AuthEntity receiver = AuthEntity.builder().nickname("회원1").build();
+        receiver.changeAlarms(activity, subscription, spot);
+        given(authService.findById(RECEIVER_ID)).willReturn(Optional.of(receiver));
+    }
+
+    private NotificationCreatedEvent eventOf(NotificationType type) {
+        return NotificationCreatedEvent.builder()
+                .receiverId(RECEIVER_ID)
+                .type(type)
+                .build();
+    }
+
+    private Notification notificationOf(Long senderId, NotificationType type) {
+        return Notification.builder()
+                .receiverId(RECEIVER_ID)
+                .senderId(senderId)
+                .type(type)
+                .build();
+    }
+
+    private Notification savedNotification() {
+        ArgumentCaptor<Notification> captor = ArgumentCaptor.forClass(Notification.class);
+        verify(notificationRepository).save(captor.capture());
+        return captor.getValue();
+    }
+
+    private NotificationResponse publishedResponse() {
+        ArgumentCaptor<Object> captor = ArgumentCaptor.forClass(Object.class);
+        verify(publisher).publishEvent(captor.capture());
+        return (NotificationResponse) captor.getValue();
+    }
+}
