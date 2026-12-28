@@ -13,7 +13,6 @@ import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 
-// 정현환
 
 @Entity
 @Table(name = "light_pollution")

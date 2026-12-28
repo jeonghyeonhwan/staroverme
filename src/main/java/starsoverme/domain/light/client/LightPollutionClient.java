@@ -13,7 +13,6 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Duration;
 
-// 정현환
 // lightpollutionmap.info 래스터 조회 API
 // 문서 : https://www.lightpollutionmap.info/api-html/doc-rasterquery.html
 // 하루 1,000회 제한, 에러도 HTTP 200 + 평문으로 내려옴

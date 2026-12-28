@@ -7,6 +7,9 @@ import org.springframework.data.repository.query.Param;
 import starsoverme.domain.mail.entity.MailEntity;
 import starsoverme.domain.mail.type.MailStatus;
 
+import java.time.LocalDateTime;
+import java.util.List;
+
 public interface MailRepository extends JpaRepository<MailEntity,Long> {
 
     @Modifying
@@ -15,5 +18,12 @@ public interface MailRepository extends JpaRepository<MailEntity,Long> {
             @Param("mailId") Long mailId,
             @Param("from") MailStatus from,
             @Param("to") MailStatus to
+    );
+
+    @Query("select m.mailId from MailEntity m " +
+            "where m.status in :statusList and m.tryCount < 3 and m.lastTryAt < :before")
+    List<Long> findUnsentMailId(
+            List<MailStatus> statusList,
+            LocalDateTime before
     );
 }
