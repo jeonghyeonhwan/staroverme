@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <!-- 작성자 : 박지훈, 작성일 : 2026-12-22 -->
 <!-- SCR-09 게시글 상세 -->
 <head>
@@ -21,9 +22,9 @@
     <article class="post-main">
         <!-- ① 작성자 · 신고 / 수정 · 삭제 -->
         <div class="post-box post-writer">
-            <div class="post-avatar"></div>
+            <a class="post-avatar" th:href="@{/users/{id}(id=${post.writerId})}" aria-label="작성자 프로필 보기"></a>
             <div class="post-writer-info">
-                <strong th:text="${post.writerNickname}">작성자</strong>
+                <a th:href="@{/users/{id}(id=${post.writerId})}"><strong th:text="${post.writerNickname}">작성자</strong></a>
                 <span th:text="|${#temporals.format(post.createdAt, 'yyyy.MM.dd')} 작성 · 조회 ${post.viewCount}|">작성일</span>
             </div>
             <span class="post-badge" th:if="${post.visibility.name() == 'FOLLOWER'}">팔로우 공개</span>
@@ -31,12 +32,13 @@
                 <a class="post-button small" th:href="@{/posts/{id}/edit(id=${post.postId})}">수정</a>
                 <button id="deleteOpenButton" class="post-button small danger" type="button">삭제</button>
             </th:block>
-            <th:block th:unless="${post.owner or post.writerWithdrawn}">
+            <th:block sec:authorize="isAuthenticated()" th:unless="${post.owner or post.writerWithdrawn}">
                 <button id="followButton" class="post-button small" type="button"
                         th:text="${post.following} ? '팔로잉' : '팔로우'">팔로우</button>
                 <button id="chatStartButton" class="post-button small" type="button">채팅</button>
             </th:block>
-            <button id="reportOpenButton" class="post-button small" type="button" th:unless="${post.owner}">신고</button>
+            <button id="reportOpenButton" class="post-button small" type="button"
+                    sec:authorize="isAuthenticated()" th:unless="${post.owner}">신고</button>
         </div>
 
         <!-- ② 사진 · 본문 -->
@@ -86,9 +88,10 @@
             </th:block>
         </section>
 
-        <!-- ④ 좋아요 -->
+        <!-- ④ 좋아요 : 비회원은 개수만 볼 수 있음 -->
         <button id="likeButton" class="post-button post-like" type="button"
-                th:classappend="${post.liked} ? 'active'" th:aria-pressed="${post.liked}">
+                th:classappend="${post.liked} ? 'active'" th:aria-pressed="${post.liked}"
+                th:disabled="${!#authorization.expression('isAuthenticated()')}">
             ♥ 좋아요 <span id="likeCount" th:text="${post.likeCount}">0</span>
         </button>
 
