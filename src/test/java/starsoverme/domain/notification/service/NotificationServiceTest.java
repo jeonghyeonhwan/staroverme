@@ -259,6 +259,45 @@ class NotificationServiceTest {
         verify(notificationRepository).readAll(RECEIVER_ID);
     }
 
+    @Test
+    @DisplayName("삭제 : 본인의 알림이면 삭제한다")
+    void delete() {
+        // given
+        Notification notification = notificationOf(SENDER_ID, NotificationType.LIKE);
+        given(notificationRepository.findById(NOTIFICATION_ID)).willReturn(Optional.of(notification));
+
+        // when
+        notificationService.delete(RECEIVER_ID, NOTIFICATION_ID);
+
+        // then
+        verify(notificationRepository).delete(notification);
+    }
+
+    @Test
+    @DisplayName("삭제 : 다른 사람의 알림이면 NOT_FOUND_NOTIFICATION 예외, 삭제하지 않는다")
+    void delete_notOwner() {
+        // given
+        Notification notification = notificationOf(SENDER_ID, NotificationType.LIKE);
+        given(notificationRepository.findById(NOTIFICATION_ID)).willReturn(Optional.of(notification));
+
+        // when & then
+        assertThatThrownBy(() -> notificationService.delete(999L, NOTIFICATION_ID))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.NOT_FOUND_NOTIFICATION);
+        verify(notificationRepository, never()).delete(any());
+    }
+
+    @Test
+    @DisplayName("전체 삭제 : 로그인한 회원의 알림만 삭제한다")
+    void deleteAll() {
+        // when
+        notificationService.deleteAll(RECEIVER_ID);
+
+        // then
+        verify(notificationRepository).deleteAllByReceiverId(RECEIVER_ID);
+    }
+
     // ===================== 공통 준비 메서드 =====================
 
     private void givenReceiver(
