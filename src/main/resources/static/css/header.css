@@ -119,8 +119,7 @@ a {
     top: 34px;
     right: 0;
     width: 340px;
-    max-height: 420px;
-    overflow-y: auto;
+    overflow: hidden;
     border: 1px solid #dddddd;
     border-radius: 12px;
     background: #ffffff;
@@ -263,6 +262,42 @@ a {
 }
 
 .notification-list {
-    max-height: 360px;
+    max-height: 320px;
     overflow-y: auto;
+}
+
+.notification-actions {
+    display: flex;
+    gap: 12px;
+}
+
+.notification-list .notification-item.read {
+    background: #eeeeee;
+}
+
+.notification-list .notification-item.read:hover {
+    background: #e4e4e4;
+}
+
+.notification-menu {
+    position: fixed;
+    min-width: 90px;
+    border: 1px solid #dddddd;
+    border-radius: 8px;
+    background: #ffffff;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
+    overflow: hidden;
+    z-index: 110;
+}
+
+.notification-menu button {
+    width: 100%;
+    padding: 10px 14px;
+    color: #d92d20;
+    font-size: 13px;
+    text-align: left;
+}
+
+.notification-menu button:hover {
+    background: #f8f8f8;
 }

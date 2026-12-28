@@ -40,10 +40,17 @@ public class FavoriteSpotEntity {
     private LocalDateTime createdAt;
 
     @Builder
-    private FavoriteSpotEntity(Long userId, Long spotId, int alertScore) {
+    private FavoriteSpotEntity(Long userId,
+                               Long spotId,
+                               int alertScore
+    ) {
         this.userId = userId;
         this.spotId = spotId;
         this.alertScore = alertScore;
         this.createdAt = LocalDateTime.now();
+    }
+
+    public void markAlerted(LocalDateTime alertedAt) {
+        this.lastAlertedAt = alertedAt;
     }
 }

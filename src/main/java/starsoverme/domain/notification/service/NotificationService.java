@@ -89,6 +89,21 @@ public class NotificationService {
         notificationRepository.readAll(receiverId);
     }
 
+    @Transactional
+    public void delete(Long receiverId, Long notificationId) {
+        Notification notification = notificationRepository
+                .findById(notificationId)
+                .filter(n -> n.getReceiverId().equals(receiverId))
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_NOTIFICATION));
+
+        notificationRepository.delete(notification);
+    }
+
+    @Transactional
+    public void deleteAll(Long receiverId) {
+        notificationRepository.deleteAllByReceiverId(receiverId);
+    }
+
     private List<NotificationResponse> toResponses(
             List<Notification> notificationList
     ) {

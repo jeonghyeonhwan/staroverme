@@ -32,13 +32,19 @@
             <div id="notificationPanel" class="notification-panel" hidden>
                 <div class="notification-panel-header">
                     <strong>알림</strong>
-                    <button id="notificationReadAllButton" type="button">모두 읽음</button>
+                    <div class="notification-actions">
+                        <button id="notificationReadAllButton" type="button">모두 읽음</button>
+                        <button id="notificationDeleteAllButton" type="button">전체 삭제</button>
+                    </div>
                 </div>
                 <div class="notification-tabs">
                     <button type="button" class="active" data-notification-tab="all">전체</button>
                     <button type="button" data-notification-tab="unread">안 읽음</button>
                 </div>
                 <div id="notificationList" class="notification-list"></div>
+            </div>
+            <div id="notificationMenu" class="notification-menu" hidden>
+                <button id="notificationDeleteButton" type="button">삭제</button>
             </div>
         </div>
         <a th:href="@{/chat-rooms}" class="chat-link">
