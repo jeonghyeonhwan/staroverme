@@ -209,7 +209,8 @@
     function showTab() {
         const current = location.hash === "#comments" ? "comments" : "posts";
         if (LISTS[current].loginOnly && !isLogin) {
-            goLogin();
+            // 뒤로가기 한 번에 프로필로 돌아가도록 #comments 기록을 로그인 화면으로 바꿈
+            location.replace("/login?redirect=" + encodeURIComponent(location.pathname + location.hash));
             return;
         }
 
