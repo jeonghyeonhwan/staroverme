@@ -34,6 +34,7 @@ public class AuthServiceImpl implements AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final EmailVerificationService emailVerificationService;
 
     @Override
     @Transactional
@@ -104,6 +105,7 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
+    @Transactional
     public AuthRegisterResponse createUser(AuthRegisterRequest reqDto) {
         // email 중복 여부 확인
         if (authRepository.existsByEmail(reqDto.getEmail())) {
@@ -114,6 +116,9 @@ public class AuthServiceImpl implements AuthService {
         if (authRepository.existsByNickname(reqDto.getNickname())) {
             throw new BusinessException(ErrorCode.DUPLICATE_NICKNAME);
         }
+
+        // 이메일 인증 완료 여부 확인 (작성자 : 박도영, 2026-12-28)
+        emailVerificationService.useVerification(reqDto.getEmail());
 
         // 비밀번호 해싱 및 Entity변환
         String hashPassword = passwordEncoder.encode(reqDto.getPassword());
