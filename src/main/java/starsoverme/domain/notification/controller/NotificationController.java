@@ -28,9 +28,10 @@ public class NotificationController {
 
     @PatchMapping("/{notificationId}/read")
     public void read(
+            @AuthenticationPrincipal Long receiverId,
             @PathVariable Long notificationId
     ) {
-        notificationService.read(notificationId);
+        notificationService.read(receiverId, notificationId);
     }
 
     @GetMapping("/unread")

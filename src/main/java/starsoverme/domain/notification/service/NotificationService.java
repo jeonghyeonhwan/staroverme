@@ -10,6 +10,8 @@ import starsoverme.domain.notification.converter.NotificationConverter;
 import starsoverme.domain.notification.dto.NotificationResponse;
 import starsoverme.domain.notification.entity.Notification;
 import starsoverme.domain.notification.repository.NotificationRepository;
+import starsoverme.exceptions.BusinessException;
+import starsoverme.exceptions.ErrorCode;
 
 import java.util.List;
 import java.util.Map;
@@ -64,10 +66,11 @@ public class NotificationService {
     }
 
     @Transactional
-    public void read(Long notificationId) {
+    public void read(Long receiverId, Long notificationId) {
         Notification notification = notificationRepository
                 .findById(notificationId)
-                .orElseThrow(() -> new IllegalArgumentException("알림이 존재하지 않습니다."));
+                .filter(n -> n.getReceiverId().equals(receiverId))
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_NOTIFICATION));
 
         notification.read();
     }
@@ -89,8 +92,13 @@ public class NotificationService {
         Map<Long, String> nicknames = authService.getNicknameMap(senderIdList);
 
         return notificationList.stream()
-                .map(n -> notificationConverter.toResponse(n,
-                        nicknames.getOrDefault(n.getSenderId(), "알 수 없음")))
+                .map(n -> {
+                    String senderNickname = n.getSenderId() == null
+                            ? null
+                            : nicknames.getOrDefault(n.getSenderId(), "알 수 없음");
+
+                    return notificationConverter.toResponse(n, senderNickname);
+                })
                 .toList();
     }
 }
