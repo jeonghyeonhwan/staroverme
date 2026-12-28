@@ -5,9 +5,6 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.mail.MailException;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 import starsoverme.common.event.MailCreateEvent;
 import starsoverme.domain.auth.entity.EmailVerificationEntity;
@@ -20,7 +17,6 @@ import java.security.SecureRandom;
 import java.time.LocalDateTime;
 
 // 회원가입 이메일 인증
-// 메일 큐(MailProducer)는 회원 ID 로 받는 사람을 찾으므로, 아직 회원이 아닌 가입자에게는 직접 발송
 @Slf4j
 @Service
 @RequiredArgsConstructor

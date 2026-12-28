@@ -23,7 +23,7 @@ public class ObservationIndexCalculator {
     private static final double PM10_MAX = 100;
     private static final double PM25_MAX = 50;
 
-    private static final double FULL_MOON_AGE = 14.77;      // 보름달 월령
+    private static final double FULL_MOON_AGE = 14.77;
 
     // 비 올 확률이 높으면 다른 조건이 좋아도 총점을 제한
     private static final int RAIN_LIMIT = 60;
@@ -68,7 +68,6 @@ public class ObservationIndexCalculator {
         return OptionalInt.of(result);
     }
 
-    // 값이 0이면 1, 최댓값 이상이면 0
     private static double lowerIsBetter(double value, double max) {
         return clamp(1 - value / max);
     }

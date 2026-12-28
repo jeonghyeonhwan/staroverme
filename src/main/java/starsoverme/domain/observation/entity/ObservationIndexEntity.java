@@ -35,13 +35,15 @@ public class ObservationIndexEntity {
     private Integer score;
 
     @Builder
-    public ObservationIndexEntity(Long regionId, LocalDateTime targetAt, Integer score) {
+    public ObservationIndexEntity(Long regionId,
+                                  LocalDateTime targetAt,
+                                  Integer score
+    ) {
         this.regionId = regionId;
         this.targetAt = targetAt;
         this.score = score;
     }
 
-    // 예보가 바뀌면 점수만 갱신
     public void updateScore(Integer score) {
         this.score = score;
     }

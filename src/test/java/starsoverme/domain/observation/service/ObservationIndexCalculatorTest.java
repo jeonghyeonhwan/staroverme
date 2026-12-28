@@ -52,8 +52,14 @@ class ObservationIndexCalculatorTest {
         assertThat(ObservationIndexCalculator.calculate(weather(0, 0, "0.0", 0, 0, 0), null)).isEmpty();
     }
 
-    private WeatherInfoEntity weather(Integer cloud, Integer rain, String moonAge,
-                                      Integer humidity, Integer pm10, Integer pm25) {
+    private WeatherInfoEntity weather(
+            Integer cloud,
+            Integer rain,
+            String moonAge,
+            Integer humidity,
+            Integer pm10,
+            Integer pm25
+    ) {
         WeatherInfoEntity weather = WeatherInfoEntity.builder()
                 .regionId(1L)
                 .targetAt(LocalDateTime.of(2026, 12, 28, 17, 0))

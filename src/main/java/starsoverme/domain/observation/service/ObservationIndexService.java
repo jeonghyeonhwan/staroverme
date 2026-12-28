@@ -34,28 +34,27 @@ public class ObservationIndexService {
     private final WeatherInfoRepository weatherInfoRepository;
     private final LightPollutionRepository lightPollutionRepository;
     private final ObservationIndexRepository observationIndexRepository;
+    private final SpotAlarmService spotAlarmService;
 
     // 현재 시각 이후의 모든 지역 관측지수를 계산해서 저장 (이미 있으면 점수만 갱신)
     @Transactional
     public void calculateAll() {
-        LocalDateTime currentHour = LocalDateTime.now(KOREA).truncatedTo(ChronoUnit.HOURS);
+        LocalDateTime now = LocalDateTime.now(KOREA);
+        LocalDateTime currentHour = now.truncatedTo(ChronoUnit.HOURS);
 
-        // 1. 지역별 광공해 값
         Map<Long, BigDecimal> lightMap = new HashMap<>();
         for (LightPollutionEntity light : lightPollutionRepository.findAll()) {
             lightMap.put(light.getRegionId(), light.getLightValue());
         }
 
-        // 2. 이미 저장된 관측지수
         Map<IndexKey, ObservationIndexEntity> indexMap = new HashMap<>();
         for (ObservationIndexEntity index :
                 observationIndexRepository.findAllByTargetAtGreaterThanEqual(currentHour)) {
             indexMap.put(new IndexKey(index.getRegionId(), index.getTargetAt()), index);
         }
 
-        // 3. 날씨 행마다 계산해서 갱신하거나 새로 저장
         List<ObservationIndexEntity> newList = new ArrayList<>();
-        int updateCount = 0;
+        List<ObservationIndexEntity> updateList = new ArrayList<>();
         int skipCount = 0;
         for (WeatherInfoEntity weather :
                 weatherInfoRepository.findAllByTargetAtGreaterThanEqual(currentHour)) {
@@ -70,7 +69,7 @@ public class ObservationIndexService {
                     .get(new IndexKey(weather.getRegionId(), weather.getTargetAt()));
             if (index != null) {
                 index.updateScore(score.getAsInt());
-                updateCount++;
+                updateList.add(index);
             } else {
                 newList.add(ObservationIndexEntity.builder()
                         .regionId(weather.getRegionId())
@@ -82,10 +81,14 @@ public class ObservationIndexService {
         observationIndexRepository.saveAll(newList);
 
         log.info("[관측지수] 저장 {}건, 갱신 {}건, 데이터 부족으로 제외 {}건",
-                newList.size(), updateCount, skipCount);
+                newList.size(), updateList.size(), skipCount);
+
+        // 갱신된 점수도 알림 대상에 포함
+        List<ObservationIndexEntity> indexList = new ArrayList<>(newList);
+        indexList.addAll(updateList);
+        spotAlarmService.sendTonightAlarm(indexList, now);
     }
 
-    // 지역 한 곳의 현재 관측지수 조회
     @Transactional(readOnly = true)
     public ObservationIndexResponse getCurrentIndex(Long regionId) {
         LocalDateTime currentHour = LocalDateTime.now(KOREA).truncatedTo(ChronoUnit.HOURS);
@@ -101,7 +104,6 @@ public class ObservationIndexService {
                 .build();
     }
 
-    // 지역 + 시각으로 관측지수를 찾기 위한 키
     private record IndexKey(Long regionId, LocalDateTime targetAt) {
     }
 }

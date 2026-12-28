@@ -42,6 +42,8 @@ class ObservationIndexServiceTest {
     LightPollutionRepository lightPollutionRepository;
     @Mock
     ObservationIndexRepository observationIndexRepository;
+    @Mock
+    SpotAlarmService spotAlarmService;
     @Captor
     ArgumentCaptor<List<ObservationIndexEntity>> captor;
     @InjectMocks
@@ -88,6 +90,8 @@ class ObservationIndexServiceTest {
         observationIndexService.calculateAll();
 
         assertThat(index.getScore()).isEqualTo(100);
+        // 갱신된 점수도 알림 확인 대상
+        verify(spotAlarmService).sendTonightAlarm(eq(List.of(index)), any());
         verify(observationIndexRepository).saveAll(captor.capture());
         assertThat(captor.getValue()).isEmpty();
     }
@@ -135,7 +139,6 @@ class ObservationIndexServiceTest {
                 .hasMessage(ErrorCode.NOT_FOUND_OBSERVATION_INDEX.getMessage());
     }
 
-    // 구름, 비가 없는 날씨
     private WeatherInfoEntity clearWeather(Long regionId) {
         WeatherInfoEntity weather = WeatherInfoEntity.builder()
                 .regionId(regionId)

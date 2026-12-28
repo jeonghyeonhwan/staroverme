@@ -24,7 +24,6 @@ public class ObservationIndexController {
         observationIndexService.calculateAll();
     }
 
-    // 지역 한 곳의 현재 관측지수 조회
     @GetMapping("/{regionId}")
     public ObservationIndexResponse getCurrentIndex(@PathVariable Long regionId) {
         return observationIndexService.getCurrentIndex(regionId);

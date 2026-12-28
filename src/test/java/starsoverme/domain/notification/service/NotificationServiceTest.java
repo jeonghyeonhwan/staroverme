@@ -113,7 +113,12 @@ class NotificationServiceTest {
             "ASTRO,        true,  true,  false"
     })
     @DisplayName("생성 : 해당 알림 수신을 끄면 저장하지도 발행하지도 않는다")
-    void create_alarmOff(NotificationType type, boolean activity, boolean subscription, boolean spot) {
+    void create_alarmOff(
+            NotificationType type,
+            boolean activity,
+            boolean subscription,
+            boolean spot
+    ) {
         // given
         givenReceiver(activity, subscription, spot);
 
@@ -141,7 +146,12 @@ class NotificationServiceTest {
             "REPORT,       false, false, false"     // 설정이 없어 모두 꺼도 전송
     })
     @DisplayName("생성 : 다른 알림 수신을 꺼도 해당 설정이 켜져 있으면 전송한다")
-    void create_onlyRelatedAlarmOn(NotificationType type, boolean activity, boolean subscription, boolean spot) {
+    void create_onlyRelatedAlarmOn(
+            NotificationType type,
+            boolean activity,
+            boolean subscription,
+            boolean spot
+    ) {
         // given
         givenReceiver(activity, subscription, spot);
 
@@ -251,7 +261,11 @@ class NotificationServiceTest {
 
     // ===================== 공통 준비 메서드 =====================
 
-    private void givenReceiver(boolean activity, boolean subscription, boolean spot) {
+    private void givenReceiver(
+            boolean activity,
+            boolean subscription,
+            boolean spot
+    ) {
         AuthEntity receiver = AuthEntity.builder().nickname("회원1").build();
         receiver.changeAlarms(activity, subscription, spot);
         given(authService.findById(RECEIVER_ID)).willReturn(Optional.of(receiver));
