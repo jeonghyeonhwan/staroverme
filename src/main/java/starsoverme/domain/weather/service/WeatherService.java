@@ -38,6 +38,19 @@ public class WeatherService {
     private final WeatherInfoRepository weatherInfoRepository;
     private final RegionRepository regionRepository;
 
+    // 현재 시각 이후의 날씨가 없는 지역이 있는지 확인 (달 수집이 만든 행은 기온이 비어 있음)
+    @Transactional(readOnly = true)
+    public boolean hasMissingWeather() {
+        LocalDateTime currentHour = LocalDateTime.now().truncatedTo(ChronoUnit.HOURS);
+
+        return regionRepository.findAll().stream()
+                .anyMatch(region -> weatherInfoRepository
+                        .findFirstByRegionIdAndTargetAtGreaterThanEqualOrderByTargetAtAsc(
+                                region.getRegionId(), currentHour)
+                        .filter(weather -> weather.getTemperature() != null)
+                        .isEmpty());
+    }
+
     @Transactional
     public void collectAll() {
         for (RegionEntity region : regionRepository.findAll()) {
