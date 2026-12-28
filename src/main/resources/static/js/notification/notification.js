@@ -49,6 +49,8 @@
                 if ((notification.type === 'COMMENT' || notification.type === 'LIKE')
                     && notification.targetId) {
                     location.href = `/posts/${notification.targetId}`;
+                } else if (notification.type === 'SPOT' && notification.targetId) {
+                    location.href = `/spots/${notification.targetId}`;
                 } else {
                     loadNotifications();
                 }

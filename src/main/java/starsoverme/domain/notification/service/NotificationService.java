@@ -90,7 +90,7 @@ public class NotificationService {
 
         return notificationList.stream()
                 .map(n -> notificationConverter.toResponse(n,
-                        nicknames.getOrDefault(n.getSenderId(), "알 수 없음")))
+                        n.getSenderId() == null ? null : nicknames.getOrDefault(n.getSenderId(), "알 수 없음")))
                 .toList();
     }
 }

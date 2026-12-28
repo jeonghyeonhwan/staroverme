@@ -17,7 +17,9 @@
             <p class="spot-address" th:text="${spot.address}">주소</p>
         </div>
         <button id="favoriteSpotButton" type="button"
-                th:data-spot-id="${spot.spotId}">관심 관측지 등록</button>
+                th:data-spot-id="${spot.spotId}"
+                th:attr="aria-pressed=${favorite.toString()}"
+                th:text="${favorite ? '관심 관측지 해제' : '관심 관측지 등록'}">관심 관측지 등록</button>
     </div>
 
     <div class="spot-top-grid">

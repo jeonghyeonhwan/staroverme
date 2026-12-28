@@ -23,6 +23,10 @@
             <div class="map-side-header">
                 <div>
                     <h2 id="photoListTitle">사진 위치 관리</h2>
+                    <div id="archiveFilters" role="group" aria-label="지도 표시 항목" hidden>
+                        <button type="button" aria-pressed="true" aria-controls="photoList map">기본 아카이빙</button>
+                        <button type="button" aria-pressed="false" aria-controls="favoriteList favoriteMap">관심 관측지</button>
+                    </div>
                     <p id="photoHelp">체크하면 내 지도에 표시됩니다. 변경 사항은 자동 저장됩니다.</p>
                 </div>
             </div>
@@ -39,7 +43,13 @@
                 </label>
             </template>
 
-            <section class="map-stats">
+            <div id="favoriteList" class="map-photo-list" aria-live="polite" hidden></div>
+            <section id="favoriteStats" class="map-stats" hidden>
+                <h2>관심 관측지 통계</h2>
+                <div><strong id="favoriteCount">0</strong><span>관심 관측지</span></div>
+                <div><strong id="favoriteRegions">0</strong><span>지역</span></div>
+            </section>
+            <section id="photoStats" class="map-stats">
                 <h2>아카이브 통계</h2>
                 <div>
                     <strong id="locationCount">0</strong>
@@ -67,6 +77,7 @@
                 <p id="sharingStatus" role="status"></p>
             </section>
             <div id="map" class="map-canvas"></div>
+            <div id="favoriteMap" class="map-canvas" hidden></div>
         </div>
     </section>
 

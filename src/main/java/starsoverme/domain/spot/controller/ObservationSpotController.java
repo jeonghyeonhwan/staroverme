@@ -40,11 +40,18 @@ public class ObservationSpotController {
         return observationSpotService.getNearbyPostList(spotId);
     }
 
+    @GetMapping("/favorites")
+    public List<ObservationSpotResponse> getFavoriteSpots(
+            @Parameter(hidden = true) @AuthenticationPrincipal Long userId) {
+        return observationSpotService.getFavoriteSpots(userId);
+    }
+
     @PostMapping("/{spotId}/favorite")
     public Map<String, Boolean> toggleFavoriteSpot(
             @Parameter(hidden = true) @AuthenticationPrincipal Long userId,
-            @PathVariable Long spotId) {
-        boolean favorite = observationSpotService.toggleFavoriteSpot(userId, spotId);
+            @PathVariable Long spotId,
+            @RequestParam(required = false) Boolean enabled) {
+        boolean favorite = observationSpotService.updateFavoriteSpot(userId, spotId, enabled);
         return Map.of("favorite", favorite);
     }
 }
