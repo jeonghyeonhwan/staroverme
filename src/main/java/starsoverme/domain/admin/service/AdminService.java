@@ -64,7 +64,8 @@ public class AdminService {
             throw new BusinessException(ErrorCode.BAD_TARGET);
         }
 
-        if (user.getStatus().equals("SUSPENDED")) {
+        // 이유) 탈퇴 유저를 정지/정지 해제하면 ACTIVE가 되므로.
+        if (!user.getStatus().equals("WITHDRAWN")) {
             throw new BusinessException(ErrorCode.ALREADY_SUSPENDED);
         }
 
