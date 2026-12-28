@@ -52,6 +52,10 @@ async function loadChatRooms() {
 
         const avatar = document.createElement('div');
         avatar.className = 'chat-avatar';
+        avatar.addEventListener('click', event => {
+            event.stopPropagation();
+            location.href = '/users/' + chatRoom.targetUserId;
+        });
 
         const summary = document.createElement('div');
         summary.className = 'chat-room-summary';
@@ -61,6 +65,10 @@ async function loadChatRooms() {
 
         const nickname = document.createElement('strong');
         nickname.textContent = chatRoom.targetNickname;
+        nickname.addEventListener('click', event => {
+            event.stopPropagation();
+            location.href = '/users/' + chatRoom.targetUserId;
+        });
 
         const time = document.createElement('time');
         time.textContent = chatRoom.lastMessageAt
@@ -93,6 +101,8 @@ async function loadChatRooms() {
             selectedRoom = chatRoom;
             document.getElementById('targetNickname').textContent =
                 chatRoom.targetNickname;
+            document.getElementById('profileLink').href =
+                '/users/' + chatRoom.targetUserId;
             await loadMessages();
             loadChatRooms();
             if (client.connected) {
@@ -177,4 +187,16 @@ loadChatRooms().then(() => {
             item.click();
         }
     });
+});
+
+document.getElementById('targetAvatar').addEventListener('click', () => {
+    if (selectedRoom) {
+        location.href = '/users/' + selectedRoom.targetUserId;
+    }
+});
+
+document.getElementById('targetNickname').addEventListener('click', () => {
+    if (selectedRoom) {
+        location.href = '/users/' + selectedRoom.targetUserId;
+    }
 });
