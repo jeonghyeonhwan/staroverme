@@ -100,4 +100,16 @@ public class AuthEntity {
         this.status = status;
         this.suspendReason = suspendReason;
     }
+
+    // 토스 고객키(구독 버튼 클릭시 UUID 회원당 한 번만 생성)
+    public void assignCustomerKey(String customerKey) {
+        if (this.customerKey == null) {
+            this.customerKey = customerKey;
+        }
+    }
+
+    // 회원 등급 변경
+    public void changeRole(String role) {
+        this.role = role;
+    }
 }

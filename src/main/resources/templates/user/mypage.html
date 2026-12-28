@@ -10,6 +10,8 @@
     <!-- 버튼·입력칸·게시글 카드·확인 창 모양은 post.css 사용 -->
     <link rel="stylesheet" th:href="@{/css/post.css}">
     <link rel="stylesheet" th:href="@{/css/user/mypage.css}">
+    <!-- 팔로워 · 팔로잉 목록 모양은 회원 프로필과 같은 profile.css 사용 -->
+    <link rel="stylesheet" th:href="@{/css/user/profile.css}">
 </head>
 <body>
 
@@ -26,8 +28,10 @@
             </div>
             <p class="mypage-counts">
                 <span>게시글 <strong data-count="postCount">-</strong></span>
-                <span>팔로워 <strong data-count="followerCount">-</strong></span>
-                <span>팔로잉 <strong data-count="followingCount">-</strong></span>
+                <button type="button" data-follow-open="followers">팔로워 <strong data-count="followerCount">-</strong>
+                </button>
+                <button type="button" data-follow-open="followings">팔로잉 <strong data-count="followingCount">-</strong>
+                </button>
             </p>
             <p class="post-field-msg is-error" id="profileError" role="alert" hidden></p>
         </div>
@@ -131,8 +135,7 @@
                         <dd id="nextPaymentDate">-</dd>
                     </div>
                 </dl>
-                <!-- TODO 결제 파트 화면(SCR-14) 주소가 정해지면 연결 -->
-                <a class="post-button mypage-block" href="#settings">결제 내역 · 구독 해지 ›</a>
+                <a class="post-button mypage-block" th:href="@{/mypage/subscription}">결제 내역 · 구독 해지 ›</a>
             </div>
 
             <!-- ⑥ 회원 탈퇴 -->
@@ -143,6 +146,20 @@
         </div>
     </section>
 </main>
+
+<!-- 팔로워 · 팔로잉 목록 -->
+<dialog class="post-dialog" id="followDialog" aria-label="팔로워 · 팔로잉 목록">
+    <div class="mypage-tabs profile-follow-tabs">
+        <button type="button" data-follow-tab="followers">팔로워 <span data-count="followerCount"></span></button>
+        <button type="button" data-follow-tab="followings">팔로잉 <span data-count="followingCount"></span></button>
+        <button class="profile-follow-close" type="button" data-close aria-label="닫기">×</button>
+    </div>
+    <div class="profile-follow-body" id="followPanel">
+        <div data-list></div>
+        <p class="post-empty small" data-message role="status" hidden></p>
+        <button class="post-button small post-more" type="button" data-more hidden>더 보기</button>
+    </div>
+</dialog>
 
 <!-- 비밀번호 변경 -->
 <dialog class="post-dialog" id="passwordDialog" aria-labelledby="passwordTitle">

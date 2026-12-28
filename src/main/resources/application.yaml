@@ -71,8 +71,18 @@ data-go-kr:
   kma-base-url: https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0
   air-base-url: https://apis.data.go.kr/B552584/ArpltnInforInqireSvc
 
+data-go-kr-moon:
+  api-key: ${DATA_GO_KR_MOON_API_KEY:}
+  moon-age-base-url: https://apis.data.go.kr/B090041/openapi/service/LunPhInfoService
+  moon-rise-set-base-url: https://apis.data.go.kr/B090041/openapi/service/RiseSetInfoService
+  astro-event-base-url: https://apis.data.go.kr/B090041/openapi/service/AstroEventInfoService
+
 open-meteo:
   base-url: https://api.open-meteo.com/v1/forecast
 
 tour-api:
   service-key: ${TOUR_API_KEY:}
+
+toss:
+  secret-key: ${TOSS_SECRET_KEY:}
+  client-key: ${TOSS_CLIENT_KEY:}
