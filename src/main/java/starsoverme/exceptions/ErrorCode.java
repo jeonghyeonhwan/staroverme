@@ -87,9 +87,14 @@ public enum ErrorCode {
     WEATHER_API_ERROR(HttpStatus.BAD_GATEWAY, 1900, "날씨 정보를 가져오지 못했습니다."),
     NOT_FOUND_WEATHER(HttpStatus.NOT_FOUND, 1901, "해당 지역의 날씨 정보가 없습니다."),
 
-    // 메일 : 2000 ~ 2999
+    // 메일 : 2000 ~ 2099
     NOT_FOUND_MAIL(HttpStatus.NOT_FOUND, 2000, "해당 메일 정보가 없습니다."),
-    ;   // ENUM 상수 끝
+
+    // 신고 : 2100 ~ 2199
+    ALREADY_REPORT_DONE(HttpStatus.CONFLICT, 2100, "이미 처리 완료된 신고입니다.")
+    ;
+
+    // ENUM 상수 끝
 
     private final HttpStatus status;
     private final int code;
