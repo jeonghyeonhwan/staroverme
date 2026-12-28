@@ -239,6 +239,16 @@ class NotificationServiceTest {
         assertThat(notification.isRead()).isFalse();
     }
 
+    @Test
+    @DisplayName("전체 읽음 : 로그인한 회원의 알림만 한 번에 읽음 처리한다")
+    void readAll() {
+        // when
+        notificationService.readAll(RECEIVER_ID);
+
+        // then
+        verify(notificationRepository).readAll(RECEIVER_ID);
+    }
+
     // ===================== 공통 준비 메서드 =====================
 
     private void givenReceiver(boolean activity, boolean subscription, boolean spot) {

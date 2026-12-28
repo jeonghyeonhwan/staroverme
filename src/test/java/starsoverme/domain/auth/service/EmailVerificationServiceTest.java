@@ -9,9 +9,8 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.mail.MailSendException;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.context.ApplicationEventPublisher;
+import starsoverme.common.event.MailCreateEvent;
 import starsoverme.domain.auth.entity.EmailVerificationEntity;
 import starsoverme.domain.auth.repository.AuthRepository;
 import starsoverme.domain.auth.repository.EmailVerificationRepository;
@@ -23,11 +22,9 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
-import static org.mockito.BDDMockito.willThrow;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 @ExtendWith(MockitoExtension.class)
 class EmailVerificationServiceTest {
@@ -42,26 +39,26 @@ class EmailVerificationServiceTest {
     AuthRepository authRepository;
 
     @Mock
-    JavaMailSender mailSender;
+    ApplicationEventPublisher publisher;
 
     @InjectMocks
     EmailVerificationService emailVerificationService;
 
     @Test
-    @DisplayName("발송 : 6자리 코드를 저장하고 같은 코드를 메일로 보낸다")
+    @DisplayName("발송 : 6자리 코드를 저장하고 같은 코드가 담긴 메일을 요청한다")
     void sendCode() {
         given(emailVerificationRepository.findByEmail(EMAIL)).willReturn(Optional.empty());
-        given(emailVerificationRepository.save(any())).willAnswer(call -> call.getArgument(0));
 
         emailVerificationService.sendCode(EMAIL);
 
         ArgumentCaptor<EmailVerificationEntity> entity = ArgumentCaptor.forClass(EmailVerificationEntity.class);
-        ArgumentCaptor<SimpleMailMessage> mail = ArgumentCaptor.forClass(SimpleMailMessage.class);
         verify(emailVerificationRepository).save(entity.capture());
-        verify(mailSender).send(mail.capture());
         assertThat(entity.getValue().getCode()).matches("\\d{6}");
-        assertThat(mail.getValue().getTo()).containsExactly(EMAIL);
-        assertThat(mail.getValue().getText()).contains(entity.getValue().getCode());
+
+        MailCreateEvent mail = publishedMail();
+        assertThat(mail.getMailAddress()).isEqualTo(EMAIL);
+        assertThat(mail.getReceiverId()).isNull();    // 가입 전이라 회원 ID 가 없음
+        assertThat(mail.getContent()).contains(entity.getValue().getCode());
     }
 
     @Test
@@ -70,7 +67,7 @@ class EmailVerificationServiceTest {
         given(authRepository.existsByEmail(EMAIL)).willReturn(true);
 
         assertError(() -> emailVerificationService.sendCode(EMAIL), ErrorCode.DUPLICATE_EMAIL);
-        verify(mailSender, never()).send(any(SimpleMailMessage.class));
+        verifyNoInteractions(publisher);
     }
 
     @Test
@@ -79,18 +76,22 @@ class EmailVerificationServiceTest {
         givenVerification(LocalDateTime.now().plusMinutes(5));
 
         assertError(() -> emailVerificationService.sendCode(EMAIL), ErrorCode.VERIFICATION_RESEND_LIMIT);
-        verify(mailSender, never()).send(any(SimpleMailMessage.class));
+        verifyNoInteractions(publisher);
     }
 
     @Test
-    @DisplayName("발송 : 메일 발송에 실패하면 저장한 코드를 지운다")
-    void sendCodeMailFailed() {
-        given(emailVerificationRepository.findByEmail(EMAIL)).willReturn(Optional.empty());
-        given(emailVerificationRepository.save(any())).willAnswer(call -> call.getArgument(0));
-        willThrow(new MailSendException("실패")).given(mailSender).send(any(SimpleMailMessage.class));
+    @DisplayName("발송 : 1분이 지나면 새 코드로 바꿔 다시 보낸다")
+    void sendCodeAgain() {
+        LocalDateTime sentAt = LocalDateTime.now().minusSeconds(61);
+        EmailVerificationEntity verification = EmailVerificationEntity.builder().email(EMAIL).build();
+        verification.issueCode("이전 코드", sentAt, sentAt.plusMinutes(5));
+        given(emailVerificationRepository.findByEmail(EMAIL)).willReturn(Optional.of(verification));
 
-        assertError(() -> emailVerificationService.sendCode(EMAIL), ErrorCode.VERIFICATION_MAIL_FAILED);
-        verify(emailVerificationRepository).delete(any());
+        emailVerificationService.sendCode(EMAIL);
+
+        verify(emailVerificationRepository).save(verification);
+        assertThat(verification.getCode()).matches("\\d{6}");
+        assertThat(publishedMail().getContent()).contains(verification.getCode());
     }
 
     @Test
@@ -138,6 +139,12 @@ class EmailVerificationServiceTest {
         verification.issueCode(CODE, LocalDateTime.now(), expiresAt);
         given(emailVerificationRepository.findByEmail(EMAIL)).willReturn(Optional.of(verification));
         return verification;
+    }
+
+    private MailCreateEvent publishedMail() {
+        ArgumentCaptor<Object> captor = ArgumentCaptor.forClass(Object.class);
+        verify(publisher).publishEvent(captor.capture());
+        return (MailCreateEvent) captor.getValue();
     }
 
     private void assertError(ThrowingCallable call, ErrorCode errorCode) {

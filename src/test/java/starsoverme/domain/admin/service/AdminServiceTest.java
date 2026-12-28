@@ -20,10 +20,13 @@ import starsoverme.domain.post.entity.PostStatus;
 import starsoverme.domain.post.repository.PostRepository;
 import starsoverme.domain.report.entity.ReportEntity;
 import starsoverme.domain.report.entity.ReportStatus;
+import starsoverme.exceptions.BusinessException;
+import starsoverme.exceptions.ErrorCode;
 
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -88,6 +91,21 @@ class AdminServiceTest {
         assertThat(report.getStatus()).isEqualTo(ReportStatus.DONE);
         assertThat(post.getStatus()).isEqualTo(PostStatus.NORMAL);
         verifyNoInteractions(publisher);
+    }
+
+    @Test
+    @DisplayName("신고 처리 : 이미 처리된 신고면 ALREADY_REPORT_DONE 예외, 알림을 발행하지 않는다")
+    void processReport_alreadyDone() {
+        // given
+        ReportEntity report = givenReport(PostEntity.builder().build(), mock(AuthEntity.class));
+        report.completeReportProcess("안내 메시지", ReportResult.KEEP);
+
+        // when & then
+        assertThatThrownBy(() -> adminService.processReport(mock(PostReportProcessRequest.class), REPORT_ID))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.ALREADY_REPORT_DONE);
+        verifyNoInteractions(postRepository, publisher);
     }
 
     private ReportEntity givenReport(PostEntity post, AuthEntity reporter) {
