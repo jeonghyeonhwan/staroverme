@@ -14,9 +14,8 @@ import starsoverme.domain.spot.repository.FavoriteSpotRepository;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.util.HashMap;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
-import java.util.Map;
 
 @Slf4j
 @Service
@@ -30,27 +29,27 @@ public class SpotAlarmService {
     private final FavoriteSpotRepository favoriteSpotRepository;
     private final ApplicationEventPublisher publisher;
 
-    // 오늘 밤 관측지수가 기준 점수 이상인 관심 관측지를 등록한 회원에게 알림 (하룻밤에 한 번)
+    // 현재 시각의 관측지수가 기준 점수 이상인 관심 관측지를 등록한 회원에게 알림 (관측 시간에만, 하룻밤에 한 번)
     @Transactional
-    public void sendTonightAlarm(List<ObservationIndexEntity> indexList, LocalDateTime now) {
+    public void sendCurrentAlarm(List<ObservationIndexEntity> indexList, LocalDateTime now) {
+        LocalDateTime currentHour = now.truncatedTo(ChronoUnit.HOURS);
+        LocalTime currentTime = currentHour.toLocalTime();
+        if (currentTime.isBefore(NIGHT_START) && currentTime.isAfter(NIGHT_END)) {
+            return;
+        }
+
         // 낮 12시를 기준으로 하룻밤을 나눔 (새벽에 실행되면 어제 시작한 밤)
         LocalDate nightDate = now.getHour() < 12 ? now.toLocalDate().minusDays(1) : now.toLocalDate();
         LocalDateTime alarmResetAt = nightDate.atTime(LocalTime.NOON);
-        LocalDateTime start = nightDate.atTime(NIGHT_START);
-        LocalDateTime end = nightDate.plusDays(1).atTime(NIGHT_END);
-
-        Map<Long, Integer> bestScoreMap = new HashMap<>();
-        for (ObservationIndexEntity index : indexList) {
-            LocalDateTime targetAt = index.getTargetAt();
-            if (!targetAt.isBefore(start) && !targetAt.isAfter(end)) {
-                bestScoreMap.merge(index.getRegionId(), index.getScore(), Math::max);
-            }
-        }
 
         int count = 0;
-        for (Map.Entry<Long, Integer> entry : bestScoreMap.entrySet()) {
+        for (ObservationIndexEntity index : indexList) {
+            if (!index.getTargetAt().equals(currentHour)) {
+                continue;
+            }
+
             for (FavoriteSpotEntity favorite : favoriteSpotRepository
-                    .findAlarmTargets(entry.getKey(), entry.getValue(), alarmResetAt)) {
+                    .findAlarmTargets(index.getRegionId(), index.getScore(), alarmResetAt)) {
                 publisher.publishEvent(NotificationCreatedEvent.builder()
                         .receiverId(favorite.getUserId())
                         .targetId(favorite.getSpotId())

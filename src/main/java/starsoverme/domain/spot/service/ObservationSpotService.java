@@ -236,7 +236,7 @@ public class ObservationSpotService {
         favoriteSpotRepository.save(FavoriteSpotEntity.builder()
                 .userId(userId)
                 .spotId(spotId)
-                .alertScore(65)
+                .alertScore(60)
                 .build());
         return true;
     }

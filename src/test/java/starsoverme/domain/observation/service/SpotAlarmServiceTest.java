@@ -27,7 +27,7 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 class SpotAlarmServiceTest {
 
     private static final Long REGION_ID = 4L;
-    private static final LocalDateTime NOW = LocalDateTime.of(2026, 12, 28, 14, 40);
+    private static final LocalDateTime NOW = LocalDateTime.of(2026, 12, 28, 20, 40);
     private static final LocalDateTime RESET_AT = LocalDateTime.of(2026, 12, 28, 12, 0);
 
     @Mock
@@ -38,16 +38,14 @@ class SpotAlarmServiceTest {
     SpotAlarmService spotAlarmService;
 
     @Test
-    @DisplayName("알림 : 오늘 밤 최고 점수로 대상을 찾아 발행하고 보낸 시각을 기록한다")
-    void sendTonightAlarm() {
+    @DisplayName("알림 : 현재 시각의 점수로 대상을 찾아 발행하고 보낸 시각을 기록한다")
+    void sendCurrentAlarm() {
         // given
-        FavoriteSpotEntity favorite = FavoriteSpotEntity.builder().userId(6L).spotId(3L).alertScore(65).build();
-        given(favoriteSpotRepository.findAlarmTargets(REGION_ID, 85, RESET_AT)).willReturn(List.of(favorite));
+        FavoriteSpotEntity favorite = FavoriteSpotEntity.builder().userId(6L).spotId(3L).alertScore(60).build();
+        given(favoriteSpotRepository.findAlarmTargets(REGION_ID, 70, RESET_AT)).willReturn(List.of(favorite));
 
         // when
-        spotAlarmService.sendTonightAlarm(List.of(
-                index(LocalDateTime.of(2026, 12, 28, 20, 0), 70),
-                index(LocalDateTime.of(2026, 12, 29, 4, 0), 85)), NOW);
+        spotAlarmService.sendCurrentAlarm(List.of(index(LocalDateTime.of(2026, 12, 28, 20, 0), 70)), NOW);
 
         // then
         ArgumentCaptor<Object> captor = ArgumentCaptor.forClass(Object.class);
@@ -61,25 +59,36 @@ class SpotAlarmServiceTest {
     }
 
     @Test
-    @DisplayName("알림 : 낮 시간이나 내일 밤의 점수가 높으면 보내지 않는다")
-    void sendTonightAlarm_notTonight() {
-        spotAlarmService.sendTonightAlarm(List.of(
-                index(LocalDateTime.of(2026, 12, 28, 19, 0), 95),
-                index(LocalDateTime.of(2026, 12, 29, 5, 0), 95),
-                index(LocalDateTime.of(2026, 12, 29, 20, 0), 95)), NOW);
+    @DisplayName("알림 : 나중 시각의 점수가 높아도 현재 점수로만 판단한다")
+    void sendCurrentAlarm_ignoresLaterScore() {
+        spotAlarmService.sendCurrentAlarm(List.of(
+                index(LocalDateTime.of(2026, 12, 28, 20, 0), 58),
+                index(LocalDateTime.of(2026, 12, 29, 4, 0), 95)), NOW);
+
+        verify(favoriteSpotRepository).findAlarmTargets(REGION_ID, 58, RESET_AT);
+        verifyNoMoreInteractions(favoriteSpotRepository);
+        verifyNoInteractions(publisher);
+    }
+
+    @Test
+    @DisplayName("알림 : 관측 시간(20시 ~ 4시)이 아니면 점수가 높아도 보내지 않는다")
+    void sendCurrentAlarm_daytime() {
+        spotAlarmService.sendCurrentAlarm(
+                List.of(index(LocalDateTime.of(2026, 12, 28, 14, 0), 95)),
+                LocalDateTime.of(2026, 12, 28, 14, 40));
 
         verifyNoInteractions(favoriteSpotRepository, publisher);
     }
 
     @Test
     @DisplayName("알림 : 새벽에 실행되면 전날 낮 12시 이후에 보낸 알림도 같은 밤으로 본다")
-    void sendTonightAlarm_dawn() {
-        spotAlarmService.sendTonightAlarm(
-                List.of(index(LocalDateTime.of(2026, 12, 29, 3, 0), 85)),
+    void sendCurrentAlarm_dawn() {
+        spotAlarmService.sendCurrentAlarm(
+                List.of(index(LocalDateTime.of(2026, 12, 29, 2, 0), 85)),
                 LocalDateTime.of(2026, 12, 29, 2, 40));
 
         verify(favoriteSpotRepository).findAlarmTargets(REGION_ID, 85, RESET_AT);
-        verifyNoMoreInteractions(publisher);
+        verifyNoInteractions(publisher);
     }
 
     private ObservationIndexEntity index(LocalDateTime targetAt, int score) {
