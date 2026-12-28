@@ -2,7 +2,6 @@
 package starsoverme.domain.map.service;
 
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,10 +28,6 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class MapService {
-
-    // 구독 연동 전 로컬 테스트용 무료 회원 허용 여부 (기본값은 구독 제한)
-    @Value("${MAP_ALLOW_FREE_ACCESS:false}")
-    private boolean allowFreeAccess;
 
     private final MapRepository mapRepository;
     private final RegionRepository regionRepository;
@@ -134,8 +129,7 @@ public class MapService {
     }
 
     private boolean canManage(AuthEntity user) {
-        return "PREMIUM".equals(user.getRole()) || "ADMIN".equals(user.getRole())
-                || (allowFreeAccess && "FREE".equals(user.getRole()));
+        return "PREMIUM".equals(user.getRole()) || "ADMIN".equals(user.getRole());
     }
 
     private void requireManager(AuthEntity user) {
