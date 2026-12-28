@@ -47,6 +47,7 @@ public class AdminUserApiController {
     public void suspendUser(@PathVariable Long userid
             , @RequestBody @Valid AdminUserSuspendRequest req) {
         adminService.suspendUser(userid, req.getSuspendReason());
+
     }
 
     // 회원 정지해제(ACTIVE)

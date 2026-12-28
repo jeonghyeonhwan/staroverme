@@ -20,10 +20,6 @@ import starsoverme.domain.admin.dto.PostReportListResponse;
 import starsoverme.domain.admin.dto.PostReportProcessRequest;
 import starsoverme.domain.admin.service.AdminService;
 import starsoverme.domain.report.entity.ReportStatus;
-import starsoverme.exceptions.BusinessException;
-import starsoverme.exceptions.ErrorCode;
-
-import java.util.Objects;
 
 @Slf4j
 @RestController
@@ -46,10 +42,6 @@ public class AdminPostApiController {
     public ResponseEntity processReport(
             @PathVariable Long reportId,
             @RequestBody @Valid PostReportProcessRequest req){
-
-        if (!Objects.equals(req.getPostId(), reportId)) {
-            throw new BusinessException(ErrorCode.BAD_POST);
-        }
 
         // 게시글 삭제/유지 처리
         adminService.processReport(req, reportId);

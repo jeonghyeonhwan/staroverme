@@ -18,6 +18,7 @@ import starsoverme.domain.admin.repository.AdminRepository;
 import starsoverme.domain.admin.repository.AdminRepository.UserPostCount;
 import starsoverme.domain.auth.entity.AuthEntity;
 import starsoverme.domain.auth.repository.AuthRepository;
+import starsoverme.domain.auth.repository.RefreshTokenRepository;
 import starsoverme.domain.post.entity.PostEntity;
 import starsoverme.domain.post.repository.PostRepository;
 import starsoverme.domain.report.entity.ReportEntity;
@@ -27,6 +28,7 @@ import starsoverme.exceptions.ErrorCode;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -38,6 +40,7 @@ public class AdminService {
     private final AdminRepository adminRepository;
     private final PostRepository postRepository;
     private final AuthRepository authRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
 
     // ----------------------회원 관리 ---------------------------------
     // 회원 정지 해제
@@ -45,10 +48,13 @@ public class AdminService {
     public void activeUser(Long userId, String suspendReason) {
         AuthEntity user = authRepository.findById(userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_USER));
+        if (!user.getStatus().equals("SUSPENDED")) {
+            throw new BusinessException(ErrorCode.NOT_SUSPEND_STATUS);
+        }
         user.changeStatus("ACTIVE", suspendReason);
     }
 
-    // 회원 정지
+    // 회원 정지 + DB' 리프레시 토큰 삭제
     @Transactional
     public void suspendUser(Long userId, String suspendReason) {
         AuthEntity user = authRepository.findById(userId)
@@ -63,6 +69,7 @@ public class AdminService {
         }
 
         user.changeStatus("SUSPENDED", suspendReason);
+        refreshTokenRepository.deleteByUser(user);
     }
 
     // 유저 목록 페이지단위 조회 (회원의 게시글 수, 신고된 게시글 수 포함)
@@ -120,6 +127,10 @@ public class AdminService {
         // 처리 순서 검증(PENDING -> IN_PROGRESS -> DONE)
         if (reportEntity.getStatus() != ReportStatus.IN_PROGRESS) {
             throw new BusinessException(ErrorCode.BAD_REPORT_STATUS);
+        }
+
+        if (!Objects.equals(req.getPostId(), reportEntity.getPost().getPostId())) {
+            throw new BusinessException(ErrorCode.BAD_POST);
         }
 
         // result(DELETE, KEEP) = KEEP 일 경우. '처리중'상태만 변경 -> '처리완료'
