@@ -14,6 +14,10 @@ public class PostDetailResponse {
     private Long postId;
     private Long writerId;
     private String writerNickname;
+    // 작성자가 탈퇴한 회원인지
+    private boolean writerWithdrawn;
+    // 로그인 사용자가 작성자를 팔로우 중인지
+    private boolean following;
     private String title;
     private String content;
     private PostVisibility visibility;

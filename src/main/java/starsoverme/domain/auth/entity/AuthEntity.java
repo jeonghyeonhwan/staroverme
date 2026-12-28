@@ -23,6 +23,7 @@ import java.util.UUID;
 @Getter
 @ToString(exclude = "password")
 public class AuthEntity {
+    public static final String WITHDRAWN_NICKNAME = "탈퇴한 회원";
     private static final int EMAIL_LENGTH = 100;        // email 컬럼 길이
     private static final int WITHDRAWN_HASH_LENGTH = 5; // 탈퇴 시 이메일·닉네임 뒤에 붙이는 해시 길이
 
@@ -94,6 +95,15 @@ public class AuthEntity {
         int maxLength = EMAIL_LENGTH - suffix.length();     // 컬럼 길이를 넘으면 원래 이메일 뒷부분을 자름
         this.email = (email.length() > maxLength ? email.substring(0, maxLength) : email) + suffix;
         this.nickname = "탈퇴한 회원";
+    }
+
+    public boolean isWithdrawn() {
+        return "WITHDRAWN".equals(status);
+    }
+
+    // 다른 회원에게 보여줄 닉네임
+    public String getDisplayNickname() {
+        return isWithdrawn() ? WITHDRAWN_NICKNAME : nickname;
     }
 
     public void changeStatus(String status, String suspendReason) {

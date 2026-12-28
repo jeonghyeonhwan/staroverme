@@ -21,7 +21,7 @@ import java.util.List;
 import java.util.Map;
 
 public final class UserConverter {
-    private static final String WITHDRAWN_NICKNAME = "탈퇴한 회원";
+    private static final String WITHDRAWN_NICKNAME = AuthEntity.WITHDRAWN_NICKNAME;
 
     private UserConverter() {
     }

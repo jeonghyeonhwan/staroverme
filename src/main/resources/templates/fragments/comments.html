@@ -2,10 +2,11 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
 
-<section th:fragment="comments" class="comment-section">
+<section th:fragment="comments" id="commentSection" class="comment-section"
+         th:data-login="${#authorization.expression('isAuthenticated()')}">
     <h2 class="comment-title">댓글 <span id="commentCount">0</span></h2>
 
-    <div class="comment-form">
+    <div id="commentForm" class="comment-form">
         <div class="comment-avatar"></div>
 
         <div class="comment-input-box">

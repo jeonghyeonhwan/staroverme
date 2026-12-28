@@ -39,7 +39,7 @@ public final class MapConverter {
                 .postId(post.getPostId())
                 .regionId(post.getRegionId())
                 .title(post.getTitle())
-                .writerNickname(post.getUser().getNickname())
+                .writerNickname(post.getUser().getDisplayNickname())
                 .thumbnailUrl(photo.getFilePath())
                 .shootingLocationAddress(post.getShootingLocationAddress())
                 .latitude(post.getLatitude())

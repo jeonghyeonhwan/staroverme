@@ -41,6 +41,8 @@ public class CommentService {
             Long userId,
             CommentCreateRequest request
     ) {
+        requireLogin(userId);
+
         PostEntity post = postRepository
                 .findByPostIdAndStatus(postId, PostStatus.NORMAL)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_POST));
@@ -71,9 +73,15 @@ public class CommentService {
         );
     }
 
+    private void requireLogin(Long userId) {
+        if (userId == null) {
+            throw new BusinessException(ErrorCode.LOGIN_REQUIRED);
+        }
+    }
+
     private String getNickname(Long userId) {
         return authRepository.findById(userId)
-                .map(AuthEntity::getNickname)
+                .map(AuthEntity::getDisplayNickname)
                 .orElse("알수없음");
     }
 
@@ -105,6 +113,8 @@ public class CommentService {
             Long userId,
             CommentUpdateRequest request
     ) {
+        requireLogin(userId);
+
         CommentEntity comment = commentRepository.findById(commentId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_COMMENT));
 
@@ -132,6 +142,8 @@ public class CommentService {
             Long commentId,
             Long userId
     ) {
+        requireLogin(userId);
+
         PostEntity post = postRepository
                 .findByPostIdAndStatus(postId, PostStatus.NORMAL)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_POST));

@@ -1,0 +1,83 @@
+package starsoverme.domain.light.service;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import starsoverme.domain.light.client.LightPollutionClient;
+import starsoverme.domain.light.entity.LightPollutionEntity;
+import starsoverme.domain.light.point.LightMeasurementPoint;
+import starsoverme.domain.light.repository.LightPollutionRepository;
+import starsoverme.domain.region.entity.RegionEntity;
+import starsoverme.domain.region.repository.RegionRepository;
+
+import java.math.BigDecimal;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+
+@ExtendWith(MockitoExtension.class)
+class LightPollutionServiceTest {
+
+    private static final Long REGION_ID = 1L;
+    private static final BigDecimal NEW_VALUE = new BigDecimal("12.345");
+
+    @Mock
+    LightPollutionClient lightPollutionClient;
+    @Mock
+    LightPollutionRepository lightPollutionRepository;
+    @Mock
+    RegionRepository regionRepository;
+    @InjectMocks
+    LightPollutionService lightPollutionService;
+
+    @Test
+    @DisplayName("수집 : 이미 저장된 지역은 새로 저장하지 않고 값만 갱신한다")
+    void collectAll_update() {
+        // given
+        RegionEntity region = mock(RegionEntity.class);
+        given(region.getRegionId()).willReturn(REGION_ID);
+        given(region.getRegionName()).willReturn("강원 춘천시");
+        LightPollutionEntity light = LightPollutionEntity.builder()
+                .regionId(REGION_ID)
+                .measurementPoint("강원 춘천시")
+                .lightValue(new BigDecimal("66.272"))
+                .build();
+        given(lightPollutionClient.getPointValue(any(), any())).willReturn(NEW_VALUE);
+        given(regionRepository.findFirstByRegionName(any())).willReturn(Optional.of(region));
+        given(lightPollutionRepository.findByRegionId(REGION_ID)).willReturn(Optional.of(light));
+
+        // when
+        lightPollutionService.collectAll();
+
+        // then
+        assertThat(light.getLightValue()).isEqualByComparingTo(NEW_VALUE);
+        verify(regionRepository, never()).save(any());
+        verify(lightPollutionRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("수집 : 처음 수집하는 지역은 지역과 빛공해 값을 새로 저장한다")
+    void collectAll_create() {
+        // given
+        int pointCount = LightMeasurementPoint.values().length;
+        given(lightPollutionClient.getPointValue(any(), any())).willReturn(NEW_VALUE);
+        given(regionRepository.findFirstByRegionName(any())).willReturn(Optional.empty());
+        given(regionRepository.save(any())).willAnswer(call -> call.getArgument(0));
+
+        // when
+        lightPollutionService.collectAll();
+
+        // then
+        verify(regionRepository, times(pointCount)).save(any());
+        verify(lightPollutionRepository, times(pointCount)).save(any());
+    }
+}

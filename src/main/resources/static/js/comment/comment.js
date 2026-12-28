@@ -1,16 +1,22 @@
 (() => {
     const postId = document.getElementById("postDetail").dataset.postId;
+    const isLogin = document.getElementById("commentSection").dataset.login === "true";
+    const commentForm = document.getElementById("commentForm");
     const commentList = document.getElementById("commentList");
     const commentCount = document.getElementById("commentCount");
     const commentInput = document.getElementById("commentInput");
     const commentLength = document.getElementById("commentLength");
     const commentCreateButton = document.getElementById("commentCreateButton");
 
+    function goLogin() {
+        location.href = "/login?redirect=" + encodeURIComponent(location.pathname);
+    }
+
     function moveToLoginIfNeeded(err) {
         if (err.status !== 401) {
             return false;
         }
-        location.href = "/login?redirect=" + encodeURIComponent(location.pathname);
+        goLogin();
         return true;
     }
 
@@ -101,7 +107,16 @@
         commentLength.textContent = `${commentInput.value.length} / 1000`;
     });
 
+    // 비회원이 댓글 입력칸이나 등록 버튼을 누르면 로그인 화면으로 이동
+    if (!isLogin) {
+        commentForm.addEventListener("click", goLogin);
+    }
+
     commentCreateButton.addEventListener("click", async () => {
+        if (!isLogin) {
+            return;
+        }
+
         const content = commentInput.value.trim();
         if (!content) {
             alert("댓글을 입력하세요.");

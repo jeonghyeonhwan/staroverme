@@ -30,6 +30,7 @@ public final class PostConverter {
             ShootingSettingEntity shootingSetting,
             boolean owner,
             boolean liked,
+            boolean following,
             boolean shootingSettingLocked
     ) {
         // 사진 엔티티 목록 -> 파일 경로 문자열 목록
@@ -45,7 +46,9 @@ public final class PostConverter {
         return PostDetailResponse.builder()
                 .postId(post.getPostId())
                 .writerId(post.getUser().getUserId())
-                .writerNickname(post.getUser().getNickname())
+                .writerNickname(post.getUser().getDisplayNickname())
+                .writerWithdrawn(post.getUser().isWithdrawn())
+                .following(following)
                 .title(post.getTitle())
                 .content(post.getContent())
                 .visibility(post.getVisibility())
@@ -85,7 +88,7 @@ public final class PostConverter {
         return PostSummaryResponse.builder()
                 .postId(post.getPostId())
                 .title(post.getTitle())
-                .writerNickname(post.getUser().getNickname())
+                .writerNickname(post.getUser().getDisplayNickname())
                 .thumbnailUrl(thumbnailUrl)
                 .shootingLocationAddress(post.getShootingLocationAddress())
                 .likeCount(post.getLikeCount())

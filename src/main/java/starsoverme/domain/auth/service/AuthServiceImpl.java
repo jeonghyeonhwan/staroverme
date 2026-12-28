@@ -46,7 +46,7 @@ public class AuthServiceImpl implements AuthService {
 
     public String getNickname(Long userId) {
         return authRepository.findById(userId)
-                .map(AuthEntity::getNickname)
+                .map(AuthEntity::getDisplayNickname)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_USER));
     }
 
@@ -63,7 +63,7 @@ public class AuthServiceImpl implements AuthService {
             return Map.of();
         }
         return authRepository.findAllById(userIdList).stream()
-                .collect(Collectors.toMap(AuthEntity::getUserId, AuthEntity::getNickname));
+                .collect(Collectors.toMap(AuthEntity::getUserId, AuthEntity::getDisplayNickname));
     }
 
     @Override

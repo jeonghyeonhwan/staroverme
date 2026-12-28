@@ -6,6 +6,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import starsoverme.common.event.NotificationCreatedEvent;
+import starsoverme.domain.auth.entity.AuthEntity;
 import starsoverme.domain.auth.service.AuthService;
 import starsoverme.domain.follow.converter.FollowConverter;
 import starsoverme.domain.follow.dto.FollowResponse;
@@ -28,6 +29,10 @@ public class FollowService {
 
     @Transactional
     public void createFollow(Long fromUserId, Long toUserId) {
+        if (fromUserId == null) {
+            throw new BusinessException(ErrorCode.LOGIN_REQUIRED);
+        }
+
         if(fromUserId.equals(toUserId)){
             throw new BusinessException(ErrorCode.SELF_FOLLOW);
         }
@@ -36,8 +41,10 @@ public class FollowService {
             throw new BusinessException(ErrorCode.DUPLICATE_FOLLOW);
         }
 
-        if(authService.findById(toUserId).isEmpty()) {
-            throw new BusinessException(ErrorCode.NOT_FOUND_USER);
+        AuthEntity toUser = authService.findById(toUserId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_USER));
+        if (toUser.isWithdrawn()) {
+            throw new BusinessException(ErrorCode.WITHDRAWN);
         }
 
         FollowEntity followEntity = followConverter.toEntity(fromUserId, toUserId);
@@ -55,7 +62,7 @@ public class FollowService {
 
     @Transactional(readOnly = true)
     public List<FollowResponse> getFollowers(Long userId) {
-        List<FollowEntity> followList = followRepository.findByToUserIdOrderByFollowedAtDesc(userId);
+        List<FollowEntity> followList = followRepository.findFollowerList(userId);
 
         return followList.stream()
                 .map(followConverter::toFollowerResponse)
@@ -64,6 +71,10 @@ public class FollowService {
 
     @Transactional
     public void deleteFollow(Long fromUserId, Long toUserId) {
+        if (fromUserId == null) {
+            throw new BusinessException(ErrorCode.LOGIN_REQUIRED);
+        }
+
         FollowEntity follow = followRepository.findByFromUserIdAndToUserId(fromUserId, toUserId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_USER));
 

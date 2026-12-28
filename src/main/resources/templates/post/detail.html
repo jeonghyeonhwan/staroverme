@@ -16,7 +16,8 @@
 
 <main id="postDetail" class="post-page post-detail"
       th:data-post-id="${post.postId}"
-      th:data-writer-id="${post.writerId}">
+      th:data-writer-id="${post.writerId}"
+      th:data-following="${post.following}">
     <article class="post-main">
         <!-- ① 작성자 · 신고 / 수정 · 삭제 -->
         <div class="post-box post-writer">
@@ -30,8 +31,9 @@
                 <a class="post-button small" th:href="@{/posts/{id}/edit(id=${post.postId})}">수정</a>
                 <button id="deleteOpenButton" class="post-button small danger" type="button">삭제</button>
             </th:block>
-            <th:block th:unless="${post.owner}">
-                <button id="followButton" class="post-button small" type="button">팔로우</button>
+            <th:block th:unless="${post.owner or post.writerWithdrawn}">
+                <button id="followButton" class="post-button small" type="button"
+                        th:text="${post.following} ? '팔로잉' : '팔로우'">팔로우</button>
                 <button id="chatStartButton" class="post-button small" type="button">채팅</button>
             </th:block>
             <button id="reportOpenButton" class="post-button small" type="button" th:unless="${post.owner}">신고</button>

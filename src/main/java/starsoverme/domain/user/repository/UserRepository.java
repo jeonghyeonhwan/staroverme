@@ -48,8 +48,10 @@ public interface UserRepository extends JpaRepository<AuthEntity, Long> {
                            OR EXISTS (SELECT f FROM FollowEntity f
                                       WHERE f.toUserId = lp.user.userId
                                         AND f.fromUserId = u.userId))) AS likeCount,
-                   (SELECT COUNT(fr) FROM FollowEntity fr WHERE fr.toUserId = u.userId) AS followerCount,
-                   (SELECT COUNT(fg) FROM FollowEntity fg WHERE fg.fromUserId = u.userId) AS followingCount
+                   (SELECT COUNT(fr) FROM FollowEntity fr JOIN AuthEntity fu ON fu.userId = fr.fromUserId
+                    WHERE fr.toUserId = u.userId AND fu.status <> 'WITHDRAWN') AS followerCount,
+                   (SELECT COUNT(fg) FROM FollowEntity fg JOIN AuthEntity gu ON gu.userId = fg.toUserId
+                    WHERE fg.fromUserId = u.userId AND gu.status <> 'WITHDRAWN') AS followingCount
             FROM AuthEntity u
             WHERE u.userId = :userId
             """)
@@ -76,8 +78,10 @@ public interface UserRepository extends JpaRepository<AuthEntity, Long> {
                                       WHERE vf.toUserId = cp.user.userId
                                         AND vf.fromUserId = :loginUserId)
                            OR c.userId = :loginUserId)) AS commentCount,
-                   (SELECT COUNT(fr) FROM FollowEntity fr WHERE fr.toUserId = u.userId) AS followerCount,
-                   (SELECT COUNT(fg) FROM FollowEntity fg WHERE fg.fromUserId = u.userId) AS followingCount,
+                   (SELECT COUNT(fr) FROM FollowEntity fr JOIN AuthEntity fu ON fu.userId = fr.fromUserId
+                    WHERE fr.toUserId = u.userId AND fu.status <> 'WITHDRAWN') AS followerCount,
+                   (SELECT COUNT(fg) FROM FollowEntity fg JOIN AuthEntity gu ON gu.userId = fg.toUserId
+                    WHERE fg.fromUserId = u.userId AND gu.status <> 'WITHDRAWN') AS followingCount,
                    (SELECT COUNT(m) FROM FollowEntity m
                     WHERE m.toUserId = u.userId AND m.fromUserId = :loginUserId) AS myFollowCount
             FROM AuthEntity u
@@ -148,7 +152,7 @@ public interface UserRepository extends JpaRepository<AuthEntity, Long> {
             Pageable pageable
     );
 
-    // 팔로워 목록 (최근에 팔로우한 순) : 게시글 수는 로그인 회원이 볼 수 있는 글만 셈
+    // 팔로워 목록 (최근에 팔로우한 순, 탈퇴한 회원 제외) : 게시글 수는 로그인 회원이 볼 수 있는 글만 셈
     @Query("""
             SELECT u.userId AS userId, u.nickname AS nickname, u.profileImageUrl AS profileImageUrl,
                    u.status AS status,
@@ -162,7 +166,7 @@ public interface UserRepository extends JpaRepository<AuthEntity, Long> {
                    (SELECT COUNT(m) FROM FollowEntity m
                     WHERE m.toUserId = u.userId AND m.fromUserId = :loginUserId) AS myFollowCount
             FROM FollowEntity f JOIN AuthEntity u ON u.userId = f.fromUserId
-            WHERE f.toUserId = :userId
+            WHERE f.toUserId = :userId AND u.status <> 'WITHDRAWN'
             ORDER BY f.followedAt DESC, f.followId DESC
             """)
     Slice<FollowUser> findFollowerList(
@@ -173,7 +177,7 @@ public interface UserRepository extends JpaRepository<AuthEntity, Long> {
             Pageable pageable
     );
 
-    // 팔로잉 목록 (최근에 팔로우한 순) : 게시글 수는 로그인 회원이 볼 수 있는 글만 셈
+    // 팔로잉 목록 (최근에 팔로우한 순, 탈퇴한 회원 제외) : 게시글 수는 로그인 회원이 볼 수 있는 글만 셈
     @Query("""
             SELECT u.userId AS userId, u.nickname AS nickname, u.profileImageUrl AS profileImageUrl,
                    u.status AS status,
@@ -187,7 +191,7 @@ public interface UserRepository extends JpaRepository<AuthEntity, Long> {
                    (SELECT COUNT(m) FROM FollowEntity m
                     WHERE m.toUserId = u.userId AND m.fromUserId = :loginUserId) AS myFollowCount
             FROM FollowEntity f JOIN AuthEntity u ON u.userId = f.toUserId
-            WHERE f.fromUserId = :userId
+            WHERE f.fromUserId = :userId AND u.status <> 'WITHDRAWN'
             ORDER BY f.followedAt DESC, f.followId DESC
             """)
     Slice<FollowUser> findFollowingList(
