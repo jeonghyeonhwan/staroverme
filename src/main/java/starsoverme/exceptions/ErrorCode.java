@@ -10,6 +10,7 @@ public enum ErrorCode {
     INVALID_INPUT(HttpStatus.BAD_REQUEST, 1000, "입력값이 올바르지 않습니다."),
     DUPLICATE_EMAIL(HttpStatus.CONFLICT, 1001, "이미 가입된 이메일입니다."),
     DUPLICATE_NICKNAME(HttpStatus.CONFLICT, 1002, "이미 사용 중인 닉네임입니다."),
+    DATA_CONFLICT(HttpStatus.CONFLICT, 1003, "이미 처리되었거나 저장할 수 없는 요청입니다. 새로고침한 뒤 다시 시도해 주세요."),
     NOT_FOUND_USER(HttpStatus.NOT_FOUND, 1010, "존재하지 않는 회원입니다."),
     BAD_PASSWORD(HttpStatus.BAD_REQUEST, 1011, "비밀번호가 틀립니다."),
     WITHDRAWN(HttpStatus.FORBIDDEN, 1012, "회원은 탈퇴 상태입니다."),

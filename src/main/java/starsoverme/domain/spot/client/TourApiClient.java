@@ -52,8 +52,11 @@ public class TourApiClient {
             return List.of();
         }
 
-        Map<String, Object> body = (Map<String, Object>) response.get("response");
-        Map<String, Object> bodyMap = (Map<String, Object>) body.get("body");
+        // 오류 응답에는 response나 body가 없을 수 있음
+        if (!(response.get("response") instanceof Map<?, ?> body)
+                || !(body.get("body") instanceof Map<?, ?> bodyMap)) {
+            return List.of();
+        }
         Object itemsObject = bodyMap.get("items");
 
         if (!(itemsObject instanceof Map)) {
@@ -95,16 +98,19 @@ public class TourApiClient {
             return null;
         }
 
-        Map body = (Map) ((Map) response.get("response")).get("body");
-        Map items = (Map) body.get("items");
-        if (items == null) {
+        if (!(response.get("response") instanceof Map<?, ?> responseMap)
+                || !(responseMap.get("body") instanceof Map<?, ?> body)
+                || !(body.get("items") instanceof Map<?, ?> items)) {
             return null;
         }
 
         Object item = items.get("item");
-        Map detail = item instanceof List<?> list
-                ? (Map) list.get(0)
-                : (Map) item;
+        if (item instanceof List<?> list) {
+            item = list.isEmpty() ? null : list.get(0);
+        }
+        if (!(item instanceof Map<?, ?> detail)) {
+            return null;
+        }
 
         Object overview = detail.get("overview");
         return overview == null ? null : String.valueOf(overview);

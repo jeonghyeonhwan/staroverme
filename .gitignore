@@ -39,3 +39,4 @@ build/
 uploads/
 .DS_Store
 /src/main/resources/static/images/
+/docs/db/temp.sql

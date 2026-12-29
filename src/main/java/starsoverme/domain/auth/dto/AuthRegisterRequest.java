@@ -1,6 +1,8 @@
 package starsoverme.domain.auth.dto;
 // 작성자 : 박도영, 작성일 : 2026-12-19, 수정일 : 2026-12-20
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -9,6 +11,8 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
+
+import java.nio.charset.StandardCharsets;
 
 @NoArgsConstructor
 @AllArgsConstructor
@@ -32,4 +36,13 @@ public class AuthRegisterRequest {
     @NotBlank(message = "닉네임을 입력해주세요.")
     @Size(min = 2, max = 12, message = "닉네임은 2~12자로 입력해주세요.")
     private String nickname;
+
+    // 한글은 한 글자가 3바이트라서 72자 이하여도 72바이트를 넘을 수 있음
+    @JsonIgnore
+    @AssertTrue(message = "비밀번호가 너무 깁니다. 한글은 영문보다 길게 계산됩니다.")
+    public boolean isPasswordWithinByteLimit() {
+        // 72자를 넘는 경우는 위의 @Pattern 이 거절
+        return password == null || password.length() > 72
+                || password.getBytes(StandardCharsets.UTF_8).length <= 72;
+    }
 }

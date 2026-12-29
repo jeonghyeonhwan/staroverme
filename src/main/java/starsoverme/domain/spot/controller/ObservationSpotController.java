@@ -2,6 +2,7 @@ package starsoverme.domain.spot.controller;
 
 import io.swagger.v3.oas.annotations.Parameter;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import starsoverme.domain.spot.dto.NearbyPostResponse;
@@ -24,6 +25,7 @@ public class ObservationSpotController {
         return observationSpotService.getObservationSpotList(regionId);
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/collect")
     public Map<String, Integer> collectObservationSpots() {
         int savedCount = observationSpotService.collectObservationSpots();

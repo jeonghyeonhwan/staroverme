@@ -522,7 +522,7 @@
             codeInput.value = "";
         }
         if (state === "sent") {
-            FieldMsg.show("passwordCode", "가입한 이메일로 인증 메일을 보냈습니다. 메일이 없으면 스팸함도 확인해 주세요.", "");
+            FieldMsg.show("passwordCode", "메일을 요청했습니다. 1분 안에 오지 않으면 재전송해 주세요.", "");
         } else if (state === "verified") {
             FieldMsg.show("passwordCode", "이메일 인증이 완료되었습니다.", "success");
         } else {
