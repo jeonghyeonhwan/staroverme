@@ -12,6 +12,7 @@ import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 import starsoverme.common.event.NotificationCreatedEvent;
+import starsoverme.domain.admin.dto.ReportResult;
 import starsoverme.domain.astro.service.AstroEventService;
 import starsoverme.domain.auth.entity.AuthEntity;
 import starsoverme.domain.auth.service.AuthService;
@@ -20,6 +21,9 @@ import starsoverme.domain.notification.dto.NotificationResponse;
 import starsoverme.domain.notification.entity.Notification;
 import starsoverme.domain.notification.repository.NotificationRepository;
 import starsoverme.domain.notification.type.NotificationType;
+import starsoverme.domain.post.entity.PostEntity;
+import starsoverme.domain.report.entity.ReportEntity;
+import starsoverme.domain.report.repository.ReportRepository;
 import starsoverme.exceptions.BusinessException;
 import starsoverme.exceptions.ErrorCode;
 
@@ -31,6 +35,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -50,6 +55,8 @@ class NotificationServiceTest {
     AuthService authService;
     @Mock
     AstroEventService astroEventService;
+    @Mock
+    ReportRepository reportRepository;
     @Spy
     NotificationConverter notificationConverter;    // 의존성이 없어 진짜 객체로 문구까지 확인
     @InjectMocks
@@ -117,6 +124,26 @@ class NotificationServiceTest {
         // then
         assertThat(publishedResponse().getMessage())
                 .isEqualTo("7일 뒤(1월 4일) 사분의자리 유성우 극대 현상이 있습니다.");
+    }
+
+    @Test
+    @DisplayName("생성 : 신고 처리 알림은 관리자가 작성한 안내 메시지로 발행한다")
+    void create_report() {
+        // given : % 가 들어가도 그대로 표시되는지 함께 확인
+        givenReceiver(true, true, true);
+        ReportEntity report = reportOf(5L, "100% 확인 후 삭제했습니다.");
+        given(reportRepository.findByReporter_UserIdAndPost_PostIdIn(RECEIVER_ID, List.of(5L)))
+                .willReturn(List.of(report));
+
+        // when
+        notificationService.create(NotificationCreatedEvent.builder()
+                .receiverId(RECEIVER_ID)
+                .targetId(5L)
+                .type(NotificationType.REPORT)
+                .build());
+
+        // then
+        assertThat(publishedResponse().getMessage()).isEqualTo("[server] 신고된 게시글이 삭제되었습니다.\n처리 상세내용 : 100% 확인 후 삭제했습니다.");
     }
 
     // 해당 설정 하나만 끄고 나머지는 켜서, 타입이 올바른 설정을 보는지 확인
@@ -225,7 +252,7 @@ class NotificationServiceTest {
                 .containsExactly(
                         "회원2님이 회원님을 팔로우합니다.",
                         "알 수 없음님이 댓글을 남겼습니다.",
-                        "신고 처리 결과가 등록되었습니다.");
+                        "[server] 신고된 게시글이 삭제되었습니다.");
     }
 
     @Test
@@ -245,6 +272,28 @@ class NotificationServiceTest {
                 .containsExactly(
                         "내일(1월 4일) 사분의자리 유성우 극대 현상이 있습니다.",
                         "내일 천문 현상이 있습니다.");
+    }
+
+    @Test
+    @DisplayName("목록 : 신고 처리 알림은 게시글별 안내 메시지를 표시하고, 메시지가 비어 있으면 상세내용 없이 표시한다")
+    void getNotifications_report() {
+        // given
+        given(notificationRepository.findByReceiverIdOrderByNotificationIdDesc(RECEIVER_ID))
+                .willReturn(List.of(reportNotificationOf(5L), reportNotificationOf(6L)));
+        ReportEntity report = reportOf(5L, "삭제 조치했습니다.");
+        ReportEntity blankReport = ReportEntity.builder().build();
+        blankReport.completeReportProcess(" ", ReportResult.DELETE);
+        given(reportRepository.findByReporter_UserIdAndPost_PostIdIn(RECEIVER_ID, List.of(5L, 6L)))
+                .willReturn(List.of(report, blankReport));
+
+        // when
+        List<NotificationResponse> result = notificationService.getNotifications(RECEIVER_ID);
+
+        // then
+        assertThat(result).extracting(NotificationResponse::getMessage)
+                .containsExactly(
+                        "[server] 신고된 게시글이 삭제되었습니다.\n처리 상세내용 : 삭제 조치했습니다.",
+                        "[server] 신고된 게시글이 삭제되었습니다.");
     }
 
     @Test
@@ -376,6 +425,22 @@ class NotificationServiceTest {
                 .targetId(eventId)
                 .type(NotificationType.ASTRO_DAY_BEFORE)
                 .build();
+    }
+
+    private Notification reportNotificationOf(Long postId) {
+        return Notification.builder()
+                .receiverId(RECEIVER_ID)
+                .targetId(postId)
+                .type(NotificationType.REPORT)
+                .build();
+    }
+
+    private ReportEntity reportOf(Long postId, String message) {
+        PostEntity post = mock(PostEntity.class);
+        given(post.getPostId()).willReturn(postId);
+        ReportEntity report = ReportEntity.builder().post(post).build();
+        report.completeReportProcess(message, ReportResult.DELETE);
+        return report;
     }
 
     private Notification savedNotification() {
