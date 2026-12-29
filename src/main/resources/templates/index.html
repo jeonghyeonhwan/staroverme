@@ -37,7 +37,22 @@
             <section class="observation-index">
                 <div class="section-heading">
                     <h2>오늘의 관측 지수</h2>
-                    <button type="button">산출 기준</button>
+                    <button type="button" popovertarget="scoreGuide">산출 기준</button>
+                </div>
+                <!-- 산출 기준 팝오버 : 배점은 ObservationIndexCalculator 와 같아야 함 -->
+                <div id="scoreGuide" class="score-guide" popover>
+                    <h3>관측지수 산출 기준</h3>
+                    <p>별을 보기 좋은 정도를 100점 만점으로 계산합니다. 구름, 빛, 습도, 먼지가 적고 달이 어두울수록 점수가 높습니다.</p>
+                    <ul>
+                        <li><span>구름량</span><meter max="30" value="30"></meter><strong>30</strong></li>
+                        <li><span>광공해</span><meter max="30" value="20"></meter><strong>20</strong></li>
+                        <li><span>월령</span><meter max="30" value="15"></meter><strong>15</strong></li>
+                        <li><span>강수확률</span><meter max="30" value="15"></meter><strong>15</strong></li>
+                        <li><span>습도</span><meter max="30" value="10"></meter><strong>10</strong></li>
+                        <li><span>미세먼지</span><meter max="30" value="5"></meter><strong>5</strong></li>
+                        <li><span>초미세먼지</span><meter max="30" value="5"></meter><strong>5</strong></li>
+                    </ul>
+                    <p>강수확률이 60% 이상이면 최대 20점으로 제한하고, 일부 정보가 없으면 그 항목을 빼고 계산합니다.</p>
                 </div>
                 <div id="observationIndex"></div>
             </section>

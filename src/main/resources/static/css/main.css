@@ -52,5 +52,18 @@
 .dipper-grade.good { fill:#6fdc9a; }
 .dipper-grade.normal { fill:#ffd27a; }
 .dipper-grade.bad { fill:#ff8a80; }
+.score-guide { width:320px; max-width:calc(100vw - 36px); box-sizing:border-box; padding:18px 20px; border:0; border-radius:18px; background:#fff; color:#59627f; box-shadow:0 16px 40px rgba(32,39,67,.28); }
+@supports (position-area:bottom) { .score-guide { inset:auto; margin:8px 0; position-area:bottom span-left; position-try-fallbacks:flip-block; } }
+.score-guide h3 { margin:0 0 8px; font-size:16px; color:#202743; }
+.score-guide p { margin:0; font-size:13px; line-height:1.5; word-break:keep-all; }
+.score-guide ul { margin:14px 0; padding:0; list-style:none; }
+.score-guide li { display:grid; grid-template-columns:70px 1fr 22px; align-items:center; gap:8px; padding:4px 0; font-size:13px; }
+.score-guide li strong { color:#202743; text-align:right; }
+.score-guide meter { width:100%; height:12px; border:0; border-radius:4px; background:#eef1f8; appearance:none; }
+.score-guide meter::-webkit-meter-bar { height:12px; border:0; border-radius:4px; background:#eef1f8; }
+.score-guide meter::-webkit-meter-optimum-value { border-radius:4px; background:#4b3da8; }
+.score-guide meter::-moz-meter-bar { border-radius:4px; background:#4b3da8; }
+.score-guide li:nth-child(-n+2) meter::-webkit-meter-optimum-value { background:#f3c14f; }
+.score-guide li:nth-child(-n+2) meter::-moz-meter-bar { background:#f3c14f; }
 @media (max-width:1000px){ .main-top,.main-bottom{grid-template-columns:1fr}.popular-post-list{grid-template-columns:repeat(2,1fr)} }
 @media (max-width:640px){ .main-page{padding:0 18px 44px}.main-map{min-height:380px}.popular-post-list{grid-template-columns:1fr} }
