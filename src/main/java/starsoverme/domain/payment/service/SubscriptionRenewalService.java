@@ -4,6 +4,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
+import starsoverme.domain.auth.entity.AuthEntity;
+import starsoverme.domain.auth.repository.AuthRepository;
 import starsoverme.domain.payment.client.TossPaymentClient;
 import starsoverme.domain.payment.dto.BillingPaymentRequest;
 import starsoverme.domain.payment.dto.BillingPaymentResponse;
@@ -32,12 +34,22 @@ public class SubscriptionRenewalService {
     private final SubscriptionRepository subscriptionRepository;
     private final SubscriptionService subscriptionService;
     private final PaymentService paymentService;
+    private final AuthRepository authRepository;   // 회원의 탈퇴 여부를 확인할 때 사용
 
     public void renewSubscription(Long subscriptionId) {
         // 목록을 조회한 뒤에 해지했을 수 있어서 한 번 더 확인
         SubscriptionEntity subscription = subscriptionRepository.findById(subscriptionId).orElseThrow();
         if (subscription.getStatus() != SubscriptionStatus.ACTIVE || !subscription.isAutoRenewal()) {
             return;
+        }
+        // 구독한 회원을 조회
+        AuthEntity user = authRepository.findById(subscription.getUserId()).orElseThrow();
+        // 탈퇴한 회원이면 결제하지 않고 자동 갱신을 끔
+        if (user.isWithdrawn()) {
+            subscription.cancelAutoRenewal();
+            subscriptionRepository.save(subscription);   // 이 메서드에는 @Transactional이 없어서 직접 저장해야 함
+            log.warn("[자동 갱신 중단] 탈퇴한 회원 : subscriptionId={}", subscriptionId);
+            return;   // 여기서 끝나므로 토스에 결제를 요청하지 않음
         }
         BillingKeyEntity billingKey = billingKeyRepository.findById(subscription.getBillingKeyId()).orElseThrow();
 
