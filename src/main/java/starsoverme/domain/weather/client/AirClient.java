@@ -53,7 +53,8 @@ public class AirClient {
             throw new BusinessException(ErrorCode.WEATHER_API_ERROR);
         }
 
-        if (result == null || result.response() == null || result.response().body() == null) {
+        if (result == null || result.response() == null || result.response().body() == null
+                || result.response().body().items() == null) {
             log.error("[에어코리아 API] 빈 응답");
             throw new BusinessException(ErrorCode.WEATHER_API_ERROR);
         }

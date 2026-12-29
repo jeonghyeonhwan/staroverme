@@ -2,6 +2,8 @@ package starsoverme.config.security;
 // 작성자 : 박도영, 작성일 : 2026-12-19, 수정일 : 2026-12-20
 
 import jakarta.servlet.DispatcherType;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -13,9 +15,12 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.util.UriUtils;
 import starsoverme.domain.auth.repository.RefreshTokenRepository;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 
 @Configuration
 @EnableMethodSecurity
@@ -74,9 +79,37 @@ public class SecurityConfig {
                         .anyRequest().authenticated()   // 나머지 요청 = 인증 필요
                 ).addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
                 .exceptionHandling(e -> e
-                        .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))    // 비로그인 → 401
-                        .accessDeniedHandler((request, response, ex) -> response.sendRedirect("/"))); // 관리자 아님 → 메인;
+                        .authenticationEntryPoint((request, response, ex) -> handleGuest(request, response))    // 비로그인
+                        .accessDeniedHandler((request, response, ex) -> handleForbidden(request, response))); // 관리자 아님
         return http.build();
+    }
+
+    // 비로그인 : 화면은 로그인으로 이동(로그인하면 원래 화면으로), API는 401
+    private void handleGuest(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        String accept = request.getHeader("Accept");
+        boolean page = HttpMethod.GET.matches(request.getMethod())
+                && !isApi(request)
+                && accept != null && accept.contains("text/html");
+        if (!page) {
+            response.setStatus(HttpStatus.UNAUTHORIZED.value());
+            return;
+        }
+        String query = request.getQueryString();
+        String path = request.getRequestURI() + (query == null ? "" : "?" + query);
+        response.sendRedirect("/login?redirect=" + UriUtils.encode(path, StandardCharsets.UTF_8));
+    }
+
+    // 권한 없음 : 화면은 메인으로 이동, API는 403 (이동시키면 화면에서 성공으로 착각함)
+    private void handleForbidden(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        if (isApi(request)) {
+            response.setStatus(HttpStatus.FORBIDDEN.value());
+            return;
+        }
+        response.sendRedirect("/");
+    }
+
+    private boolean isApi(HttpServletRequest request) {
+        return request.getRequestURI().startsWith("/api/");
     }
 
 }

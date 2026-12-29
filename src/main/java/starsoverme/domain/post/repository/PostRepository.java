@@ -1,8 +1,10 @@
 package starsoverme.domain.post.repository;
 
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -16,6 +18,11 @@ public interface PostRepository extends JpaRepository<PostEntity, Long> {
 
     // 삭제되지 않은 게시글 조회
     Optional<PostEntity> findByPostIdAndStatus(Long postId, PostStatus status);
+
+    // 다른 요청이 동시에 바꾸지 못하게 잠그고 조회
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT p FROM PostEntity p WHERE p.postId = :postId")
+    Optional<PostEntity> findByIdForUpdate(@Param("postId") Long postId);
 
     // 조회수 1 증가 (동시에 조회해도 빠지지 않도록 DB에서 계산)
     @Modifying

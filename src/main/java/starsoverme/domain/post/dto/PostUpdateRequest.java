@@ -24,6 +24,7 @@ public class PostUpdateRequest {
     private String title;
 
     @NotBlank(message = "설명을 입력해 주세요.")
+    @Size(max = 20000, message = "설명은 20,000자 이하로 입력해 주세요.")
     private String content;
 
     @NotNull(message = "공개 범위를 선택해 주세요.")

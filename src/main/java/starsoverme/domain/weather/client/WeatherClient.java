@@ -80,7 +80,12 @@ public class WeatherClient {
             throw new BusinessException(ErrorCode.WEATHER_API_ERROR);
         }
 
-        return result.response().body().items().item();
+        ForecastResponse.Body body = result.response().body();
+        if (body == null || body.items() == null || body.items().item() == null) {
+            log.error("[기상청 API] 예보 목록이 없는 응답");
+            throw new BusinessException(ErrorCode.WEATHER_API_ERROR);
+        }
+        return body.items().item();
     }
 
     // 가장 최근 발표 시각 (02, 05, 08, 11, 14, 17, 20, 23시), 발표 후 15분은 지나야 조회
