@@ -92,6 +92,13 @@ public class SubscriptionService {
             throw new BusinessException(ErrorCode.LOGIN_REQUIRED);
         }
 
+        // 탈퇴 전에 받은 토큰이 남아 있을 수 있어서 회원 상태를 DB에서 확인
+        AuthEntity user = authRepository.findById(userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_USER));
+        if (user.isWithdrawn()) {
+            throw new BusinessException(ErrorCode.WITHDRAWN);
+        }
+
         // 만료일이 지난 구독은 제외 : 만료 처리가 되기 전이라 아직 ACTIVE일 수 있음
         SubscriptionEntity subscription = subscriptionRepository
                 .findFirstByUserIdAndStatusOrderByExpiresAtDesc(userId, SubscriptionStatus.ACTIVE)

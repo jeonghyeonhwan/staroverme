@@ -95,6 +95,9 @@ public class PaymentService {
         // 돌아온 고객키가 로그인한 회원의 것인지 확인
         AuthEntity user = authRepository.findById(userId)
                                         .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_USER));
+        if (user.isWithdrawn()) {
+            throw new BusinessException(ErrorCode.WITHDRAWN);
+        }
         if (!request.getCustomerKey().equals(user.getCustomerKey())) {
             throw new BusinessException(ErrorCode.CUSTOMER_KEY_MISMATCH);
         }
