@@ -17,4 +17,10 @@ public class AdminViewController {
     public String reports() {
         return "admin/reports";
     }
+
+    // API 관리 화면 (스케줄러 작업 직접 실행)
+    @GetMapping("/admin/apis")
+    public String apis() {
+        return "admin/apis";
+    }
 }

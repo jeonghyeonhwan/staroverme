@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<!-- API 관리 : 스케줄러로 도는 작업을 관리자가 직접 실행 -->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>API 관리 - Stars over me</title>
+    <!-- 관리자 공통 모양(사이드바, 표, 버튼)은 reports.css 사용 -->
+    <link rel="stylesheet" th:href="@{/css/admin/reports.css}">
+</head>
+<body>
+
+<aside class="side">
+    <p class="side__logo">☆ 관리자</p>
+    <p class="side__sub">Stars over me</p>
+    <nav class="side__menu">
+        <a class="side__item" href="/admin/users">회원 관리</a>
+        <a class="side__item" href="/admin/reports">
+            신고 게시글 관리 <span class="side__badge" id="pendingBadge" hidden></span>
+        </a>
+        <a class="side__item side__item--active" href="/admin/apis" aria-current="page">API 관리</a>
+    </nav>
+    <a class="side__back" href="/">서비스로 돌아가기 ›</a>
+</aside>
+
+<main class="main">
+    <h1 class="main__title">API 관리</h1>
+
+    <section class="panel">
+        <h2 class="panel__title">스케줄러 API</h2>
+        <div class="panel__scroll">
+            <table class="table">
+                <thead>
+                <tr>
+                    <th>이름</th>
+                    <th>자동 실행</th>
+                    <th>실행</th>
+                    <th>결과</th>
+                </tr>
+                </thead>
+                <!-- API 추가 : tr 을 복사하고 data-url 만 바꾸면 됨 (POST, 관리자 권한 API) -->
+                <tbody id="apiBody">
+                <tr data-url="/api/observation-index/calculate">
+                    <td class="table__reason">
+                        <strong>관측 지수 산정</strong><br>
+                        <code>POST /api/observation-index/calculate</code><br>
+                        저장된 날씨로 모든 지역의 점수를 다시 계산합니다.
+                        밤(20시~새벽 4시)에는 관심 관측지 알림도 함께 발송됩니다.
+                    </td>
+                    <td>2시 40분부터 3시간마다</td>
+                    <td><button type="button" class="btn btn--sm" aria-label="관측 지수 산정 실행">실행</button></td>
+                    <td class="table__reason" role="status">-</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+
+<script th:src="@{/js/common/auth/api.js}"></script>
+<script th:src="@{/js/admin/apis.js}"></script>
+</body>
+</html>
