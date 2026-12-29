@@ -155,7 +155,7 @@
             confirmCodeBtn.disabled = false;
             codeField.classList.remove("hidden");
             FieldMsg.clear("email");
-            FieldMsg.show("emailCode", "인증 메일을 보냈습니다. 메일이 없으면 스팸함도 확인해 주세요.", "");
+            FieldMsg.show("emailCode", "메일을 요청했습니다. 1분 안에 오지 않으면 재전송해 주세요.", "");
             startTimer();
             codeInput.focus();
         } catch (err) {

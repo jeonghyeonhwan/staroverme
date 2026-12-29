@@ -72,6 +72,13 @@ class AuthRequestValidationTest {
     }
 
     @Test
+    @DisplayName("가입 비밀번호 : 72자 이하여도 72바이트를 넘으면 거절한다")
+    void passwordMaxByte() {
+        assertThat(findInvalidFields(new AuthRegisterRequest(EMAIL, "가".repeat(23) + "ab1", NICKNAME))).isEmpty();
+        assertThat(findInvalidFields(new AuthRegisterRequest(EMAIL, "가".repeat(24) + "a1", NICKNAME))).hasSize(1);
+    }
+
+    @Test
     @DisplayName("닉네임 : 2~12자만 허용한다")
     void nicknameLength() {
         assertThat(findInvalidFields(new AuthRegisterRequest(EMAIL, PASSWORD, "별"))).containsOnly("nickname");

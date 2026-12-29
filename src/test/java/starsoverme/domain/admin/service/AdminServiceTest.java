@@ -8,6 +8,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.test.util.ReflectionTestUtils;
 import starsoverme.common.event.NotificationCreatedEvent;
 import starsoverme.domain.admin.dto.PostReportProcessRequest;
 import starsoverme.domain.admin.dto.ReportResult;
@@ -57,8 +58,9 @@ class AdminServiceTest {
         // given
         AuthEntity reporter = mock(AuthEntity.class);
         given(reporter.getUserId()).willReturn(REPORTER_ID);
-        PostEntity post = PostEntity.builder().build();
+        PostEntity post = postOf(POST_ID);
         ReportEntity report = givenReport(post, reporter);
+        report.startReportProcess();
         given(postRepository.findById(POST_ID)).willReturn(Optional.of(post));
 
         // when
@@ -81,8 +83,9 @@ class AdminServiceTest {
     @DisplayName("신고 처리 : KEEP 이면 처리 완료만 하고 게시글 삭제와 알림 발행은 하지 않는다")
     void processReport_keep() {
         // given
-        PostEntity post = PostEntity.builder().build();
+        PostEntity post = postOf(POST_ID);
         ReportEntity report = givenReport(post, mock(AuthEntity.class));
+        report.startReportProcess();
 
         // when
         adminService.processReport(requestOf(ReportResult.KEEP), REPORT_ID);
@@ -106,6 +109,12 @@ class AdminServiceTest {
                 .extracting("errorCode")
                 .isEqualTo(ErrorCode.ALREADY_REPORT_DONE);
         verifyNoInteractions(postRepository, publisher);
+    }
+
+    private PostEntity postOf(Long postId) {
+        PostEntity post = PostEntity.builder().build();
+        ReflectionTestUtils.setField(post, "postId", postId);
+        return post;
     }
 
     private ReportEntity givenReport(PostEntity post, AuthEntity reporter) {

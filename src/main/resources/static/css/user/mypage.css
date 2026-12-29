@@ -1,13 +1,9 @@
-/* 작성자 : 박도영, 작성일 : 2026-12-23 */
-/* SCR-05 마이페이지 : 공통 모양은 post.css, 여기는 마이페이지 전용 */
-
-/* ---------- ① 프로필 ---------- */
 .mypage-profile {
     padding: 20px 24px;
     display: flex;
     align-items: center;
     gap: 24px;
-    border: 1px solid #191919;
+    border: 1px solid #26305e;
     border-radius: 10px;
 }
 
@@ -16,9 +12,9 @@
     height: 88px;
     flex: 0 0 88px;
     overflow: hidden;
-    border: 1px solid #777777;
+    border: 1px solid #7b84a3;
     border-radius: 50%;
-    background: #dddddd;
+    background: #e7ebf4;
 }
 
 .mypage-avatar img {
@@ -42,12 +38,6 @@
     overflow-wrap: anywhere;
 }
 
-.mypage-email {
-    color: #666666;
-    font-size: 14px;
-    overflow-wrap: anywhere;
-}
-
 .mypage-counts {
     margin: 16px 0 0;
     display: flex;
@@ -56,33 +46,31 @@
     font-size: 14px;
 }
 
-/* ---------- ② 탭 ---------- */
 .mypage-tabs {
     margin: 20px 0 16px;
     display: flex;
     overflow-x: auto;
-    border-bottom: 1px solid #cccccc;
+    border-bottom: 1px solid #dfe5f2;
 }
 
 .mypage-tabs a {
     padding: 12px 18px;
     border-bottom: 3px solid transparent;
-    color: #666666;
+    color: #68718f;
     font-size: 15px;
     white-space: nowrap;
 }
 
 .mypage-tabs a:hover {
-    color: #191919;
+    color: #26305e;
 }
 
 .mypage-tabs a[aria-current] {
-    border-bottom-color: #191919;
-    color: #191919;
+    border-bottom-color: #26305e;
+    color: #26305e;
     font-weight: 700;
 }
 
-/* ---------- ③ 게시글 카드 ---------- */
 .mypage-card-list {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -107,7 +95,7 @@
     width: 34px;
     height: 26px;
     margin-left: auto;
-    border: 1px solid #999999;
+    border: 1px solid #aab2c8;
     border-radius: 6px;
     background: #ffffff;
     line-height: 20px;
@@ -123,7 +111,7 @@
 .mypage-menu-list {
     margin-top: 4px;
     overflow: hidden;
-    border: 1px solid #cccccc;
+    border: 1px solid #dfe5f2;
     border-radius: 7px;
     background: #ffffff;
 }
@@ -145,18 +133,17 @@
 
 .mypage-menu-list a:hover,
 .mypage-menu-list button:hover {
-    background: #f3f3f3;
+    background: #eef1f8;
 }
 
-/* ---------- 내 댓글 ---------- */
 .mypage-comment {
     padding: 16px 4px;
     display: block;
-    border-bottom: 1px solid #dddddd;
+    border-bottom: 1px solid #e7ebf4;
 }
 
 .mypage-comment:hover {
-    background: #f8f8f8;
+    background: #f8f9fd;
 }
 
 .mypage-comment p {
@@ -170,7 +157,7 @@
     display: flex;
     justify-content: space-between;
     gap: 16px;
-    color: #777777;
+    color: #7b84a3;
     font-size: 13px;
 }
 
@@ -184,7 +171,6 @@
     flex: none;
 }
 
-/* ---------- 설정 ---------- */
 .mypage-settings {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -209,7 +195,6 @@
     margin-bottom: 0;
 }
 
-/* 화면에서는 숨기되 키보드로는 고를 수 있게 둠 */
 .mypage-file {
     position: relative;
 }
@@ -222,27 +207,13 @@
 }
 
 .mypage-file:focus-within {
-    outline: 2px solid #191919;
+    outline: 2px solid #26305e;
     outline-offset: 2px;
 }
 
 .mypage-input-row {
     display: flex;
     gap: 8px;
-}
-
-/* 비밀번호 변경 : 이메일 인증 */
-.mypage-code-send {
-    width: 100%;
-}
-
-.mypage-input-row:not([hidden]) + .mypage-code-send {
-    margin-top: 8px;
-}
-
-.mypage-code-timer {
-    margin-left: 6px;
-    color: #d93025;
 }
 
 .mypage-row {
@@ -277,7 +248,7 @@
 }
 
 .mypage-switch:checked {
-    background: #191919;
+    background: #26305e;
 }
 
 .mypage-switch:checked::before {
@@ -285,7 +256,7 @@
 }
 
 .mypage-switch:focus-visible {
-    outline: 2px solid #191919;
+    outline: 2px solid #26305e;
     outline-offset: 2px;
 }
 
@@ -304,7 +275,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    color: #666666;
+    color: #68718f;
     font-size: 13px;
 }
 
@@ -321,12 +292,11 @@
 
 .mypage-guide {
     margin: 0 0 16px;
-    color: #555555;
+    color: #59627f;
     font-size: 14px;
     line-height: 1.6;
 }
 
-/* ---------- 반응형 ---------- */
 @media (max-width: 1000px) {
     .mypage-card-list {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -352,3 +322,5 @@
         font-size: 14px;
     }
 }
+.mypage-profile { border-color: #e7ebf4; border-radius: 20px; background: #fff; box-shadow: 0 14px 34px rgba(32,39,67,.09); }
+.mypage-tabs { border-bottom-color: #e7ebf4; }
