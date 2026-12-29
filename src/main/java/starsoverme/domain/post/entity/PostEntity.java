@@ -15,12 +15,14 @@ import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.DynamicUpdate;
 import starsoverme.domain.auth.entity.AuthEntity;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
+@DynamicUpdate  // 바뀐 컬럼만 수정 (글 수정 중에 늘어난 좋아요·조회수를 덮어쓰지 않도록)
 @Table(name = "post")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)

@@ -1,4 +1,8 @@
 spring:
+  # 오류 응답에 내부 코드 정보(stack trace)를 넣지 않음
+  web:
+    error:
+      include-stacktrace: never
   application:
     name: starsoverme
   config:

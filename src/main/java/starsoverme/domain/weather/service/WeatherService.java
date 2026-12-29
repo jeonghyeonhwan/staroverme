@@ -59,9 +59,9 @@ public class WeatherService {
                 collectCloud(region);
                 collectAir(region);
                 log.info("[날씨 수집] {} 완료", region.getRegionName());
-            } catch (BusinessException e) {
+            } catch (RuntimeException e) {
                 // 한 지역이 실패해도 나머지는 계속 (실패한 지역은 전에 저장한 값 유지)
-                log.error("[날씨 수집] {} 실패", region.getRegionName());
+                log.error("[날씨 수집] {} 실패 : {}", region.getRegionName(), e.getClass().getSimpleName());
             }
         }
     }
