@@ -12,6 +12,29 @@
     margin-top: 70px;
 }
 
+/* 로고 (메인 화면 링크) */
+.auth__logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: fit-content;
+    margin: 0 auto 28px;
+    font-size: 28px;
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -.03em;
+    white-space: nowrap;
+    color: var(--color-primary);
+}
+
+.auth__logo-star {
+    flex-shrink: 0;
+    width: 30px;
+    height: 30px;
+    fill: currentColor;
+}
+
 .auth__title {
     margin: 0 0 8px;
     font-size: 24px;
