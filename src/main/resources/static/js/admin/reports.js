@@ -18,7 +18,7 @@
         {title: "신고 번호", text: r => r.reportId ?? "-", sort: "reportId"},
         {title: "대상 게시글", text: postLabel, link: postLink, sort: "post.title"},
         {title: "신고 사유", text: r => r.reason ?? "-", className: "table__reason", sort: "reason"},
-        {title: "신고자", text: reporterLabel, sort: "reporter.userId"},
+        {title: "신고자", text: reporterLabel, sort: "reporter.nickname"},
         {title: "신고일", text: r => formatDate(r.reportedAt), sort: "reportedAt"},
         {title: "처리일", text: r => formatDate(r.processedAt), tabs: ["", "DONE"], sort: "processedAt"},
         {title: "처리 상태", text: r => STATUS_LABELS[r.status] ?? "-", statusColor: true, sort: "status"}
@@ -59,10 +59,9 @@
         return report.post ? "/posts/" + report.post : null;
     }
 
-    // TODO BE 응답에 신고자 닉네임이 추가되면 번호 대신 표시
-
+    // 신고자 닉네임 (닉네임이 없으면 번호로 표시)
     function reporterLabel(report) {
-        return "회원 #" + report.reporterId;
+        return report.reporterNickname ?? "회원 #" + report.reporterId;
     }
 
     // "2026-12-10T09:00:00" → "2026.12.10"
