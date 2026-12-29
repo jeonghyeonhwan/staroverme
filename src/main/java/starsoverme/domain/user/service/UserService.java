@@ -47,6 +47,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class UserService {
     private static final int PAGE_SIZE = 12;
+    private static final int MAX_PAGE = 1_000_000;    // 너무 큰 페이지 번호는 조회 위치가 int 범위를 넘어 오류가 남
 
     private final UserRepository userRepository;
     private final PostPhotoRepository postPhotoRepository;
@@ -89,7 +90,7 @@ public class UserService {
                 loginUserId,
                 PostStatus.NORMAL,
                 PostVisibility.PUBLIC,
-                PageRequest.of(Math.max(page, 0), PAGE_SIZE)
+                PageRequest.of(Math.clamp(page, 0, MAX_PAGE), PAGE_SIZE)
         ));
     }
 
@@ -113,7 +114,7 @@ public class UserService {
     @Transactional(readOnly = true)
     public UserPostListResponse getUserPostList(Long userId, Long loginUserId, int page) {
         Pageable pageable = PageRequest.of(
-                Math.max(page, 0), PAGE_SIZE, Sort.by(Sort.Direction.DESC, "createdAt", "postId"));
+                Math.clamp(page, 0, MAX_PAGE), PAGE_SIZE, Sort.by(Sort.Direction.DESC, "createdAt", "postId"));
         return toPostListResponse(userRepository.findPostList(
                 userId, loginUserId, PostStatus.NORMAL, PostVisibility.PUBLIC, pageable));
     }
@@ -127,7 +128,7 @@ public class UserService {
                 loginUserId,
                 PostStatus.NORMAL,
                 PostVisibility.PUBLIC,
-                PageRequest.of(Math.max(page, 0), PAGE_SIZE)
+                PageRequest.of(Math.clamp(page, 0, MAX_PAGE), PAGE_SIZE)
         ));
     }
 
@@ -140,7 +141,7 @@ public class UserService {
                 loginUserId,
                 PostStatus.NORMAL,
                 PostVisibility.PUBLIC,
-                PageRequest.of(Math.max(page, 0), PAGE_SIZE)
+                PageRequest.of(Math.clamp(page, 0, MAX_PAGE), PAGE_SIZE)
         ), loginUserId);
     }
 
@@ -153,7 +154,7 @@ public class UserService {
                 loginUserId,
                 PostStatus.NORMAL,
                 PostVisibility.PUBLIC,
-                PageRequest.of(Math.max(page, 0), PAGE_SIZE)
+                PageRequest.of(Math.clamp(page, 0, MAX_PAGE), PAGE_SIZE)
         ), loginUserId);
     }
 

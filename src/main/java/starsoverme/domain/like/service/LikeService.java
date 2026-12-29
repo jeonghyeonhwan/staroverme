@@ -30,6 +30,7 @@ public class LikeService {
     public LikeResponse likePost(Long postId, Long loginUserId) {
         // 1. 로그인 확인 + 볼 수 있는 게시글 조회
         postService.requireLogin(loginUserId);
+        postService.lockPost(postId);
         PostEntity post = postService.getViewablePost(postId, loginUserId);
 
         // 2. 이미 눌렀으면 거절 (같은 회원·게시글 중복 방지)
@@ -62,6 +63,7 @@ public class LikeService {
     public LikeResponse unlikePost(Long postId, Long loginUserId) {
         // 1. 로그인 확인 + 삭제되지 않은 게시글 조회
         postService.requireLogin(loginUserId);
+        postService.lockPost(postId);
         PostEntity post = postService.getNormalPost(postId);
 
         // 2. 누른 적 없으면 거절

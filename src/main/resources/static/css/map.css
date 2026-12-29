@@ -60,17 +60,17 @@
 }
 
 #visibilityOptions input:checked + span {
-    background: #243553;
+    background: #26305e;
     color: white;
 }
 
 #visibilityOptions input:focus-visible + span {
-    outline: 2px solid #3274c4;
+    outline: 2px solid #6675b8;
 }
 
 #sharingStatus {
     font-size: 12px;
-    color: #495670;
+    color: #59627f;
     margin: 0;
 }
 
@@ -78,7 +78,6 @@
     color: inherit;
     text-decoration: none;
 }
-
 
 .map-layout {
     display: grid;
@@ -97,7 +96,7 @@
 .map-photo-list,
 .map-stats,
 .map-archive {
-    border: 1px solid #dddddd;
+    border: 1px solid #e7ebf4;
     border-radius: 14px;
     background: #ffffff;
 }
@@ -118,13 +117,13 @@
 
 .map-side-header p {
     margin: 6px 0 0;
-    color: #777777;
+    color: #7b84a3;
     font-size: 13px;
 }
 
 .map-side-header button {
     padding: 7px 12px;
-    border: 1px solid #cccccc;
+    border: 1px solid #dfe5f2;
     border-radius: 999px;
     background: #ffffff;
     cursor: pointer;
@@ -147,14 +146,14 @@
 }
 
 .map-photo-item:hover {
-    background: #f7f7f7;
+    background: #f3f5fb;
 }
 
 .map-photo-item img {
     width: 52px;
     height: 52px;
     border-radius: 8px;
-    background: #dddddd;
+    background: #e7ebf4;
     object-fit: cover;
 }
 
@@ -169,7 +168,7 @@
 
 .map-photo-item small {
     margin-top: 4px;
-    color: #777777;
+    color: #7b84a3;
     font-size: 12px;
 }
 
@@ -197,14 +196,14 @@
 
 .map-stats span {
     margin-top: 4px;
-    color: #777777;
+    color: #7b84a3;
     font-size: 12px;
 }
 
 .map-canvas {
     flex: 1;
     min-height: 640px;
-    border: 1px solid #cccccc;
+    border: 1px solid #dfe5f2;
     border-radius: 14px;
     overflow: hidden;
 }
@@ -232,7 +231,7 @@
     width: 100%;
     aspect-ratio: 4 / 3;
     display: block;
-    background: #dddddd;
+    background: #e7ebf4;
     object-fit: cover;
 }
 
@@ -249,7 +248,7 @@
 
 .map-archive-list span {
     margin-top: 5px;
-    color: #777777;
+    color: #7b84a3;
     font-size: 13px;
 }
 
@@ -267,7 +266,6 @@
     }
 }
 
-/* 작은 사진 마커 */
 .photo-marker {
     position: relative;
     display: grid;
@@ -278,7 +276,7 @@
     border: 1px solid white;
     border-radius: 10px;
     overflow: hidden;
-    background: #243553;
+    background: #26305e;
     color: white;
     font-size: 18px;
     cursor: pointer;
@@ -312,7 +310,6 @@
     object-fit: cover;
 }
 
-/* 미리보기 전체 영역 */
 .photo-navigation {
     display: flex;
     align-items: center;
@@ -342,7 +339,6 @@
     white-space: normal;
 }
 
-/* 미리보기 사진 */
 .preview-select {
     display: block;
     width: 100%;
@@ -360,19 +356,16 @@
     border-radius: 8px;
 }
 
-/* 게시글 제목 */
 .photo-preview h3 {
     font-size: 16px;
     margin: 10px 0;
 }
 
-/* 촬영 정보 */
 .detail-text {
     font-size: 13px;
     line-height: 1.6;
 }
 
-/* 상세 보기 */
 .photo-preview a {
     display: inline-block;
     font-size: 13px;
@@ -403,7 +396,7 @@
 }
 
 #archiveFilters button[aria-pressed="true"] {
-    background: #243553;
+    background: #26305e;
     color: white;
 }
 
@@ -413,6 +406,24 @@
 
 #favoriteStats {
     grid-template-columns: repeat(2, 1fr);
+}
+
+/* 관심 관측지가 없을 때 둘러보기 버튼 */
+.map-photo-list .favorite-browse {
+    display: block;
+    margin-top: 12px;
+    padding: 10px;
+    border-radius: 10px;
+    background: #26305e;
+    color: white;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+}
+
+.map-photo-list .favorite-browse:hover,
+.map-photo-list .favorite-browse:focus-visible {
+    background: #6675b8;
 }
 
 .favorite-row {
@@ -470,7 +481,7 @@
     line-height: 36px;
     border: 2px solid white;
     border-radius: 50%;
-    background: #243553;
+    background: #26305e;
     box-shadow: 0 2px 8px #0004;
     color: #ffd45c;
     text-align: center;
@@ -479,5 +490,9 @@
 }
 
 .favorite-pin:hover, .favorite-pin:focus-visible {
-    background: #2563eb;
+    background: #6675b8;
 }
+.map-page { max-width: 1280px; padding: 36px 28px 56px; }
+.map-page h1 { color: #202743; }
+.map-side-header, .map-photo-list, .map-stats, .map-archive { border-color: #e7ebf4; border-radius: 20px; box-shadow: 0 14px 34px rgba(32,39,67,.09); }
+@media (max-width: 900px) { .map-page { padding: 28px 18px 48px; } .map-layout { grid-template-columns: minmax(0, 1fr); } }

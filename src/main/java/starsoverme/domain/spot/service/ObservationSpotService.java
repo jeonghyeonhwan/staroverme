@@ -11,6 +11,8 @@ import starsoverme.domain.post.entity.PostStatus;
 import starsoverme.domain.post.entity.PostVisibility;
 import starsoverme.domain.post.repository.PostPhotoRepository;
 import starsoverme.domain.post.repository.PostRepository;
+import starsoverme.domain.region.entity.RegionEntity;
+import starsoverme.domain.region.repository.RegionRepository;
 import starsoverme.domain.spot.client.TourApiClient;
 import starsoverme.domain.spot.converter.ObservationSpotConverter;
 import starsoverme.domain.spot.dto.NearbyPostResponse;
@@ -40,6 +42,7 @@ public class ObservationSpotService {
     private final PostPhotoRepository postPhotoRepository;
     private final AuthRepository authRepository;
     private final FavoriteSpotRepository favoriteSpotRepository;
+    private final RegionRepository regionRepository;
 
     public List<ObservationSpotResponse> getObservationSpotList(Long regionId) {
         List<ObservationSpotEntity> spotList = regionId == null
@@ -86,6 +89,11 @@ public class ObservationSpotService {
                     continue;
                 }
 
+                // 좌표가 없으면 지도와 근처 사진에 쓸 수 없어서 제외
+                if (!isNumber(item.get("mapx")) || !isNumber(item.get("mapy"))) {
+                    continue;
+                }
+
                 ObservationSpotEntity spot = ObservationSpotEntity.builder()
                         .regionId(regionId)
                         .spotName(spotName)
@@ -106,20 +114,35 @@ public class ObservationSpotService {
         return savedCount;
     }
 
+    private boolean isNumber(Object value) {
+        return value != null && String.valueOf(value).matches("-?\\d+(\\.\\d+)?");
+    }
+
+    // 지역 번호는 DB를 다시 만들면 달라질 수 있어서 이름으로 찾음
     private Long findRegionId(String address) {
+        String regionName = findRegionName(address);
+        if (regionName == null) {
+            return null;
+        }
+        return regionRepository.findFirstByRegionName(regionName)
+                .map(RegionEntity::getRegionId)
+                .orElse(null);
+    }
+
+    private String findRegionName(String address) {
         if (address == null) {
             return null;
         }
-        if (address.startsWith("서울")) return 1L;
-        if (address.contains("춘천")) return 2L;
-        if (address.startsWith("강원")) return 3L;
-        if (address.startsWith("경상북도") || address.startsWith("경북")) return 4L;
-        if (address.startsWith("대전")) return 5L;
-        if (address.startsWith("충청북도") || address.startsWith("충북")) return 6L;
-        if (address.startsWith("전북") || address.startsWith("전라북도")) return 7L;
-        if (address.startsWith("대구")) return 8L;
-        if (address.startsWith("부산")) return 9L;
-        if (address.startsWith("제주")) return 10L;
+        if (address.startsWith("서울")) return "서울특별시";
+        if (address.contains("춘천")) return "강원 춘천시";
+        if (address.startsWith("강원")) return "강원 강릉시";
+        if (address.startsWith("경상북도") || address.startsWith("경북")) return "경북 안동시";
+        if (address.startsWith("대전")) return "대전광역시";
+        if (address.startsWith("충청북도") || address.startsWith("충북")) return "충북 청주시";
+        if (address.startsWith("전북") || address.startsWith("전라북도")) return "전북 전주시";
+        if (address.startsWith("대구")) return "대구광역시";
+        if (address.startsWith("부산")) return "부산광역시";
+        if (address.startsWith("제주")) return "제주특별자치도";
         return null;
     }
 

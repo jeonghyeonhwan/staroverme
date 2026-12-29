@@ -1,6 +1,3 @@
-/* 작성자 : 박도영, 작성일 : 2026-12-21 */
-/* 로그인(SCR-03) · 회원가입(SCR-02) 화면 */
-
 .auth {
     padding: 30px 16px 80px;
 }
@@ -22,18 +19,20 @@
     justify-content: center;
     gap: 8px;
     width: fit-content;
-    margin: 0 auto 32px;
-    font-size: 26px;
+    margin: 0 auto 28px;
+    font-size: 28px;
     font-weight: 900;
+    line-height: 1;
+    letter-spacing: -.03em;
+    white-space: nowrap;
+    color: var(--color-primary);
 }
 
 .auth__logo-star {
-    width: 28px;
-    height: 28px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.6;
-    stroke-linejoin: round;
+    flex-shrink: 0;
+    width: 30px;
+    height: 30px;
+    fill: currentColor;
 }
 
 .auth__title {
@@ -53,7 +52,6 @@
     text-align: center;
 }
 
-/* 로그인 하단 링크 (비밀번호 찾기 · 회원가입) */
 .auth__links {
     display: flex;
     justify-content: center;
@@ -66,7 +64,6 @@
     text-decoration: underline;
 }
 
-/* 로그인 안내 박스 */
 .auth__notice {
     margin: 0;
     padding: 18px 16px;
@@ -82,7 +79,6 @@
     content: "· ";
 }
 
-/* 약관 동의 박스 */
 .terms {
     margin-bottom: 18px;
     padding: 14px;
@@ -121,7 +117,6 @@
     cursor: pointer;
 }
 
-/* 이용약관 모달 */
 .terms-dialog {
     width: min(560px, calc(100% - 32px));
     padding: 24px;
@@ -139,7 +134,6 @@
     font-size: 18px;
 }
 
-/* 내용이 길면 이 영역만 스크롤 */
 .terms-dialog__body {
     max-height: 55vh;
     margin-bottom: 16px;
@@ -171,7 +165,6 @@
     color: var(--color-sub);
 }
 
-/* ---------- 이메일 인증 ---------- */
 .field__row .btn {
     flex-shrink: 0;
     height: auto;
@@ -182,3 +175,6 @@
     margin-left: 6px;
     color: var(--color-error);
 }
+.auth__box { padding: 36px; border: 1px solid #e7ebf4; border-radius: 20px; background: #fff; box-shadow: 0 14px 34px rgba(32,39,67,.09); }
+.auth__title { color: #202743; }
+@media (max-width: 640px) { .auth__box { padding: 28px 22px; } }

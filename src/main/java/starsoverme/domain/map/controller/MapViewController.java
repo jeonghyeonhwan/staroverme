@@ -10,7 +10,7 @@ public class MapViewController {
 
     @GetMapping("/map")
     public String showMap(@AuthenticationPrincipal Long userId) {
-        return userId == null ? "redirect:/login" : "map/main";
+        return userId == null ? "redirect:/login?redirect=/map" : "map/main";
     }
 
     @GetMapping("/map/{ownerId:\\d+}")

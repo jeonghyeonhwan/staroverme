@@ -1,6 +1,3 @@
-/* 작성자 : 조성식, 작성일 : 2026-12-24 */
-/* SCR-13 구독 안내·결제 : 공통 모양은 post.css, 여기는 구독 화면 전용 */
-
 .subscription-page {
     max-width: 1064px;
 }
@@ -12,20 +9,17 @@
 
 .subscription-guide {
     margin: 0 0 24px;
-    color: #666666;
+    color: #68718f;
     font-size: 14px;
 }
 
-/* 결제 성공, 실패 안내 */
 .subscription-result {
     margin: 0 0 24px;
     padding: 14px 18px;
-    border: 1px solid #191919;
+    border: 1px solid #26305e;
     border-radius: 8px;
 }
 
-/* ---------- 플랜 카드 ---------- */
-/* 카드 두 개를 같은 너비로 나란히 놓음 (1fr = 남은 공간의 한 몫) */
 .plan-list {
     margin-bottom: 24px;
     display: grid;
@@ -33,16 +27,14 @@
     gap: 32px;
 }
 
-/* 카드 안의 내용을 위에서 아래로 쌓음 */
 .plan-card {
     padding: 28px;
     display: flex;
     flex-direction: column;
-    border: 1px solid #191919;
+    border: 1px solid #26305e;
     border-radius: 10px;
 }
 
-/* 유료 카드는 테두리를 굵게 해서 강조 (굵어진 2px만큼 안쪽 여백을 줄여 글자 높이를 맞춤) */
 .plan-card.premium {
     padding: 26px;
     border-width: 3px;
@@ -54,7 +46,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    color: #666666;
+    color: #68718f;
     font-size: 14px;
     font-weight: 400;
 }
@@ -66,7 +58,7 @@
 }
 
 .plan-price small {
-    color: #666666;
+    color: #68718f;
     font-size: 14px;
     font-weight: 400;
 }
@@ -74,7 +66,7 @@
 .plan-card ul {
     margin: 0 0 24px;
     padding: 0;
-    list-style: none; /* 기본 점(•)을 없애고 아래에서 ✓, ✕를 붙임 */
+    list-style: none; 
 }
 
 .plan-card li {
@@ -84,20 +76,18 @@
     font-size: 15px;
 }
 
-/* ::before = HTML을 고치지 않고 글자 앞에 모양을 붙이는 방법 */
 .plan-card li::before {
     content: "✓";
 }
 
 .plan-card li.excluded {
-    color: #777777;
+    color: #7b84a3;
 }
 
 .plan-card li.excluded::before {
     content: "✕";
 }
 
-/* margin-top: auto = 남는 공간을 위쪽에 두어 버튼을 카드 맨 아래로 보냄 */
 .plan-button,
 .plan-status {
     width: 100%;
@@ -106,7 +96,7 @@
 
 .plan-status {
     padding: 12px;
-    border: 1px solid #999999;
+    border: 1px solid #aab2c8;
     border-radius: 7px;
     font-size: 14px;
     font-weight: 700;
@@ -118,7 +108,6 @@
     margin-top: 10px;
 }
 
-/* ---------- 구독 안내 ---------- */
 .subscription-notice {
     margin: 0;
     padding-left: 18px;
@@ -126,10 +115,21 @@
     line-height: 1.9;
 }
 
-/* 화면이 좁으면(휴대폰) 카드를 위아래로 놓음 */
 @media (max-width: 640px) {
     .plan-list {
         grid-template-columns: minmax(0, 1fr);
         gap: 20px;
     }
 }
+.subscription-page { max-width: 1064px; }
+.subscription-page h1 { margin: 0 0 8px; font-size: 28px; color: #202743; }
+.subscription-guide { margin-bottom: 28px; color: #68718f; }
+.plan-card { border: 1px solid #e7ebf4; border-radius: 20px; background: #fff; box-shadow: 0 14px 34px rgba(32,39,67,.09); }
+.plan-card.premium { padding: 28px; border: 2px solid #6675b8; box-shadow: 0 18px 40px rgba(38,48,94,.16); }
+.plan-name { color: #68718f; }
+.plan-price { color: #202743; }
+.plan-card li::before { color: #6675b8; font-weight: 800; }
+.plan-card li.excluded::before { color: #aab2c8; }
+.plan-status { border-color: #dfe5f2; border-radius: 999px; background: #f3f5fb; color: #68718f; }
+.subscription-result { border-color: #dfe5f2; border-radius: 16px; background: #fff; }
+.post-box { border-color: #e7ebf4; border-radius: 20px; background: #fff; box-shadow: 0 14px 34px rgba(32,39,67,.09); }

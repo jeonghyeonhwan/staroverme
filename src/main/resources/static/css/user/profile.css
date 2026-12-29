@@ -1,7 +1,3 @@
-/* 작성자 : 박도영, 작성일 : 2026-12-23 */
-/* SCR-06 다른 회원 프로필 : 마이페이지와 같은 모양은 mypage.css, 여기는 다른 부분만 */
-
-/* ---------- ① 프로필 ---------- */
 .profile-actions {
     margin-left: auto;
     display: flex;
@@ -9,7 +5,6 @@
     gap: 10px;
 }
 
-/* display: flex 가 hidden 속성을 덮어쓰지 않게 함 */
 .profile-actions[hidden] {
     display: none;
 }
@@ -24,7 +19,6 @@
     cursor: pointer;
 }
 
-/* ---------- ⑤ 팔로워 · 팔로잉 목록 ---------- */
 .profile-follow-tabs {
     margin: 0 0 8px;
 }
@@ -34,15 +28,15 @@
     border: 0;
     border-bottom: 3px solid transparent;
     background: none;
-    color: #666666;
+    color: #68718f;
     font: inherit;
     font-size: 15px;
     cursor: pointer;
 }
 
 .profile-follow-tabs button[aria-pressed="true"] {
-    border-bottom-color: #191919;
-    color: #191919;
+    border-bottom-color: #26305e;
+    color: #26305e;
     font-weight: 700;
 }
 
@@ -62,7 +56,7 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    border-bottom: 1px solid #eeeeee;
+    border-bottom: 1px solid #eef1f8;
 }
 
 .profile-follow-item a {
@@ -87,7 +81,7 @@
 
 .profile-follow-item span {
     margin-top: 3px;
-    color: #777777;
+    color: #7b84a3;
     font-size: 13px;
 }
 
@@ -95,7 +89,6 @@
     flex: none;
 }
 
-/* ---------- 반응형 ---------- */
 @media (max-width: 640px) {
     .mypage-profile {
         flex-wrap: wrap;
@@ -109,3 +102,4 @@
         flex: 1;
     }
 }
+.mypage-profile { border-color: #e7ebf4; border-radius: 20px; background: #fff; box-shadow: 0 14px 34px rgba(32,39,67,.09); }

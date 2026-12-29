@@ -47,6 +47,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class PostService {
     private static final int PAGE_SIZE = 12;
+    private static final int MAX_PAGE = 1_000_000;    // 너무 큰 페이지 번호는 조회 위치가 int 범위를 넘어 오류가 남
     private static final String PREMIUM_ROLE = "PREMIUM";
     private static final String ADMIN_ROLE = "ADMIN";
     private final PostRepository postRepository;
@@ -116,7 +117,7 @@ public class PostService {
         String searchKeyword = (keyword == null || keyword.isBlank()) ? null : keyword.trim();
 
         // 2. 페이징
-        Pageable pageable = PageRequest.of(Math.max(page, 0), PAGE_SIZE, toSort(sort));
+        Pageable pageable = PageRequest.of(Math.clamp(page, 0, MAX_PAGE), PAGE_SIZE, toSort(sort));
 
         // 3. 조건에 맞는 게시글 조회
         Slice<PostEntity> postSlice = postRepository.searchPostList(
@@ -336,6 +337,11 @@ public class PostService {
     public void deletePost(Long postId, Long loginUserId) {
         PostEntity post = getOwnedPost(postId, loginUserId);
         post.delete();
+    }
+
+    // 좋아요 수를 바꾸는 동안 게시글을 잠금 (동시에 눌러도 개수가 빠지지 않도록 가장 먼저 호출)
+    public void lockPost(Long postId) {
+        postRepository.findByIdForUpdate(postId);
     }
 
     // 삭제되지 않은 게시글 조회
