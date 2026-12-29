@@ -20,6 +20,7 @@ public class PostReportSummaryResponse {
     private Long post;
     private String postTitle;
     private Long reporterId;
+    private String reporterNickname;
     private String reason;
     private ReportStatus status;
     private LocalDateTime reportedAt;

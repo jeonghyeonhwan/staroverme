@@ -28,6 +28,7 @@ public final class AdminConverter {
                 .reportId(entity.getReportId())
                 .postTitle(entity.getPost().getTitle())
                 .reporterId(entity.getReporter().getUserId())
+                .reporterNickname(entity.getReporter().getNickname())
                 .post(entity.getPost().getPostId())
                 .reason(entity.getReason())
                 .status(entity.getStatus())
