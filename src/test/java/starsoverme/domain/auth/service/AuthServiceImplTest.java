@@ -171,6 +171,38 @@ class AuthServiceImplTest {
     }
 
     @Test
+    @DisplayName("validateUser : 정지 회원이면 예외 문구에 정지 사유가 담긴다")
+    void validateUser_suspendReason() {
+        // given
+        AuthEntity user = mockUser("SUSPENDED");
+        given(user.getSuspendReason()).willReturn("광고 게시글 반복 등록");
+        given(authRepository.findByEmail(EMAIL)).willReturn(Optional.of(user));
+        given(passwordEncoder.matches(RAW_PASSWORD, ENCODED_PASSWORD)).willReturn(true);
+
+        // when & then
+        assertThatThrownBy(() -> authService.validateUser(new AuthLoginRequest(EMAIL, RAW_PASSWORD)))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("광고 게시글 반복 등록");
+    }
+
+    @Test
+    @DisplayName("validateUser : 탈퇴하며 이메일이 바뀐 회원도 원래 이메일·비밀번호면 WITHDRAWN 예외")
+    void validateUser_withdrawnEmail() {
+        // given
+        AuthEntity user = AuthEntity.builder().email(EMAIL).password(ENCODED_PASSWORD).nickname("별지기").build();
+        user.withdraw();
+        given(authRepository.findByEmail(EMAIL)).willReturn(Optional.empty());
+        given(authRepository.findByStatusAndEmailStartingWith("WITHDRAWN", EMAIL + "_")).willReturn(List.of(user));
+        given(passwordEncoder.matches(RAW_PASSWORD, ENCODED_PASSWORD)).willReturn(true);
+
+        // when & then
+        assertThatThrownBy(() -> authService.validateUser(new AuthLoginRequest(EMAIL, RAW_PASSWORD)))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.WITHDRAWN);
+    }
+
+    @Test
     @DisplayName("validateUser : 알 수 없는 상태면 NOT_ACTIVE 예외")
     void validateUser_notActive() {
         assertStatusFails("UNKNOWN", ErrorCode.NOT_ACTIVE);

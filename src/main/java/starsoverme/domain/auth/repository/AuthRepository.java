@@ -18,6 +18,9 @@ public interface AuthRepository extends JpaRepository<AuthEntity, Long> {
 
     Optional<AuthEntity> findByEmail(String email);
 
+    // 탈퇴하면 이메일 뒤에 "_해시"가 붙으므로 앞부분으로 조회 (박도영 2026-12-29)
+    List<AuthEntity> findByStatusAndEmailStartingWith(String status, String emailPrefix);
+
     // 유료 기능을 쓸 수 있는 회원 ID 조회 (정지·탈퇴 회원 제외)
     @Query("""
             SELECT u.userId FROM AuthEntity u
