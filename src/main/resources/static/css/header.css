@@ -91,7 +91,13 @@ a { color: inherit; text-decoration: none; }
     font-weight: 700;
     box-shadow: inset 3px 0 0 #6675b8;
 }
-.notification-panel .notification-item span { display: block; }
+
+.notification-panel .notification-item span {
+    display: block;
+    white-space: pre-line; /* .header-actions 의 nowrap 해제, 입력한 줄바꿈도 표시 */
+    word-break: keep-all; /* 단어 중간에서 끊지 않음 */
+    overflow-wrap: anywhere; /* 패널보다 긴 단어는 끊어서 표시 */
+}
 .notification-panel .notification-item time {
     display: block; margin-top: 5px; color: #8a92ad; font-size: 12px; font-weight: 400;
 }
