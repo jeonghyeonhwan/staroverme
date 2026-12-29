@@ -2,6 +2,10 @@
 const MAP_TIMEOUT_MS = 10_000;
 
 function mapErrorMessage(error) {
+    // 열람 권한 안내는 오류 번호 없이 문구만 표시
+    if (error?.code === 1705) {
+        return error.message;
+    }
     return Number.isInteger(error?.code) && error.code >= 1000
         ? `[${error.code}] ${error.message}`
         : '[1714] 지도 요청에 실패했습니다. 잠시 후 다시 시도해 주세요.';
