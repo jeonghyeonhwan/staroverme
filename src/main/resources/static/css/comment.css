@@ -13,7 +13,7 @@
     display: flex;
     gap: 14px;
     padding-bottom: 28px;
-    border-bottom: 1px solid #dddddd;
+    border-bottom: 1px solid #e7ebf4;
 }
 
 .comment-avatar {
@@ -21,7 +21,7 @@
     height: 42px;
     flex: 0 0 42px;
     border-radius: 50%;
-    background: #dddddd;
+    background: #e7ebf4;
 }
 
 .comment-input-box {
@@ -40,7 +40,7 @@
 }
 
 .comment-input-box textarea:focus {
-    border-color: #191919;
+    border-color: #26305e;
 }
 
 .comment-form-bottom {
@@ -48,7 +48,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    color: #777777;
+    color: #7b84a3;
     font-size: 13px;
 }
 
@@ -56,7 +56,7 @@
     padding: 9px 18px;
     border: 0;
     border-radius: 7px;
-    background: #191919;
+    background: #26305e;
     color: #ffffff;
     font-weight: 700;
     cursor: pointer;
@@ -71,7 +71,7 @@
     display: flex;
     gap: 14px;
     padding: 24px 0;
-    border-bottom: 1px solid #eeeeee;
+    border-bottom: 1px solid #eef1f8;
 }
 
 .comment-body {
@@ -85,7 +85,7 @@
 }
 
 .comment-meta time {
-    color: #888888;
+    color: #8a92ad;
     font-size: 13px;
 }
 
@@ -104,12 +104,16 @@
     padding: 0;
     border: 0;
     background: none;
-    color: #777777;
+    color: #7b84a3;
     cursor: pointer;
 }
 
 .comment-empty {
     padding: 36px 0;
-    color: #888888;
+    color: #8a92ad;
     text-align: center;
 }
+.comment-input-box textarea { border-color: #dfe5f2; border-radius: 14px; }
+.comment-input-box textarea:focus { border-color: #6675b8; outline: 3px solid rgba(102,117,184,.16); }
+.comment-form-bottom button { border-radius: 999px; background: #26305e; color: #fff; }
+.comment-item { border-bottom-color: #edf0f7; }

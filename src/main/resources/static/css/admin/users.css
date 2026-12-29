@@ -1,6 +1,3 @@
-/* SCR-16 회원 관리 : 공통 모양은 reports.css, 여기는 회원 관리 전용 */
-
-/* ---------- 검색 ---------- */
 .search {
     display: flex;
     flex-wrap: wrap;
@@ -29,7 +26,6 @@
     flex: 0 0 120px;
 }
 
-/* ---------- 목록 ---------- */
 .panel__count {
     font-size: 13px;
     color: var(--color-sub);
@@ -44,7 +40,7 @@
     padding: 2px 8px;
     border: 1px solid var(--color-border);
     border-radius: 4px;
-    background: #f2f2f2;
+    background: #eef1f8;
     font-size: 12px;
     color: #555;
 }
@@ -59,7 +55,7 @@
     background: #fff;
 }
 
-/* ---------- 모달 ---------- */
 .modal__guide {
     margin: 0 0 16px;
 }
+.panel { border-color: #e7ebf4; border-radius: 20px; background: #fff; box-shadow: 0 14px 34px rgba(32,39,67,.09); }

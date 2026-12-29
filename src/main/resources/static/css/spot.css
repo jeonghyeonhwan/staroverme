@@ -18,14 +18,14 @@
 
 .spot-address {
     margin: 0 0 24px;
-    color: #666;
+    color: #68718f;
 }
 
 #favoriteSpotButton {
     padding: 12px 18px;
     border: 0;
     border-radius: 999px;
-    background: #2563eb;
+    background: #6675b8;
     color: #fff;
     font-weight: 700;
     cursor: pointer;
@@ -80,7 +80,7 @@
 
 .observation-index-text {
     margin: 0 0 6px;
-    color: #777777;
+    color: #7b84a3;
     font-size: 13px;
 }
 
@@ -140,7 +140,7 @@
 
 .nearby-post-card p {
     margin: 0;
-    color: #666;
+    color: #68718f;
     font-size: 13px;
 }
 
@@ -203,8 +203,8 @@
 }
 
 .spot-region-filter button.active {
-    border-color: #111;
-    background: #111;
+    border-color: #26305e;
+    background: #26305e;
     color: #fff;
 }
 
@@ -234,15 +234,11 @@
 
 .spot-list-card p {
     margin: 0;
-    color: #666;
+    color: #68718f;
 }
-
-.observation-index-score {
-    align-items: center;
-    margin-bottom: 12px;
-}
-
-.observation-index-score strong {
-    font-size: 22px;
-    white-space: nowrap;
-}
+.spot-list-page, .spot-detail-page { max-width: 1180px; padding: 36px 28px 64px; }
+.spot-region-filter button { border-color: #dfe5f2; background: #fff; color: #68718f; }
+.spot-region-filter button.active { border-color: #26305e; background: #26305e; color: #fff; }
+.spot-list-card, .spot-index-box, .spot-description, .nearby-post-section { border-color: #e7ebf4; border-radius: 20px; background: #fff; box-shadow: 0 14px 34px rgba(32,39,67,.09); }
+.spot-map { border-radius: 20px; overflow: hidden; }
+@media (max-width: 900px) { .spot-list-page, .spot-detail-page { padding: 28px 18px 48px; } }
