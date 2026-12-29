@@ -10,4 +10,10 @@ public class BusinessException extends RuntimeException {
         super(errorCode.getMessage());
         this.errorCode = errorCode;
     }
+
+    // ErrorCode 의 기본 문구 대신 다른 문구를 보여줄 때 사용 (박도영 2026-12-29)
+    public BusinessException(ErrorCode errorCode, String message) {
+        super(message);
+        this.errorCode = errorCode;
+    }
 }

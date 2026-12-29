@@ -32,9 +32,9 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<ErrorResponse> handleBusiness(BusinessException e) {
         ErrorCode errorCode = e.getErrorCode();
-        log.warn("[비즈니스 예외] code : {}, message : {}", errorCode.getCode(), errorCode.getMessage());
+        log.warn("[비즈니스 예외] code : {}, message : {}", errorCode.getCode(), e.getMessage());
         return ResponseEntity.status(errorCode.getStatus())
-                .body(new ErrorResponse(errorCode.getCode(), errorCode.getMessage()));
+                .body(new ErrorResponse(errorCode.getCode(), e.getMessage()));
     }
 
     // 거의 동시에 온 중복 요청 등 DB 제약조건 위반 → 409 + 1003

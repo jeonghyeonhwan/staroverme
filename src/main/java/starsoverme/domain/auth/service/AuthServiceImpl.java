@@ -71,6 +71,7 @@ public class AuthServiceImpl implements AuthService {
         Optional<AuthEntity> entity = authRepository.findByEmail(reqDto.getEmail());
         // 존재하는 회원인지 확인(null)
         if (entity.isEmpty()) {
+            checkWithdrawnUser(reqDto);
             throw new BusinessException(ErrorCode.NOT_FOUND_USER);
         }
         log.info("[회원검증] 존재하는 회원 확인 완료");
@@ -87,7 +88,7 @@ public class AuthServiceImpl implements AuthService {
 
         // 정지 회원인지 확인
         if (Objects.equals(entity.get().getStatus(), "SUSPENDED")) {
-            throw new BusinessException(ErrorCode.SUSPENDED);
+            throw new BusinessException(ErrorCode.SUSPENDED, toSuspendMessage(entity.get().getSuspendReason()));
         }
 
         // 정상 회원인지 확인
@@ -97,6 +98,24 @@ public class AuthServiceImpl implements AuthService {
         log.info("[회원검증] 회원 상태 확인 완료");
 
         return entity.get();
+    }
+
+    // 탈퇴한 회원의 원래 이메일·비밀번호로 로그인했는지 확인 (박도영 2026-12-29)
+    private void checkWithdrawnUser(AuthLoginRequest reqDto) {
+        boolean withdrawn = authRepository
+                .findByStatusAndEmailStartingWith("WITHDRAWN", reqDto.getEmail() + "_").stream()
+                .anyMatch(user -> passwordEncoder.matches(reqDto.getPassword(), user.getPassword()));
+        if (withdrawn) {
+            throw new BusinessException(ErrorCode.WITHDRAWN);
+        }
+    }
+
+    // 정지 회원에게 보여줄 문구 : 관리자가 입력한 정지 사유 포함 (박도영 2026-12-29)
+    private String toSuspendMessage(String suspendReason) {
+        if (suspendReason == null || suspendReason.isBlank()) {
+            return "이용이 정지된 계정입니다. 자세한 사유는 고객센터로 문의해 주세요.";
+        }
+        return "이용이 정지된 계정입니다. 정지 사유 : " + suspendReason;
     }
 
     @Override
