@@ -57,7 +57,7 @@ public class MailEntity {
     public void prepareResend() {
         this.status = MailStatus.PENDING;
         this.tryCount++;
-        this.lastTryAt = mailAddress == null ? LocalDateTime.now() : null;
+        this.lastTryAt = LocalDateTime.now();
     }
 
 }

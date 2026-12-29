@@ -20,8 +20,10 @@ public interface MailRepository extends JpaRepository<MailEntity,Long> {
             @Param("to") MailStatus to
     );
 
+    // 주소로 바로 보내는 메일(인증 코드)은 제외 : 재발송할 때는 이미 5분이 지나 쓸 수 없는 코드임
     @Query("select m.mailId from MailEntity m " +
-            "where m.status in :statusList and m.tryCount < 3 and m.lastTryAt < :before")
+            "where m.status in :statusList and m.tryCount < 3 and m.lastTryAt < :before " +
+            "and m.mailAddress is null")
     List<Long> findUnsentMailId(
             List<MailStatus> statusList,
             LocalDateTime before
