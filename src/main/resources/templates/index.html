@@ -41,7 +41,19 @@
                 </div>
                 <div id="observationIndex"></div>
             </section>
+        </aside>
+    </section>
 
+    <section class="main-bottom">
+        <section class="popular-posts">
+            <div class="section-heading">
+                <h2>지역별 사진</h2>
+                <a th:href="@{/posts(sort=likes)}">더보기</a>
+            </div>
+            <div id="popularPostList" class="popular-post-list"></div>
+        </section>
+
+        <div class="main-bottom-side">
             <!-- 천문현상 : 이번 달 제목 / 이번 달 설명 / 오늘(없으면 가장 가까운 예정) -->
             <section class="astro-event">
                 <div class="section-heading">
@@ -55,25 +67,15 @@
                 <p class="astro-event-daily"
                    th:text="${dailyEvent ?: '예정된 천문현상이 없습니다.'}">오늘의 천문현상</p>
             </section>
-        </aside>
-    </section>
 
-    <section class="main-bottom">
-        <section class="popular-posts">
-            <div class="section-heading">
-                <h2>지역별 사진</h2>
-                <a th:href="@{/posts(sort=likes)}">더보기</a>
-            </div>
-            <div id="popularPostList" class="popular-post-list"></div>
-        </section>
-
-        <section class="observation-spots">
-            <div class="section-heading">
-                <h2>관측 명소</h2>
-                <a th:href="@{/spots}">전체</a>
-            </div>
-            <div id="observationSpotList" class="observation-spot-list"></div>
-        </section>
+            <section class="observation-spots">
+                <div class="section-heading">
+                    <h2>관측 명소</h2>
+                    <a th:href="@{/spots}">전체</a>
+                </div>
+                <div id="observationSpotList" class="observation-spot-list"></div>
+            </section>
+        </div>
     </section>
 </main>
 

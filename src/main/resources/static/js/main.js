@@ -79,7 +79,7 @@ function renderSelectedPost(post) {
 
 // 관측 정보(날씨, 광공해) 표시 : 지역 버튼과 지도 마커가 함께 사용
 function loadObservation(regionId) {
-    loadObservationIndex(document.getElementById('observationIndex'), regionId);
+    loadObservationIndex(document.getElementById('observationIndex'), regionId, true);
 }
 
 async function loadObservationSpots(regionId) {

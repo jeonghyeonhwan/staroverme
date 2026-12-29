@@ -6,18 +6,22 @@ const PM10_LIMIT_LIST = [30, 80, 150];  // 환경부 기준 : 좋음, 보통, �
 const PM25_LIMIT_LIST = [15, 35, 75];
 const DUST_GRADE_LIST = ['좋음', '보통', '나쁨', '매우 나쁨'];
 const SCORE_GRADE_LIST = [      // 관측지수 등급 : 최소 점수가 높은 순서
-    { min: 80, name: '매우 좋음' },
-    { min: 60, name: '좋음' },
-    { min: 40, name: '보통' },
-    { min: 20, name: '나쁨' },
-    { min: 0, name: '매우 나쁨' }
+    { min: 80, name: '매우 좋음', color: 'good' },
+    { min: 60, name: '좋음', color: 'good' },
+    { min: 40, name: '보통', color: 'normal' },
+    { min: 20, name: '나쁨', color: 'bad' },
+    { min: 0, name: '매우 나쁨', color: 'bad' }
+];
+const DIPPER_STAR_LIST = [      // 북두칠성 별 좌표 (불이 켜지는 순서)
+    [58, 96], [144, 75], [219, 99], [295, 127], [326, 210], [450, 213], [471, 124]
 ];
 
 // 요소별 마지막 요청 번호 (늦게 도착한 이전 지역의 응답을 무시하기 위함)
 const observationRequestMap = new WeakMap();
 let regionNameMapPromise;
 
-async function loadObservationIndex(box, regionId) {
+// useDipper : true 면 관측지수를 북두칠성 그림으로 표시 (메인 화면)
+async function loadObservationIndex(box, regionId, useDipper = false) {
     if (!box) {
         return;
     }
@@ -27,7 +31,7 @@ async function loadObservationIndex(box, regionId) {
     box.replaceChildren();
 
     const [scoreElementList, weatherElementList, lightElementList] = await Promise.all([
-        getScoreElementList(regionId || DEFAULT_REGION_ID),
+        getScoreElementList(regionId || DEFAULT_REGION_ID, useDipper),
         getWeatherElementList(regionId || DEFAULT_REGION_ID),
         getLightElementList(regionId)
     ]);
@@ -39,7 +43,7 @@ async function loadObservationIndex(box, regionId) {
 }
 
 // 관측지수 : 조회에 실패하면 안내 문구를 반환
-async function getScoreElementList(regionId) {
+async function getScoreElementList(regionId, useDipper) {
     const regionName = await getRegionName(regionId);
 
     try {
@@ -52,10 +56,11 @@ async function getScoreElementList(regionId) {
         }
 
         const index = await response.json();
-        const row = createObservationRow(
-            `${regionName} · ${new Date(index.targetAt).getHours()}시 기준`,
-            formatScore(index.score)
-        );
+        const label = `${regionName} · ${new Date(index.targetAt).getHours()}시 기준`;
+        if (useDipper) {
+            return [createObservationText(label), createDipper(index.score)];
+        }
+        const row = createObservationRow(label, formatScore(index.score));
         row.classList.add('observation-index-score');
         return [row];
     } catch (error) {
@@ -170,9 +175,52 @@ function formatMoonTime(moonrise, moonset) {
     return `${riseText} / ${isTomorrow ? '내일 ' : ''}${moonset.slice(0, 5)}`;
 }
 
+function findScoreGrade(score) {
+    return SCORE_GRADE_LIST.find(item => score >= item.min);
+}
+
 function formatScore(score) {
-    const grade = SCORE_GRADE_LIST.find(item => score >= item.min);
-    return `${score}점 (${grade.name})`;
+    return `${score}점 (${findScoreGrade(score).name})`;
+}
+
+// 관측지수 그림 : 점수만큼 북두칠성 별 7개에 불이 켜짐 (57점 → 4개)
+function createDipper(score) {
+    const grade = findScoreGrade(score);
+    const starCount = DIPPER_STAR_LIST.length;
+    const litCount = Math.round(score * starCount / 100);
+
+    const svg = createSvgElement('svg', {
+        viewBox: '0 0 550 292', class: 'dipper', role: 'img', 'aria-label': `관측지수 ${formatScore(score)}`
+    });
+
+    // 1. 선 : 양 끝의 별이 모두 켜지면 실선 (마지막 선은 7번 별과 4번 별을 이어 국자 모양을 닫음)
+    const lineList = DIPPER_STAR_LIST.slice(1).map((star, i) => [i, i + 1]);
+    lineList.push([starCount - 1, 3]);
+    lineList.forEach(([from, to]) => {
+        const [x1, y1] = DIPPER_STAR_LIST[from];
+        const [x2, y2] = DIPPER_STAR_LIST[to];
+        const isLit = Math.max(from, to) < litCount;
+        svg.append(createSvgElement('line', {x1, y1, x2, y2, class: isLit ? 'dipper-line lit' : 'dipper-line'}));
+    });
+
+    // 2. 별
+    DIPPER_STAR_LIST.forEach(([cx, cy], i) => {
+        const isLit = i < litCount;
+        svg.append(createSvgElement('circle', {cx, cy, r: isLit ? 14 : 9, class: isLit ? 'dipper-star lit' : 'dipper-star'}));
+    });
+
+    // 3. 점수와 등급
+    const scoreText = createSvgElement('text', {x: 130, y: 212, class: 'dipper-score'}, score);
+    scoreText.append(createSvgElement('tspan', {class: 'dipper-unit'}, '점'));
+    svg.append(scoreText, createSvgElement('text', {x: 130, y: 252, class: `dipper-grade ${grade.color}`}, grade.name));
+    return svg;
+}
+
+function createSvgElement(name, attributes, text = '') {
+    const element = document.createElementNS('http://www.w3.org/2000/svg', name);
+    Object.entries(attributes).forEach(([key, value]) => element.setAttribute(key, value));
+    element.textContent = text;
+    return element;
 }
 
 function formatDust(value, limitList) {

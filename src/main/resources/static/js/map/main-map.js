@@ -48,6 +48,13 @@ function createMap() {
         kakao.maps.ControlPosition.TOPRIGHT
     );
 
+    // 옆 영역이 늦게 채워져 지도 높이가 바뀌면 다시 그려 빈 공간을 없앰 (보던 중심은 유지)
+    new ResizeObserver(() => {
+        const center = mainMapInstance.getCenter();
+        mainMapInstance.relayout();
+        mainMapInstance.setCenter(center);
+    }).observe(container);
+
     lastMapLevel = mainMapInstance.getLevel();
     updateMarkerSize();
     kakao.maps.event.addListener(mainMapInstance, 'zoom_changed', updateMarkerSize);
