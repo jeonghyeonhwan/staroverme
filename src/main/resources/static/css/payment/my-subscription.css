@@ -1,21 +1,15 @@
-/* 작성자 : 조성식, 작성일 : 2026-12-25 */
-/* SCR-14 결제 내역·구독 관리 : 공통 모양은 post.css, 여기는 이 화면 전용 */
-
 .my-subscription-page h1 {
     margin: 16px 0 24px;
     font-size: 24px;
 }
 
-/* 해지, 다시 시작 결과 안내 */
 .subscription-result {
     margin: 0 0 20px;
     padding: 14px 18px;
-    border: 1px solid #191919;
+    border: 1px solid #26305e;
     border-radius: 8px;
 }
 
-/* ---------- 현재 구독 상태 ---------- */
-/* 왼쪽에는 구독 정보, 오른쪽 끝에는 버튼을 놓음 */
 .subscription-summary {
     margin-bottom: 20px;
     display: flex;
@@ -34,7 +28,7 @@
 
 .subscription-summary dt {
     margin-bottom: 6px;
-    color: #666666;
+    color: #68718f;
     font-size: 13px;
 }
 
@@ -42,29 +36,25 @@
     margin: 0;
     font-size: 18px;
     font-weight: 700;
-    line-height: 26px; /* 한글과 숫자의 줄 높이를 같게 맞춤 */
+    line-height: 26px; 
 }
 
-/* 버튼과 그 아래 안내 글 */
 .subscription-action {
     text-align: center;
 }
 
 .subscription-action p {
     margin: 8px 0 0;
-    color: #666666;
+    color: #68718f;
     font-size: 12px;
 }
 
-/* 해지, 다시 시작 확인 창의 안내 글 */
 .post-dialog p {
     margin: 0 0 20px;
     font-size: 14px;
     line-height: 1.7;
 }
 
-/* ---------- 결제 내역 표 ---------- */
-/* overflow-x: auto = 표가 화면보다 넓을 때만 가로 스크롤이 생김 */
 .payment-table-wrap {
     overflow-x: auto;
 }
@@ -72,7 +62,7 @@
 .payment-table {
     width: 100%;
     min-width: 680px;
-    border-collapse: collapse; /* 칸 사이의 틈을 없앰 */
+    border-collapse: collapse; 
     font-size: 14px;
     text-align: left;
 }
@@ -80,16 +70,15 @@
 .payment-table th,
 .payment-table td {
     padding: 12px;
-    border-bottom: 1px solid #dddddd;
-    white-space: nowrap; /* 날짜가 두 줄로 나뉘지 않게 함 */
+    border-bottom: 1px solid #e7ebf4;
+    white-space: nowrap; 
 }
 
 .payment-table th {
-    border-bottom-color: #191919;
-    background: #f3f3f3;
+    border-bottom-color: #26305e;
+    background: #eef1f8;
 }
 
-/* ---------- 페이지 번호 ---------- */
 .payment-paging {
     margin-top: 20px;
     display: flex;
@@ -97,3 +86,6 @@
     flex-wrap: wrap;
     gap: 6px;
 }
+.my-subscription-page h1 { margin: 0 0 24px; font-size: 28px; color: #202743; }
+.post-box { border-color: #e7ebf4; border-radius: 20px; background: #fff; box-shadow: 0 14px 34px rgba(32,39,67,.09); }
+.payment-table th { background: #f3f5fb; color: #59627f; }

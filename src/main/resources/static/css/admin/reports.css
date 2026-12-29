@@ -1,11 +1,9 @@
-/* SCR-17 신고 게시글 관리 */
-
 :root {
-    --color-text: #1f1f1f;
-    --color-sub: #6b6b6b;
-    --color-border: #cfcfcf;
-    --color-line: #e5e5e5;
-    --color-primary: #2b2b2b;
+    --color-text: #202743;
+    --color-sub: #68718f;
+    --color-border: #dfe5f2;
+    --color-line: #edf0f7;
+    --color-primary: #26305e;
     --color-danger: #c62828;
     --radius: 6px;
 }
@@ -28,14 +26,13 @@ body {
     background: #fff;
 }
 
-/* ---------- 사이드바 ---------- */
 .side {
     display: flex;
     flex: 0 0 230px;
     flex-direction: column;
     padding: 24px 16px;
     border-right: 1px solid var(--color-text);
-    background: #f2f2f2;
+    background: #eef1f8;
 }
 
 .side__logo {
@@ -86,7 +83,6 @@ body {
     text-decoration: none;
 }
 
-/* ---------- 본문 ---------- */
 .main {
     flex: 1;
     min-width: 0;
@@ -145,7 +141,6 @@ body {
     margin: 0;
 }
 
-/* 페이지당 표시 개수 선택 */
 .sizes {
     display: flex;
     align-items: center;
@@ -188,11 +183,10 @@ body {
 .table thead td {
     height: 38px;
     border-bottom-color: var(--color-text);
-    background: #f2f2f2;
+    background: #eef1f8;
     font-size: 13px;
 }
 
-/* 정렬 버튼 (목록 제목) */
 .sort {
     display: inline-flex;
     gap: 4px;
@@ -223,10 +217,9 @@ body {
     margin-left: 6px;
 }
 
-/* 처리 상세 내용 (펼침 줄) */
 .table .detail td {
     padding: 14px 16px;
-    background: #fafafa;
+    background: #f8f9fd;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
@@ -262,7 +255,6 @@ body {
     margin-top: 14px;
 }
 
-/* ---------- 버튼 ---------- */
 .btn {
     height: 40px;
     padding: 0 20px;
@@ -297,7 +289,6 @@ body {
     cursor: not-allowed;
 }
 
-/* ---------- 모달 ---------- */
 .modal {
     width: min(520px, calc(100vw - 32px));
     padding: 24px;
@@ -306,7 +297,6 @@ body {
     color: inherit;
 }
 
-/* 1차 화면 (게시글 확인) */
 .modal--wide {
     width: min(1280px, calc(100vw - 32px));
 }
@@ -388,7 +378,6 @@ body {
     margin-top: 24px;
 }
 
-/* ---------- 반응형 ---------- */
 @media (max-width: 900px) {
     body {
         flex-direction: column;
@@ -413,3 +402,9 @@ body {
         padding: 20px 16px;
     }
 }
+:root { --color-text: #202743; --color-sub: #68718f; --color-border: #dfe5f2; --color-line: #edf0f7; --color-primary: #26305e; --radius: 12px; }
+body { background: #f3f5fb; }
+.side { border-right-color: #e7ebf4; background: #111a3d; color: #eef1ff; }
+.side__sub { color: #aab2c8; }
+.side__item--active { background: #26305e; }
+.panel { border-color: #e7ebf4; border-radius: 20px; background: #fff; box-shadow: 0 14px 34px rgba(32,39,67,.09); }

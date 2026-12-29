@@ -1,14 +1,11 @@
-/* 작성자 : 박도영, 작성일 : 2026-12-21 */
-/* 공통 스타일: 색상·폰트·헤더·버튼·폼 */
-
 :root {
-    --color-text: #1f1f1f;
-    --color-sub: #6b6b6b;
-    --color-border: #cfcfcf;
-    --color-line: #e5e5e5;
-    --color-primary: #2b2b2b;
+    --color-text: #202743;
+    --color-sub: #68718f;
+    --color-border: #dfe5f2;
+    --color-line: #edf0f7;
+    --color-primary: #26305e;
     --color-primary-hover: #000;
-    --color-disabled: #cfcfcf;
+    --color-disabled: #dfe5f2;
     --color-error: #d93025;
     --color-success: #1e8e3e;
     --radius: 6px;
@@ -31,7 +28,6 @@ a {
     text-decoration: none;
 }
 
-/* ---------- 헤더 (GNB) ---------- */
 .gnb {
     border-bottom: 1px solid var(--color-text);
 }
@@ -81,7 +77,6 @@ a {
     gap: 16px;
 }
 
-/* ---------- 버튼 ---------- */
 .btn {
     display: inline-flex;
     align-items: center;
@@ -131,7 +126,6 @@ a {
     cursor: not-allowed;
 }
 
-/* ---------- 폼 ---------- */
 .field {
     margin-bottom: 18px;
 }
@@ -210,7 +204,6 @@ a {
     display: none !important;
 }
 
-/* ---------- 반응형 ---------- */
 @media (max-width: 900px) {
     .gnb__inner {
         gap: 16px;
@@ -225,3 +218,6 @@ a {
         margin-left: auto;
     }
 }
+:root { --color-text: #202743; --color-sub: #68718f; --color-border: #dfe5f2; --color-line: #edf0f7; --color-primary: #26305e; --color-primary-hover: #1b2347; --radius: 12px; }
+body { background: #f3f5fb; }
+.gnb { border-bottom: 0; background: linear-gradient(90deg, #111a3d, #26305e 55%, #3d4470); color: #fff; }
