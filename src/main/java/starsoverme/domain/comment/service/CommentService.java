@@ -17,6 +17,7 @@ import starsoverme.domain.notification.type.NotificationType;
 import starsoverme.domain.post.entity.PostEntity;
 import starsoverme.domain.post.entity.PostStatus;
 import starsoverme.domain.post.repository.PostRepository;
+import starsoverme.domain.post.service.PostService;
 import starsoverme.exceptions.BusinessException;
 import starsoverme.exceptions.ErrorCode;
 
@@ -34,6 +35,7 @@ public class CommentService {
     private final AuthRepository authRepository;
     private final CommentConverter commentConverter;
     private final ApplicationEventPublisher applicationEventPublisher;
+    private final PostService postService;
 
     @Transactional
     public CommentResponse createComment(
@@ -43,9 +45,7 @@ public class CommentService {
     ) {
         requireLogin(userId);
 
-        PostEntity post = postRepository
-                .findByPostIdAndStatus(postId, PostStatus.NORMAL)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_POST));
+        PostEntity postEntity = postService.getViewablePost(postId, userId);
 
         CommentEntity comment = commentRepository.save(
                 CommentEntity.builder()
@@ -58,7 +58,7 @@ public class CommentService {
 
         applicationEventPublisher.publishEvent(
                 new NotificationCreatedEvent(
-                        post.getUser().getUserId(),
+                        postEntity.getUser().getUserId(),
                         userId,
                         postId,
                         NotificationType.COMMENT
@@ -86,8 +86,8 @@ public class CommentService {
     }
 
     public List<CommentResponse> getCommentList(Long postId, Long userId) {
-        PostEntity post = postRepository.findByPostIdAndStatus(postId, PostStatus.NORMAL)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_POST));
+        PostEntity postEntity = postService.getViewablePost(postId, userId);
+
 
         List<CommentResponse> commentResponseList = new ArrayList<>();
 
@@ -99,7 +99,7 @@ public class CommentService {
                             comment,
                             getNickname(comment.getUserId()),
                             mine,
-                            mine || post.isOwner(userId)
+                            mine || postEntity.isOwner(userId)
                     )
             );
         }
