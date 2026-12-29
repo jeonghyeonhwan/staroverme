@@ -258,8 +258,9 @@ function setupArchiveFilters(sdk, restorePhotos) {
         if (!spots.length) {
             const link = document.createElement('a');
             link.href = '/spots';
+            link.className = 'favorite-browse';
             link.textContent = '관측지 둘러보기 →';
-            list.append('등록한 관심 관측지가 없습니다. ', link);
+            list.append('등록한 관심 관측지가 없습니다.', link);
         }
         document.getElementById('favoriteCount').textContent = spots.length;
         document.getElementById('favoriteRegions').textContent = new Set(spots.map(s => s.regionId)).size;

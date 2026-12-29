@@ -408,6 +408,24 @@
     grid-template-columns: repeat(2, 1fr);
 }
 
+/* 관심 관측지가 없을 때 둘러보기 버튼 */
+.map-photo-list .favorite-browse {
+    display: block;
+    margin-top: 12px;
+    padding: 10px;
+    border-radius: 10px;
+    background: #26305e;
+    color: white;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+}
+
+.map-photo-list .favorite-browse:hover,
+.map-photo-list .favorite-browse:focus-visible {
+    background: #6675b8;
+}
+
 .favorite-row {
     display: flex;
     align-items: center;
