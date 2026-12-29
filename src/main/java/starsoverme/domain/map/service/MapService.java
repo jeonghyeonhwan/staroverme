@@ -56,6 +56,12 @@ public class MapService {
                 .toList();
     }
 
+    // 내 촬영 지도를 쓸 수 있는 등급인지 확인 (유료 회원, 관리자)
+    @Transactional(readOnly = true)
+    public boolean canUseArchive(Long userId) {
+        return authRepository.findById(userId).filter(this::canManage).isPresent();
+    }
+
     @Transactional(readOnly = true)
     public List<MapPhotoMarkerResponse> getArchivePhotos(Long userId) {
         requireManager(activeMember(userId));
