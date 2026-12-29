@@ -110,9 +110,13 @@ public class MapService {
         }
         MapVisibility visibility = visibilityOf(ownerId);
         boolean following = !mine && followRepository.existsByFromUserIdAndToUserId(viewerId, ownerId);
-        if (!mine && (visibility == MapVisibility.PRIVATE
-                || (visibility == MapVisibility.FOLLOWER && !following))) {
+        if (!mine && visibility == MapVisibility.PRIVATE) {
             throw new BusinessException(ErrorCode.MAP_ACCESS_DENIED);
+        }
+        // 팔로우하면 볼 수 있는 지도에만 팔로우 안내를 붙임
+        if (!mine && visibility == MapVisibility.FOLLOWER && !following) {
+            throw new BusinessException(ErrorCode.MAP_ACCESS_DENIED,
+                    ErrorCode.MAP_ACCESS_DENIED.getMessage() + " 촬영 지도를 열람하려면 팔로우해 주세요.");
         }
 
         // 지도 전체 공개 시에도 게시글 공개 범위와 사진별 숨김 설정 유지
