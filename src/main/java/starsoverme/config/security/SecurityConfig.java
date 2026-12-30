@@ -51,7 +51,8 @@ public class SecurityConfig {
                         .permitAll()
                         .requestMatchers("/admin/**", "/api/admin/**")
                         .hasRole("ADMIN")   // 관리자 화면/api
-
+                        .requestMatchers("/actuator/prometheus")
+                        .permitAll()    // 모니터링 (9091 포트, 서버 안에서만 접속)
                         .requestMatchers("/css/**", "/js/**")
                         .permitAll()    // css, js 파일 허용
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**")

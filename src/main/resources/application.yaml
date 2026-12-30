@@ -90,3 +90,16 @@ tour-api:
 toss:
   secret-key: ${TOSS_SECRET_KEY:}
   client-key: ${TOSS_CLIENT_KEY:}
+
+# 모니터링 : 서버 안(127.0.0.1)에서만 접속 가능
+management:
+  server:
+    port: 9091
+    address: 127.0.0.1
+  endpoints:
+    web:
+      exposure:
+        include: prometheus
+  metrics:
+    tags:
+      application: starsoverme
