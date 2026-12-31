@@ -57,7 +57,8 @@ public class LightPollutionClient {
                     .retrieve()
                     .body(String.class);
         } catch (RestClientException e) {
-            log.error("[빛공해 API] 호출 실패 : {}", e.getMessage());
+            // 메시지에는 에러 응답 본문이 들어가고, 본문에 인증키가 담겨 올 수 있어 예외 종류만 남김
+            log.error("[빛공해 API] 호출 실패 : {}", e.getClass().getSimpleName());
             throw new BusinessException(ErrorCode.LIGHT_POLLUTION_API_ERROR);
         }
 

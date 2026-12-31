@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import starsoverme.domain.light.client.LightPollutionClient;
 import starsoverme.domain.light.dto.LightPollutionResponse;
 import starsoverme.domain.light.entity.LightPollutionEntity;
@@ -16,7 +17,9 @@ import starsoverme.exceptions.BusinessException;
 import starsoverme.exceptions.ErrorCode;
 
 import java.math.BigDecimal;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
 @Slf4j
 @Service
@@ -26,30 +29,36 @@ public class LightPollutionService {
     private final LightPollutionClient lightPollutionClient;
     private final LightPollutionRepository lightPollutionRepository;
     private final RegionRepository regionRepository;
+    private final TransactionTemplate transactionTemplate;
 
     // 도마다 5개 측정 지점의 빛공해 값을 조회해서 저장 (지점당 API 1회 호출)
-    @Transactional
+    // API 응답을 기다리는 동안 DB 커넥션을 잡지 않도록, 값을 모두 받은 뒤 저장할 때만 트랜잭션을 시작
     public List<LightPollutionResponse> collectAll() {
+        Map<LightMeasurementPoint, BigDecimal> lightValues = new EnumMap<>(LightMeasurementPoint.class);
         for (LightMeasurementPoint point : LightMeasurementPoint.values()) {
-            BigDecimal lightValue = lightPollutionClient
-                    .getPointValue(point.getLatitudeValue(), point.getLongitudeValue());
-
-            RegionEntity region = findOrCreateRegion(point);
-
-            lightPollutionRepository.findByRegionId(region.getRegionId())
-                    .ifPresentOrElse(
-                            light -> light.updateLightValue(region.getRegionName(), lightValue),
-                            () -> lightPollutionRepository.save(LightPollutionEntity.builder()
-                                    .regionId(region.getRegionId())
-                                    .measurementPoint(region.getRegionName())
-                                    .lightValue(lightValue)
-                                    .build())
-                    );
-
-            log.info("[빛공해 수집] {} : {}", region.getRegionName(), lightValue);
+            lightValues.put(point, lightPollutionClient
+                    .getPointValue(point.getLatitudeValue(), point.getLongitudeValue()));
         }
 
+        transactionTemplate.executeWithoutResult(status -> lightValues.forEach(this::saveLightValue));
+
         return getAll();
+    }
+
+    private void saveLightValue(LightMeasurementPoint point, BigDecimal lightValue) {
+        RegionEntity region = findOrCreateRegion(point);
+
+        lightPollutionRepository.findByRegionId(region.getRegionId())
+                .ifPresentOrElse(
+                        light -> light.updateLightValue(region.getRegionName(), lightValue),
+                        () -> lightPollutionRepository.save(LightPollutionEntity.builder()
+                                .regionId(region.getRegionId())
+                                .measurementPoint(region.getRegionName())
+                                .lightValue(lightValue)
+                                .build())
+                );
+
+        log.info("[빛공해 수집] {} : {}", region.getRegionName(), lightValue);
     }
 
     // 측정 지점과 같은 이름의 지역이 없으면 새로 등록 (기상청 격자는 위경도로 계산)
